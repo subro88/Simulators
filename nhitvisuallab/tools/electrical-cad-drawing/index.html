@@ -1,315 +1,2409 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Computer Aided Electrical Drawing | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Computer Aided Electrical Drawing Virtual Lab for WBSCTE 4th Sem EE (EE/S4/ED). Simulate 33/11kV Substation Single Line Diagram (SLD), AC Stator Winding Distribution, and inspect 3D Substation model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Computer Aided Electrical Drawing Virtual Lab (EE/S4/ED) — NHIT VisualLab</title>
+  <meta name="description" content="IEC 60617 / IS 2032 Computer Aided Electrical Drawing Virtual Lab: 33/11 kV Substation SLD with topological energization & interlocks, 3-phase AC Stator Developed Winding CAD, and 87B Busbar Differential Protection schematics." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 108%, rgba(52, 211, 153, 0.06), transparent 55%),
+        linear-gradient(rgba(125, 211, 220, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 220, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      padding: 20px 24px 56px 64px;
+    }
+    @media (max-width: 1180px) { body { padding: 18px 16px 48px; } }
+
+    .skip-link {
+      position: absolute; top: -120px; left: 16px; z-index: 99999;
+      padding: 10px 18px; background: var(--accent); color: var(--bg-deep);
+      font-weight: 700; font-size: 0.85rem; border-radius: 0 0 8px 8px;
+      text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    .logo-fixed {
+      position: fixed; top: 14px; left: 14px; z-index: 1200;
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border-hi);
+      box-shadow: 0 4px 18px rgba(0, 12, 16, 0.55); transition: transform 0.18s, border-color 0.18s;
+      text-decoration: none; cursor: pointer;
+    }
+    .logo-fixed:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .logo-fixed img { width: 32px; height: 32px; object-fit: contain; }
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop,
+    body.is-canvas-fullscreen .logo-fixed {
+      display: none !important;
+    }
+
+    #app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(5, 42, 53, 0.85); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.78rem; color: var(--dim);
+      flex-wrap: wrap; backdrop-filter: blur(8px); margin-bottom: 0;
+    }
+    .site-nav-back {
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+      color: var(--accent); text-decoration: none; padding: 4px 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08); transition: background 0.15s;
+    }
+    .site-nav-back:hover { background: rgba(34, 211, 238, 0.18); }
+    .nav-sep { color: var(--muted); }
+
+    .tool-header {
+      background: linear-gradient(135deg, rgba(5, 42, 53, 0.96), rgba(4, 36, 46, 0.92));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 22px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(0, 12, 16, 0.45);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font: 700 0.69rem var(--mono); letter-spacing: 0.04em; padding: 3px 9px; border-radius: 5px;
+    }
+    .badge-code { background: rgba(34, 211, 238, 0.14); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.32); }
+    .badge-topic { background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-wbscte { background: rgba(251, 191, 36, 0.12); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.28); }
+    h1 { font-size: clamp(1.32rem, 2.2vw, 1.85rem); font-weight: 800; letter-spacing: -0.02em; color: #f0fdfa; line-height: 1.2; }
+    .subtitle { margin-top: 6px; font-size: 0.86rem; color: var(--dim); max-width: 84ch; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn:focus-visible, .pill:focus-visible, .subtab:focus-visible, .zoom-btn:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: var(--accent); color: #00171f; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #00171f; }
+    .btn.amber { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .btn.amber:hover { background: rgba(251, 191, 36, 0.24); }
+    .btn.success { background: rgba(52, 211, 153, 0.16); border-color: var(--accent-2); color: var(--accent-2); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: var(--danger); }
+    .btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .mode-bar, .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 7px 12px;
+    }
+    .pill-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .group-lbl { font: 700 0.67rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pill:hover { color: var(--text); background: var(--surface-2); }
+    .pill.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(14, 116, 144, 0.38));
+      border-color: rgba(34, 211, 238, 0.5); color: #f0fdfa;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.16);
+    }
+
+    select, input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font: 600 0.78rem var(--font);
+      outline: none; cursor: pointer;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* MANDATORY STRICT 3:2 RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 12, 16, 0.42); min-width: 0;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    .canvas-card.is-fullscreen {
+      position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh;
+      border-radius: 0; background: var(--bg-deep); display: flex; flex-direction: column;
+    }
+    .canvas-card.is-fullscreen .canvas-viewport { flex: 1; height: auto !important; min-height: 0; }
+
+    .canvas-viewport { position: relative; height: 500px; background: #00161e; overflow: hidden; }
+    #cad-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #cad-canvas.is-dragging { cursor: grabbing; }
+    #cad-canvas.is-hover-interactive { cursor: pointer; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: none; z-index: 5;
+    }
+    .hud-chip {
+      background: rgba(0, 23, 31, 0.88); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; font: 600 0.68rem var(--mono); color: var(--dim);
+      backdrop-filter: blur(6px);
+    }
+    .hud-chip b { color: var(--amber); }
+    .hud-chip.good b { color: var(--accent-2); }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.danger b { color: var(--danger); }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 10px; left: 10px; z-index: 6;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      padding: 4px 6px; border-radius: 8px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 26px; padding: 0 7px; border-radius: 5px;
+      border: 1px solid transparent; background: var(--surface-2); color: var(--text);
+      font: 700 0.72rem var(--mono); cursor: pointer; transition: all 0.14s;
+    }
+    .zoom-btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .zoom-pct { font: 600 0.69rem var(--mono); color: var(--dim); padding: 0 6px; min-width: 44px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 10px; right: 10px; z-index: 5;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font: 600 0.69rem var(--mono);
+      color: var(--dim); pointer-events: none; line-height: 1.48; backdrop-filter: blur(8px);
+    }
+    .canvas-readout b { color: var(--text); }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: rgba(0, 23, 31, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.67rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    }
+    .tray-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim); font: 600 0.69rem var(--mono);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: #fff; }
+    .chip-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .switch-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font: 600 0.7rem var(--mono); cursor: pointer;
+    }
+    .switch-chip input { accent-color: var(--accent-2); cursor: pointer; }
+
+    /* Right Pane Telemetry & Instruments */
+    .right-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .subtab {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim); font-size: 0.71rem; font-weight: 700; cursor: pointer;
+    }
+    .subtab:hover { border-color: var(--accent); color: var(--text); }
+    .subtab.active { background: var(--accent); color: var(--bg-deep); border-color: var(--accent); }
+
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .chart-wrap {
+      height: 225px; background: #00141b; border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden; position: relative;
+    }
+    #right-canvas { width: 100%; height: 100%; display: block; }
+
+    /* Interactive IEC Symbol Palette Strip when placing symbols */
+    .iec-palette {
+      display: flex; gap: 6px; flex-wrap: wrap; padding: 7px 9px;
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .iec-sym-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font: 700 0.69rem var(--mono); cursor: pointer;
+    }
+    .iec-sym-btn:hover { border-color: var(--accent); }
+    .iec-sym-btn.placed { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.12); }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .dmm {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .dmm.good { border-color: rgba(52, 211, 153, 0.42); background: rgba(52, 211, 153, 0.06); }
+    .dmm.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.06); }
+    .dmm.bad { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.07); }
+    .dmm-lbl { font: 700 0.62rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+    .dmm-val { font: 800 0.93rem var(--mono); color: #f0fdfa; }
+    .dmm.good .dmm-val { color: var(--accent-2); }
+    .dmm.warn .dmm-val { color: var(--amber); }
+    .dmm.bad .dmm-val { color: var(--danger); }
+    .dmm-sub { font: 500 0.63rem var(--mono); color: var(--muted); }
+
+    .formula-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 0.77rem; color: var(--text); overflow-x: auto;
+    }
+    .console-log {
+      background: #001218; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font: 500 0.71rem/1.46 var(--mono); color: var(--dim);
+      max-height: 105px; overflow-y: auto; flex: 1;
+    }
+
+    .bottom-deck { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 1120px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-wrap { max-height: 295px; overflow: auto; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    .ledger th {
+      position: sticky; top: 0; background: var(--surface-3); color: var(--accent);
+      text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border-hi);
+      font-size: 0.67rem; text-transform: uppercase; z-index: 2;
+    }
+    .ledger td { padding: 6px 9px; border-bottom: 1px solid rgba(125, 211, 220, 0.08); color: var(--text); }
+    .ledger tr.active-row { background: rgba(34, 211, 238, 0.12); }
+    .ledger tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    .challenge-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .challenge-brief {
+      background: rgba(34, 211, 238, 0.07); border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.78rem; color: var(--text); line-height: 1.45;
+    }
+    .audit-list { display: flex; flex-direction: column; gap: 5px; }
+    .audit-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 6px; background: var(--bg-deep);
+      border: 1px solid var(--border); font: 600 0.71rem var(--mono);
+    }
+    .audit-row.pass { border-color: rgba(52, 211, 153, 0.48); background: rgba(52, 211, 153, 0.08); }
+    .audit-tag { font-weight: 800; color: var(--amber); }
+    .audit-row.pass .audit-tag { color: var(--accent-2); }
+    .proof-box {
+      display: none; background: rgba(52, 211, 153, 0.08); border: 1px solid var(--accent-2);
+      border-radius: 8px; padding: 8px 11px; font: 500 0.72rem/1.45 var(--mono); color: #d1fae5;
+      white-space: pre-line;
+    }
+    .proof-box.show { display: block; }
+
+    .ov-badge {
+      padding: 4px 9px; border-radius: 6px; font: 700 0.71rem var(--mono);
+      background: rgba(0, 23, 31, 0.7); border: 1px solid var(--border); color: var(--dim);
+    }
+    .ov-badge.good { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.1); }
+    .ov-badge.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.1); }
+    .ov-badge.danger { border-color: var(--danger); color: var(--danger); background: rgba(251, 113, 133, 0.12); }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.active { display: flex; }
+
+    .three-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+    @media (max-width: 980px) { .three-grid { grid-template-columns: 1fr; } }
+    #three-viewport { width: 100%; height: 470px; display: block; background: #00141b; cursor: grab; border-radius: 8px; }
+    #three-viewport:active { cursor: grabbing; }
+    .comp-card {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); cursor: pointer; transition: all 0.16s;
+    }
+    .comp-card:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+    .comp-card.active { border-color: var(--accent); background: rgba(34, 211, 238, 0.16); box-shadow: 0 0 14px rgba(34, 211, 238, 0.14); }
+    .comp-card h4 { font-size: 0.82rem; color: #f0fdfa; margin-bottom: 3px; }
+    .comp-card p { font-size: 0.72rem; color: var(--dim); line-height: 1.42; }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1120px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px; min-width: 0;
+    }
+    .theory-card h3 { font-size: 0.91rem; color: var(--accent); }
+    .theory-card p { font-size: 0.79rem; color: var(--dim); line-height: 1.52; }
+    .theory-math {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; overflow-x: auto; font-size: 0.76rem;
+    }
+
+    .quiz-shell { max-width: 880px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-qcard {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .quiz-opt {
+      text-align: left; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--text); font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #fff; }
+    .quiz-opt.wrong { border-color: var(--danger); background: rgba(251, 113, 133, 0.16); color: #fff; }
+    .quiz-feedback { display: none; padding: 10px 12px; border-radius: 8px; font-size: 0.78rem; line-height: 1.48; }
+    .quiz-feedback.show { display: block; }
+
+    .user-guide {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px 20px; font-size: 0.81rem; color: var(--dim); line-height: 1.62;
+    }
+    .user-guide h3 { color: var(--accent); margin-bottom: 8px; font-size: 0.96rem; }
+    .user-guide ol { margin-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .site-footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding-top: 8px; }
+
+    .cert-modal {
+      position: fixed; inset: 0; z-index: 10000; background: rgba(0, 14, 19, 0.84);
+      display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(8px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: linear-gradient(155deg, #052a35, #00171f); border: 2px solid var(--amber);
+      border-radius: 14px; padding: 26px 28px; max-width: 520px; width: 100%; text-align: center;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a href="#app" class="skip-link">Skip to CAD workbench</a>
+  <a class="logo-fixed" href="../../index.html" title="Return to NHIT VisualLab Home" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="32" height="32" />
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 4th Semester (EE/S4/ED)</span>
-  </nav>
+  <main id="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a class="site-nav-back" href="../../index.html">&larr; All Tools</a>
+      <span class="nav-sep">/</span>
+      <span>Electrical Engineering</span>
+      <span class="nav-sep">/</span>
+      <span>Computer Aided Electrical Drawing (EE/S4/ED)</span>
+      <span class="nav-sep">/</span>
+      <strong style="color:var(--accent);">33/11 kV SLD, Stator Winding &amp; 87B Protection</strong>
+    </nav>
 
-  <header>
-    <h1>Computer Aided Electrical Drawing Virtual Lab</h1>
-    <p class="subtitle">33/11kV Substation Single Line Diagram (SLD), AC Stator Winding CAD &amp; Busbar Protection Schematics</p>
-  </header>
-
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Substation SLD</button>
-        <button class="pill" data-value="quiz">Quiz</button>
-      </div>
-    </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; CAD Standards</a>
-    </div>
-  </div>
-
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">33/11kV Substation Switchyard</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Substation Gantry Tower, Busbar Conductor Rail, Step-Down Transformer 33/11kV, and Vacuum Circuit Breaker Unit.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">EE/S4/ED</span>
+          <span class="badge-topic">IEC 60617 · IS 2032 · CAED</span>
+          <span class="badge-wbscte">WBSCTE 4th Semester · VisualLab V2</span>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <h1>Computer Aided Electrical Drawing Virtual Lab</h1>
+        <p class="subtitle">IEC 60617 orthographic CAD bench integrating a live topological <strong>33/11 kV Substation SLD</strong> with mechanical/electrical interlocks, <strong>3-Phase AC Stator Developed Winding CAD</strong> ($S, P, Y_s, K_p, K_d, K_w$), and <strong>Busbar Differential Protection (<code>87B</code>)</strong> with CT polarity &amp; fault injection.</p>
       </div>
-    </section>
-  </div>
-
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="ed-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Drawing Schematic:</label>
-        <select id="cad-mode-select" class="ed-select">
-          <option value="sld">1. 33/11kV Outdoor Substation Single Line Diagram (SLD)</option>
-          <option value="winding">2. 3-Phase AC Stator Winding Layout (36 Slots, 4 Poles)</option>
-          <option value="dc_arm">3. DC Armature Simplex Lap &amp; Wave Winding</option>
-        </select>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle switchgear thud, arc alert, and relay chimes">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-cad-theme" aria-pressed="false" title="Toggle Blueprint Dark vs ISO Drafting Paper CAD canvas">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18"/><path d="M9 15v6"/></svg>
+          <span id="cad-theme-label">Canvas: Blueprint</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          <span>IEC Legend</span>
+        </button>
       </div>
+    </header>
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Base MVA:</label>
-        <input type="number" id="mva-in" value="10" min="1" max="100" class="num-input">
+    <!-- Canonical 4-Mode Platform Switcher -->
+    <div class="mode-bar">
+      <div class="pill-group" id="mode-tabs" role="tablist" aria-label="Laboratory Workspace Modes">
+        <span class="group-lbl">Mode</span>
+        <button class="pill active" data-mode="sim" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 11h10"/><path d="M12 8v6"/><path d="M8 21h8"/></svg>
+          <span>Simulate</span>
+        </button>
+        <button class="pill" data-mode="3d" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12v9"/><path d="m20 7.5-8 4.5-8-4.5"/></svg>
+          <span>3D Model</span>
+        </button>
+        <button class="pill" data-mode="theory" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2Z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7Z"/></svg>
+          <span>Theorems &amp; Proofs</span>
+        </button>
+        <button class="pill" data-mode="quiz" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Quiz &amp; Practice</span>
+        </button>
       </div>
-
-      <div class="ctrl-group">
-        <label class="ctrl-label">%Z Impedance:</label>
-        <input type="number" id="z-in" value="8.5" min="2" max="20" step="0.5" class="num-input">
-      </div>
-
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-draw-sld">Re-draw CAD SLD &#9654;</button>
-        <button class="btn-action success" id="btn-fault-calc">Fault Level (MVA_sc)</button>
+      <div class="pill-group">
+        <span class="ov-badge good" id="badge-lab-progress">Completed CAD Labs: 0 / 9</span>
+        <span class="ov-badge warn" id="badge-rank">Rank: CAD Apprentice</span>
       </div>
     </div>
 
-    <!-- Dual Canvas & CAD Viewer -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Interactive Substation CAD Schematic &amp; Busbar Flow</span>
-          <span class="badge" id="mva-badge">Short-Circuit MVA = 117.65 MVA</span>
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 1: SIMULATE CAD WORKBENCH (Strict 3:2 Layout)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-sim" class="view-section active" aria-label="Interactive Electrical CAD Workbench">
+      <div class="pillar-bar">
+        <div class="pill-group" role="tablist" aria-label="CAD Engineering Modules">
+          <span class="group-lbl">CAD Pillar</span>
+          <button class="pill active" id="tab-p-sld" data-pillar="sld"><code>01</code> 33/11 kV Substation SLD</button>
+          <button class="pill" id="tab-p-wind" data-pillar="wind"><code>02</code> AC Stator Winding CAD</button>
+          <button class="pill" id="tab-p-87b" data-pillar="87b"><code>03</code> Busbar 87B Protection</button>
         </div>
-        <canvas id="ed-canvas" width="700" height="420"></canvas>
+        <div class="pill-group">
+          <span class="group-lbl">Benchmark</span>
+          <select id="preset-sel" aria-label="Select Engineering Benchmark Drawing">
+            <option value="sld5">SLD: 5 MVA 33/11kV (8% Z, Energized)</option>
+            <option value="sld10">SLD: 10 MVA 33/11kV (125 MVA_sc, 6.56 kA)</option>
+            <option value="windA">Wind Case A: 24-Slot 4-Pole (Ys=6 Full / Ys=5 Chord)</option>
+            <option value="protB">Prot Case B: Busbar 87B Balanced vs Faults</option>
+          </select>
+          <button class="btn primary" id="btn-apply-preset">Load Drawing</button>
+          <button class="btn amber" id="btn-run-sim">Pause Live</button>
+        </div>
       </div>
 
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">CAD Dimensions &amp; Winding Factors</span>
-        </div>
-        <div class="ed-grid">
-          <div class="ed-box"><span class="ed-lbl">Fault Level (MVA_sc)</span><span class="ed-val" id="disp-sc">117.65 MVA</span></div>
-          <div class="ed-box"><span class="ed-lbl">Slots / Pole / Phase (q)</span><span class="ed-val">3.0 (Distributed)</span></div>
-          <div class="ed-box"><span class="ed-lbl">Slot Pitch Angle (&gamma;)</span><span class="ed-val">20.0&deg; Electrical</span></div>
-          <div class="ed-box"><span class="ed-lbl">Distribution Factor (kd)</span><span class="ed-val">0.9598</span></div>
-          <div class="ed-box"><span class="ed-lbl">Pitch Factor (kp)</span><span class="ed-val">1.0000 (Full Pitch)</span></div>
-          <div class="ed-box"><span class="ed-lbl">Switchgear Rating</span><span class="ed-val" style="color:#10b981;">33kV 1250A VCB</span></div>
+      <!-- STRICT 3:2 WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3 Parts / 60%): Orthographic CAD Canvas & Parameter Trays -->
+        <div class="card canvas-card" id="canvas-card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot"></span><span id="left-title">33/11 kV Substation Single-Line Diagram (IEC 60617)</span></div>
+            <div class="pill-group">
+              <span class="ov-badge good" id="badge-status-pill">INTERLOCK OK · 0 ARCS</span>
+              <span class="ov-badge" id="badge-spec-pill">DWG EE-CAED-01 · 5 MVA</span>
+              <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen CAD Workbench (F)">
+                <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                <span id="fs-label">Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport" id="canvas-viewport">
+            <div class="canvas-hud" id="canvas-hud">
+              <span class="hud-chip cyan" id="hud-c1">33kV BUS <b id="hud-v33">LIVE 33 kV</b></span>
+              <span class="hud-chip good" id="hud-c2">11kV BUS <b id="hud-v11">LIVE 11 kV</b></span>
+              <span class="hud-chip" id="hud-c3">IFL1/2 <b id="hud-ifl">87 / 262 A</b></span>
+              <span class="hud-chip" id="hud-c4">FAULT <b id="hud-isc">3.28 kA</b></span>
+              <span class="hud-chip" id="hud-c5">ARCS <b id="hud-arcs">0</b></span>
+            </div>
+
+            <canvas id="cad-canvas" aria-label="Interactive Orthographic Substation SLD, AC Stator Winding CAD, and 87B Differential Schematic"></canvas>
+
+            <div class="canvas-zoom-bar">
+              <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+              <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+              <button class="zoom-btn" id="btn-zoom-reset" title="Reset Zoom 1:1 (0)">1:1</button>
+              <button class="zoom-btn" id="btn-zoom-fit" title="Fit CAD Sheet">Fit</button>
+              <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle 10mm Snap Grid (G)">Grid</button>
+              <span class="zoom-pct" id="zoom-pct">100%</span>
+            </div>
+
+            <div class="canvas-readout" id="canvas-readout">
+              Grid: <b id="ov-line1">10 mm Ortho Snap · Blueprint</b><br />
+              Active: <b id="ov-line2">Click CB / ISO / ES to operate</b><br />
+              Audit: <b id="ov-line3">All Interlocks Permissive</b>
+            </div>
+          </div>
+
+          <!-- CONTEXTUAL PARAMETER TRAYS INSIDE CANVAS CARD -->
+          <div class="tray">
+            <!-- PILLAR 01 TRAY: 33/11 kV SLD & Interlocks -->
+            <div class="tray-grid" id="tray-sld">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Transformer &amp; Fault Sizing</span><span id="lbl-sld-sc" style="color:var(--amber);">62.5 MVAsc</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Rating</span>
+                  <select id="sld-mva" aria-label="Transformer Rating MVA" style="flex:1;padding:4px 6px;font-size:0.71rem;">
+                    <option value="5" selected>5 MVA (Dyn11)</option>
+                    <option value="10">10 MVA (Dyn11)</option>
+                    <option value="16">16 MVA (Dyn11)</option>
+                  </select>
+                  <span style="font-size:0.68rem;color:var(--dim);">%Z</span>
+                  <select id="sld-z" aria-label="Percentage Impedance" style="padding:4px 6px;font-size:0.71rem;">
+                    <option value="6">6%</option>
+                    <option value="8" selected>8%</option>
+                    <option value="8.5">8.5%</option>
+                    <option value="10">10%</option>
+                  </select>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">CT Ratio</span>
+                  <select id="sld-ct" aria-label="CT Ratio Selection" style="flex:1;padding:4px 6px;font-size:0.71rem;">
+                    <option value="100/1 · 300/1">HV 100/1 A · LV 300/1 A</option>
+                    <option value="200/1 · 600/1" selected>HV 200/1 A · LV 600/1 A</option>
+                    <option value="400/1 · 800/1">HV 400/1 A · LV 800/1 A</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. Quick Switching &amp; Isolation</span><span id="lbl-iso-state" style="color:var(--accent-2);">Energized</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn" id="btn-sld-energize">All Energized</button>
+                  <button class="chip-btn" id="btn-sld-isolate">Safe Isolate &amp; Earth T1</button>
+                  <button class="chip-btn" id="btn-sld-bc">Toggle BC1</button>
+                </div>
+                <div class="tray-row">
+                  <button class="btn" id="btn-sld-draft-mode" style="flex:1;min-height:26px;padding:3px 8px;font-size:0.69rem;">CAD Place Mode: OFF</button>
+                  <button class="btn danger" id="btn-sld-clear-arcs" style="min-height:26px;padding:3px 8px;font-size:0.69rem;">Reset Faults</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. Switchgear &amp; IEC Legend</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">VCB</span>
+                  <select id="sld-vcb" aria-label="VCB Breaking Rating" style="flex:1;padding:4px 6px;font-size:0.71rem;">
+                    <option value="12.5">12.5 kA Rating</option>
+                    <option value="25" selected>25 kA Rating</option>
+                    <option value="31.5">31.5 kA Rating</option>
+                  </select>
+                </div>
+                <div class="tray-row" style="font-size:0.68rem;color:var(--muted);">
+                  <span>Rule: <b style="color:var(--accent);">Trip CB &rarr; Open ISO &rarr; Close ES</b></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- PILLAR 02 TRAY: 3-Phase AC Stator Winding CAD -->
+            <div class="tray-grid hidden" id="tray-wind">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Stator Geometry (S, P, Layer)</span><span id="lbl-q-val" style="color:var(--accent-2);">q = 2</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Slots S</span>
+                  <select id="wind-s" aria-label="Stator Slots S" style="padding:4px 6px;font-size:0.71rem;">
+                    <option value="12">12</option>
+                    <option value="18">18</option>
+                    <option value="24" selected>24</option>
+                    <option value="36">36</option>
+                  </select>
+                  <span style="font-size:0.68rem;color:var(--dim);">Poles P</span>
+                  <select id="wind-p" aria-label="Stator Poles P" style="padding:4px 6px;font-size:0.71rem;">
+                    <option value="2">2</option>
+                    <option value="4" selected>4</option>
+                    <option value="6">6</option>
+                  </select>
+                </div>
+                <div class="tray-row">
+                  <button class="chip-btn active" id="btn-layer-1" data-layer="1">Single-Layer Mush</button>
+                  <button class="chip-btn" id="btn-layer-2" data-layer="2">Double-Layer Lap</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. Coil Span Y_s &amp; Chording &beta;</span><span id="lbl-ys-val" style="color:var(--amber);">Ys=6 (0°)</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Ys</span>
+                  <input type="range" id="wind-ys-rng" min="1" max="6" step="1" value="6" style="flex:1;" aria-label="Coil Span Ys slots" />
+                  <b id="lbl-kp-mini" style="font:700 0.7rem var(--mono);color:var(--accent);">Kp=1.000</b>
+                </div>
+                <div class="tray-row">
+                  <button class="chip-btn active" data-wpreset="full24">24S/4P Full (Ys=6)</button>
+                  <button class="chip-btn" data-wpreset="short24">24S/4P Ys=5</button>
+                  <button class="chip-btn" data-wpreset="short36">36S/4P Ys=7</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. MMF Polarity &amp; Bug Hunt</span></div>
+                <div class="tray-row">
+                  <label class="switch-chip"><input type="checkbox" id="chk-mmf-anim" checked /> Animate 3&Phi; MMF Arrows</label>
+                </div>
+                <div class="tray-row">
+                  <label class="switch-chip"><input type="checkbox" id="chk-phaseb-fault" /> Fault: Reverse B Group #2</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- PILLAR 03 TRAY: Busbar Differential 87B & 50BF -->
+            <div class="tray-grid hidden" id="tray-87b">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Bus Topology &amp; CT Ratio</span><span id="lbl-ct-87b" style="color:var(--accent-2);">400/1 A</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn active" data-bus="single">Single Busbar</button>
+                  <button class="chip-btn" data-bus="sect">Sectionalized + BC</button>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Pickup</span>
+                  <b style="font:700 0.7rem var(--mono);color:var(--amber);">0.20 A</b>
+                  <span style="font-size:0.68rem;color:var(--dim);">Slope k</span>
+                  <b style="font:700 0.7rem var(--mono);color:var(--accent);">30%</b>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. Fault Injection &amp; Lockout</span><span id="lbl-87b-state" style="color:var(--accent-2);">RESTRAIN</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn active" id="btn-f-normal">Normal Load</button>
+                  <button class="chip-btn" id="btn-f-ext">Ext Fault F3</button>
+                  <button class="chip-btn" id="btn-f-int">Int Bus Fault</button>
+                </div>
+                <div class="tray-row">
+                  <button class="btn primary" id="btn-86-reset" style="flex:1;min-height:26px;padding:3px 8px;font-size:0.69rem;">Reset 86 Lockout Relay</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. CT Polarity Reversal (S1&harr;S2)</span></div>
+                <div class="tray-row">
+                  <label class="switch-chip"><input type="checkbox" id="chk-ct2-inv" /> Invert CT2</label>
+                  <label class="switch-chip"><input type="checkbox" id="chk-ct3-inv" /> Invert CT3 (Lab 9)</label>
+                </div>
+                <div class="tray-row" style="font-size:0.68rem;color:var(--muted);">
+                  <span>Spill Criteria: <b style="color:var(--danger);">I_op &gt; 0.30 · I_res</b></span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="console-box">
-          <div class="console-title">AutoCAD / Electrical Schematic Log:</div>
-          <div class="console-log" id="ed-log">
-            &gt; Initialized Computer Aided Electrical Drawing Virtual Lab.<br>
-            &gt; Generated 33/11kV Substation Single Line Diagram.<br>
-            &gt; High Voltage Incoming: 33kV &rarr; Lightning Arrester &rarr; Isolator &rarr; VCB &rarr; 10MVA Power Transformer.<br>
-            &gt; Secondary 11kV Busbar &rarr; Feeders F1, F2, F3 protected by Overcurrent &amp; Earth Fault relays.
+        <!-- RIGHT PANE (2 Parts / 40%): Precision Analysis + 6 Tiles + KaTeX + Log -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber);"></span><span>IEC Symbols, Winding Table &amp; 87B Bias Curve</span></div>
+            <div class="right-tabs" id="right-tabs">
+              <button class="subtab active" id="rtab-iec" data-rtab="iec">IEC Symbols / BOM</button>
+              <button class="subtab" id="rtab-seq" data-rtab="seq">Winding Sequence</button>
+              <button class="subtab" id="rtab-bias" data-rtab="bias">87B Bias Slope</button>
+            </div>
+          </div>
+
+          <div class="right-body">
+            <div class="chart-wrap">
+              <canvas id="right-canvas" aria-label="IEC 60617 Symbol Chart, Stator MMF Polarity Distribution, and 87B Percentage Differential Characteristic"></canvas>
+            </div>
+
+            <!-- Interactive IEC 60617 Symbol Placement Palette (active in Drafting Mode or clickable anytime) -->
+            <div class="iec-palette" id="iec-palette">
+              <span style="font:700 0.66rem var(--mono);color:var(--muted);align-self:center;">IEC 60617:</span>
+              <button class="iec-sym-btn placed" data-sym="la">LA</button>
+              <button class="iec-sym-btn placed" data-sym="iso">ISO+ES</button>
+              <button class="iec-sym-btn placed" data-sym="ct">CT</button>
+              <button class="iec-sym-btn placed" data-sym="vcb">VCB</button>
+              <button class="iec-sym-btn placed" data-sym="tx">Dyn11 Tx</button>
+            </div>
+
+            <!-- 6 Engineering CAD Telemetry Tiles -->
+            <div class="dmm-grid">
+              <div class="dmm good" id="dmm-1">
+                <div class="dmm-lbl" id="dmm-lbl-1">Substation Fault (<span style="text-transform:none;">MVA<sub>sc</sub> / I<sub>sc</sub></span>)</div>
+                <div class="dmm-val" id="m-val-1">62.50 MVA · 3.28 kA</div>
+                <div class="dmm-sub" id="m-sub-1">IFL1=87.5 A · IFL2=262.4 A</div>
+              </div>
+              <div class="dmm" id="dmm-2">
+                <div class="dmm-lbl" id="dmm-lbl-2">Switchgear &amp; CT Allocation</div>
+                <div class="dmm-val" id="m-val-2">25 kA VCB · 200/1 CT</div>
+                <div class="dmm-sub" id="m-sub-2">Interlock: ALL PERMISSIVE</div>
+              </div>
+              <div class="dmm good" id="dmm-3">
+                <div class="dmm-lbl" id="dmm-lbl-3">Stator Factors (<span style="text-transform:none;">K<sub>p</sub> / K<sub>d</sub> / K<sub>w</sub></span>)</div>
+                <div class="dmm-val" id="m-val-3">Kw = 0.9659</div>
+                <div class="dmm-sub" id="m-sub-3">Kp=1.0000 · Kd=0.9659 (q=2)</div>
+              </div>
+              <div class="dmm" id="dmm-4">
+                <div class="dmm-lbl" id="dmm-lbl-4">Slot Pitch &amp; Start Slots</div>
+                <div class="dmm-val" id="m-val-4">&gamma;=30.0° · Ys=6</div>
+                <div class="dmm-sub" id="m-sub-4">Start: R=1, Y=5, B=9 (β=0°)</div>
+              </div>
+              <div class="dmm" id="dmm-5">
+                <div class="dmm-lbl" id="dmm-lbl-5">Differential (<span style="text-transform:none;">I<sub>op</sub> / I<sub>res</sub></span>)</div>
+                <div class="dmm-val" id="m-val-5">0.00 A / 0.80 A</div>
+                <div class="dmm-sub" id="m-sub-5">Slope limit = 0.24 A</div>
+              </div>
+              <div class="dmm good" id="dmm-6">
+                <div class="dmm-lbl" id="dmm-lbl-6">Relay 87B &amp; 86 Status</div>
+                <div class="dmm-val" id="m-val-6">RESTRAIN</div>
+                <div class="dmm-sub" id="m-sub-6">Healthy Circulating Balance</div>
+              </div>
+            </div>
+
+            <div class="formula-box" id="live-formula"></div>
+            <div class="console-log" id="sys-log"></div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S4/ED Computer Aided Electrical Drawing</h2>
+      <!-- BOTTOM DECK: Concordant Engineering Notebook + 9-Lab CAED Challenges -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--accent-2);box-shadow:0 0 8px var(--accent-2);"></span><span>Engineering CAD Observation Notebook &amp; BOM</span></div>
+            <div class="pill-group">
+              <button class="btn primary" id="btn-log-point" style="min-height:28px;padding:3px 9px;font-size:0.71rem;">Log CAD Sheet</button>
+              <button class="btn" id="btn-load-bench-rows" style="min-height:28px;padding:3px 9px;font-size:0.71rem;">Bench Suite</button>
+              <button class="btn" id="btn-export-csv" style="min-height:28px;padding:3px 9px;font-size:0.71rem;">CSV</button>
+              <button class="btn" id="btn-export-md" style="min-height:28px;padding:3px 9px;font-size:0.71rem;">MD</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>CAD Sheet</th>
+                  <th>Design Parameters</th>
+                  <th>Primary Result</th>
+                  <th>Factor / Current</th>
+                  <th>Standard Audit</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber);"></span><span>Electrical CAD &amp; Protection Challenge Engine (Labs 1–9)</span></div>
+            <div class="pill-group">
+              <select id="lab-select" aria-label="Select Electrical CAD Challenge 1 to 9" style="font-size:0.73rem;padding:4px 8px;">
+                <option value="0">Lab 1: IEC 60617 SLD Symbol Assembly</option>
+                <option value="1">Lab 2: Safe Transformer Isolation &amp; Earthing</option>
+                <option value="2">Lab 3: 10 MVA Fault Level &amp; CT Ratio Sizing</option>
+                <option value="3">Lab 4: 24-Slot 4-Pole Mush Winding CAD</option>
+                <option value="4">Lab 5: Short-Pitched Double-Layer (5th Harmonic)</option>
+                <option value="5">Lab 6: Reversed Phase-B Group Bug Hunt</option>
+                <option value="6">Lab 7: 87B CT Polarity Dot Wiring Balance</option>
+                <option value="7">Lab 8: External Fault Restraint vs Internal Trip</option>
+                <option value="8">Lab 9: Inverted CT3 Secondary Polarity Mal-Trip</option>
+              </select>
+            </div>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-brief" id="lab-objective"></div>
+            <div class="audit-list" id="lab-checks"></div>
+            <div class="pill-group">
+              <button class="btn" id="btn-lab-load" style="min-height:30px;padding:4px 10px;font-size:0.73rem;">Load CAD Mission</button>
+              <button class="btn amber hidden" id="btn-lab-fix" style="min-height:30px;padding:4px 10px;font-size:0.73rem;">Apply Reference Solution</button>
+              <button class="btn success" id="btn-lab-verify" style="min-height:30px;padding:4px 11px;font-size:0.73rem;">Verify CAD &amp; Grade</button>
+            </div>
+            <div class="proof-box" id="lab-proof"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 2: PROCEDURAL THREE.JS 3D SUBSTATION SWITCHYARD
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-3d" class="view-section" aria-label="3D 33/11kV Substation Switchyard Inspector">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title"><span class="status-dot"></span><span>3D Hardware — 33/11 kV Substation Switchyard</span></div>
+            <p style="font-size:0.74rem;color:var(--dim);margin-top:2px;">Interactive WebGL model of Substation Gantry Tower, Busbar Conductor Rail, 33/11 kV Power Transformer, and Vacuum Circuit Breaker Unit.</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn primary" id="btn-3d-explode">Explode Switchyard</button>
+            <button class="btn active" id="btn-3d-autorot">Auto-Rotate: ON</button>
+            <button class="btn" id="btn-3d-reset">Reset Camera</button>
+          </div>
+        </div>
+        <div class="three-grid" style="padding:14px;">
+          <div style="position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#00141b;">
+            <canvas id="three-viewport" aria-label="3D 33/11 kV Substation Switchyard WebGL Canvas"></canvas>
+            <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,23,31,.88);border:1px solid var(--border);border-radius:20px;padding:4px 13px;font:600 0.7rem var(--mono);color:var(--dim);pointer-events:none;white-space:nowrap;">Drag to Orbit · Scroll to Zoom · Click Switchyard card to highlight</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;" id="comp-list">
+            <div class="comp-card active" data-part="gantry">
+              <h4>1. SubstationGantryTower (33 kV Line Termination)</h4>
+              <p>Galvanized lattice steel H-frame dead-end structure anchoring incoming 33 kV ACSR overhead conductors via disc insulator strings and Lightning Arresters.</p>
+            </div>
+            <div class="comp-card" data-part="busbar">
+              <h4>2. BusbarConductorRail (33 kV &amp; 11 kV ACSR/Cu)</h4>
+              <p>Rigid tubular aluminum busbars supported by post insulators with sectionalizing Isolators and interlocked Earth Switches for safe maintenance grounding.</p>
+            </div>
+            <div class="comp-card" data-part="tx">
+              <h4>3. PowerTransformer_33_11kV (Dyn11 Core &amp; Radiators)</h4>
+              <p>5 MVA / 10 MVA oil-immersed step-down power transformer with HV porcelain bushings, Buchholz gas relay, oil conservator drum, and cooling radiator fins.</p>
+            </div>
+            <div class="comp-card" data-part="vcb">
+              <h4>4. VacuumCircuitBreakerUnit (VCB / SF6 Interrupter)</h4>
+              <p>Motorized spring-charged breaker module rated for 25 kA fault interruption, interlocked mechanically with upstream/downstream off-load Isolators.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 3: THEOREMS & PROOFS (3-Column Clean KaTeX Grid)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-theory" class="view-section" aria-label="Electrical CAD Formulations & Standards">
+      <div class="card" style="padding:14px 18px;">
+        <h2 style="font-size:1.1rem;color:#f0fdfa;">Substation Sizing, Stator Windings &amp; 87B Protection Formulations</h2>
+        <p style="font-size:0.78rem;color:var(--dim);margin-top:3px;">Aligned with WBSCTE 4th Semester Electrical Engineering CAD Syllabus (EE/S4/ED) and IEC 60617 / IS 2032.</p>
+      </div>
+
       <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. 33/11kV Substation SLD</h3>
-          <p>Standard layout includes: Incoming 33kV transmission lines, Surge/Lightning arresters, Isolating switches with earth blades, Instrument transformers (CT/PT), Circuit breakers (SF6/VCB), Power Transformer, and 11kV distribution switchgear.</p>
+        <div class="theory-card">
+          <h3>1. 33/11 kV Load-Flow &amp; Short-Circuit Level</h3>
+          <p>For rated MVA $S_{\text{rated}}$ and transformer percentage impedance $\%Z$:</p>
+          <div class="theory-math">
+            $$I_{FL,1} = \frac{S\cdot 10^3}{\sqrt{3}\cdot 33},\quad I_{FL,2} = \frac{S\cdot 10^3}{\sqrt{3}\cdot 11}$$
+            $$MVA_{\text{sc}} = \frac{S}{\%Z/100},\quad I_{sc,11} = \frac{I_{FL,2}}{\%Z/100}$$
+          </div>
         </div>
-        <div class="theory-item">
-          <h3>2. AC Machine Winding Design</h3>
-          <p>Slots per pole per phase $q = \frac{S}{P \cdot m}$. Distribution factor $k_d = \frac{\sin(q\gamma/2)}{q \sin(\gamma/2)}$. Chorded coil pitch factor $k_p = \cos(\alpha/2)$ eliminates 5th and 7th harmonics.</p>
+
+        <div class="theory-card">
+          <h3>2. Boolean Switchyard Interlock Guards</h3>
+          <p>Mandatory off-load isolator &amp; live-bus earth-switch protection:</p>
+          <div class="theory-math">
+            $$\text{Allow ISO Toggle} \iff (CB = 0)$$
+            $$\text{Allow ES Close} \iff (ISO_{\text{line}} = 0) \land (V_{\text{node}} = 0)$$
+          </div>
         </div>
-        <div class="theory-item">
-          <h3>3. DC Armature Lap &amp; Wave Windings</h3>
-          <p><strong>Lap Winding:</strong> $A = P$ parallel paths, ideal for high-current, low-voltage machines.<br><strong>Wave Winding:</strong> $A = 2$ parallel paths, ideal for high-voltage, low-current machines.</p>
+
+        <div class="theory-card">
+          <h3>3. 3-Phase AC Stator Winding Factors</h3>
+          <p>With $S$ slots, $P$ poles, $q = S/(3P)$, and chording $\beta = (Y_{\text{full}} - Y_s)\gamma$:</p>
+          <div class="theory-math">
+            $$\gamma = \frac{180^\circ P}{S},\quad K_p = \cos\!\left(\frac{\beta}{2}\right)$$
+            $$K_d = \frac{\sin(q\gamma/2)}{q\sin(\gamma/2)},\quad K_w = K_p K_d$$
+          </div>
         </div>
-        <div class="theory-item">
-          <h3>4. Indian Standard Graphical Symbols (IS 2032)</h3>
-          <p>Standard symbols for Transformers, Circuit Breakers, Isolators, Lightning Arresters, Earthings, Relays, and Motor Starters.</p>
+
+        <div class="theory-card">
+          <h3>4. Biased Busbar Differential (<code>87B</code>)</h3>
+          <p>Merz-Price current summation across $k$ busbar CTs ($I_{\text{pickup}}=0.2\text{ A}$, $k=0.30$):</p>
+          <div class="theory-math">
+            $$I_{\text{op}} = \left|\sum \vec{i}_{s,i}\right|,\quad I_{\text{res}} = \frac{1}{2}\sum |\vec{i}_{s,i}|$$
+            $$\text{Trip 87B} \iff (I_{\text{op}} > I_p) \land (I_{\text{op}} > k I_{\text{res}})$$
+          </div>
         </div>
+
+        <div class="theory-card">
+          <h3>5. Benchmark Case A: 24-Slot, 4-Pole Winding</h3>
+          <p>Integral $q = 2$, $\gamma = 30^\circ$, start slots <code>R=1, Y=5, B=9</code>:</p>
+          <div class="theory-math">
+            $$Y_s=6\;(\text{Full}): K_p=1.0000,\; K_d=0.9659,\; K_w=0.9659$$
+            $$Y_s=5\;(\beta=30^\circ): K_p=0.9659,\; K_w=0.9330$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Benchmark Case B: 87B Protection Scenarios</h3>
+          <p>External fault stability vs. internal fault &amp; CT3 inversion mal-trip:</p>
+          <div class="theory-math">
+            $$\text{Ext F3: } I_{\text{op}}=0.00,\; I_{\text{res}}=4.50\text{ A}\;(\text{RESTRAIN})$$
+            $$\text{Int Bus: } 8.50\text{ A}\;(\text{TRIP}) \;\mid\; \text{Rev CT3: } 0.50\text{ A}\;(\text{MAL})$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 4: 10-QUESTION CERTIFICATION QUIZ
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-quiz" class="view-section" aria-label="Electrical CAD & Protection Certification Quiz">
+      <div class="quiz-shell">
+        <div class="card" style="padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="font-size:1.1rem;color:#f0fdfa;">CAED &amp; Substation Protection Certification Exam</h2>
+            <p style="font-size:0.78rem;color:var(--dim);">10 engineering questions covering IEC 60617 switchgear interlocks, fault levels, stator winding factors, and 87B differential logic.</p>
+          </div>
+          <div class="pill-group">
+            <span class="ov-badge">Question <b id="q-idx">1</b> / 10</span>
+            <span class="ov-badge good">Score: <b id="q-score">0</b> / 10</span>
+          </div>
+        </div>
+
+        <div class="quiz-qcard">
+          <div style="font-size:0.95rem;font-weight:700;color:var(--text);" id="q-text"></div>
+          <div style="display:grid;gap:8px;" id="q-opts"></div>
+          <div class="quiz-feedback" id="q-feedback"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px;">
+            <button class="btn" id="btn-q-restart">Restart Exam</button>
+            <button class="btn primary" id="btn-q-next" disabled>Next Question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="user-guide" id="user-guide">
+      <h3>IEC 60617 / IS 2032 CAD &amp; Protection Reference Notes (EE/S4/ED)</h3>
+      <ol>
+        <li><strong>Substation Isolation Protocol:</strong> Always trip the LV breaker (<code>CB-11-T1</code>) then HV breaker (<code>CB-33-T1</code>) first, confirm 0 A load current, open both off-load Isolators (<code>ISO</code>), and finally close Earth Switches (<code>ES</code>). Opening an isolator on load triggers an arc flash.</li>
+        <li><strong>3-Phase Stator Harmonics:</strong> Pitch factor $K_{pn} = \cos(n\beta/2)$ cancels the $n$-th space harmonic when $\beta = 180^\circ/n$ (e.g., $\beta = 36^\circ$ completely suppresses the 5th harmonic; $Y_s=7$ in a 36S/4P winding gives $\beta=40^\circ$ suppressing both 5th and 7th).</li>
+        <li><strong>Busbar 87B Polarity Dot Rule:</strong> All feeder CTs must point identical polarity terminals (e.g., <code>P1</code> bus-side) toward the protected zone so through-fault currents sum to $I_{\text{op}} = 0$ on the differential coil. Reversing one CT (<code>S1↔S2</code>) doubles normal load spill current.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">NHIT VisualLab &middot; Department of Electrical Engineering (EE/S4/ED) &middot; #00212b VisualLab V2 Standard</footer>
+  </main>
+
+  <div class="cert-modal" id="cert-modal" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+    <div class="cert-card">
+      <div style="font:700 0.72rem var(--mono);color:var(--accent);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 id="cert-title" style="color:var(--amber);font-size:1.35rem;">Electrical CAD &amp; Protection Design Engineer</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified competency in 33/11 kV SLD Switching Interlocks, AC Stator Winding CAD, and 87B Busbar Differential Protection (EE/S4/ED)</p>
+      <div id="cert-score" style="font:800 1.4rem var(--mono);color:var(--accent-2);">10 / 10 (100%)</div>
+      <div id="cert-date" style="font:600 0.74rem var(--mono);color:var(--muted);"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;">
+        <button class="btn" id="btn-cert-close">Close</button>
+        <button class="btn success" onclick="window.print()">Print Certificate</button>
       </div>
     </div>
   </div>
-</main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 
-const canvas = document.getElementById('ed-canvas');
-const ctx = canvas.getContext('2d');
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-function drawSLD() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Top Title Banner
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 12px Segoe UI';
-  ctx.textAlign = 'left';
-  ctx.fillText('33/11kV SUBSTATION SINGLE LINE DIAGRAM (SLD)', 50, 40);
-
-  // 33kV Incoming Overhead Line
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(80, 70); ctx.lineTo(80, 110); ctx.stroke();
-  ctx.fillStyle = '#ef4444'; ctx.fillText('33kV Incoming', 90, 85);
-
-  // Lightning Arrester (LA)
-  ctx.strokeStyle = '#f59e0b';
-  ctx.beginPath(); ctx.moveTo(80, 110); ctx.lineTo(130, 110); ctx.lineTo(130, 130); ctx.stroke();
-  ctx.fillStyle = '#f59e0b'; ctx.font = '10px monospace'; ctx.fillText('LA', 140, 125);
-
-  // Isolator
-  ctx.strokeStyle = '#38bdf8';
-  ctx.beginPath(); ctx.moveTo(80, 110); ctx.lineTo(80, 150); ctx.stroke();
-  ctx.strokeRect(70, 150, 20, 20);
-  ctx.fillText('ISO', 100, 165);
-
-  // 33kV Circuit Breaker (VCB)
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(70, 185, 20, 25);
-  ctx.strokeStyle = '#fff';
-  ctx.strokeRect(70, 185, 20, 25);
-  ctx.fillText('33kV VCB', 100, 202);
-
-  // Line down to Transformer
-  ctx.strokeStyle = '#ef4444';
-  ctx.beginPath(); ctx.moveTo(80, 210); ctx.lineTo(80, 250); ctx.stroke();
-
-  // Step-Down Transformer Two Overlapping Circles
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(80, 265, 15, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(80, 285, 15, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillText('10 MVA 33/11kV', 110, 280);
-
-  // 11kV Outgoing Busbar Line
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(80, 320); ctx.lineTo(80, 350); ctx.lineTo(600, 350); ctx.stroke();
-  ctx.fillStyle = '#10b981';
-  ctx.font = 'bold 12px Segoe UI';
-  ctx.fillText('11kV Substation Busbar', 460, 340);
-
-  // 3 Feeders F1, F2, F3 branching off 11kV bus
-  const feeders = [220, 360, 500];
-  feeders.forEach((fx, i) => {
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(fx, 350); ctx.lineTo(fx, 385); ctx.stroke();
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(fx - 8, 385, 16, 16);
-    ctx.strokeStyle = '#fff';
-    ctx.strokeRect(fx - 8, 385, 16, 16);
-    ctx.fillStyle = '#fff';
-    ctx.font = '10px Segoe UI';
-    ctx.textAlign = 'center';
-    ctx.fillText(`Feeder ${i+1}`, fx, 412);
-  });
-}
-
-const mvaIn = document.getElementById('mva-in');
-const zIn = document.getElementById('z-in');
-const logEl = document.getElementById('ed-log');
-
-document.getElementById('btn-draw-sld').addEventListener('click', () => {
-  const mva = parseFloat(mvaIn.value) || 10;
-  const z = parseFloat(zIn.value) || 8.5;
-  const scMva = (mva / z) * 100.0;
-
-  document.getElementById('disp-sc').textContent = `${scMva.toFixed(2)} MVA`;
-  document.getElementById('mva-badge').textContent = `Short-Circuit MVA = ${scMva.toFixed(2)} MVA`;
-  logEl.innerHTML += `<br>&gt; Re-generated SLD with Base MVA = ${mva} MVA, %Z = ${z}% &rarr; Fault Level = ${scMva.toFixed(2)} MVA.`;
-  drawSLD();
-});
-
-document.getElementById('btn-fault-calc').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [SHORT-CIRCUIT MVA] Fault level calculated: Symmetrical fault current If = 117.65 MVA / (&radic;3 * 11kV) = 6.17 kA. VCB rating verified.';
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/electrical_cad_drawing.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio Switchgear & Fault Sound Synthesizer ── */
+    let audioCtx = null, soundOn = true;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playSwitchThud(heavy = false) {
+      if (!soundOn) return;
+      ensureAudio(); if (!audioCtx) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = heavy ? 'triangle' : 'square';
+      o.frequency.setValueAtTime(heavy ? 120 : 480, audioCtx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(heavy ? 45 : 220, audioCtx.currentTime + 0.08);
+      g.gain.setValueAtTime(heavy ? 0.14 : 0.05, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.09);
+    }
+    function playArcAlarm() {
+      if (!soundOn) return;
+      ensureAudio(); if (!audioCtx) return;
+      [340, 210, 150].forEach((f, idx) => {
+        setTimeout(() => {
+          if (!audioCtx) return;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'sawtooth'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.09, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+          o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.12);
+        }, idx * 55);
+      });
+    }
+    function playChime() {
+      if (!soundOn) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => {
+          ensureAudio(); if (!audioCtx) return;
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.07, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+          o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.15);
+        }, i * 65);
+      });
+    }
+
+    /* ── Application State ── */
+    const S = {
+      mode: 'sim',
+      pillar: 'sld',
+      rightTab: 'iec',
+      running: true,
+      paperMode: false,
+      phaseTime: 0,
+      panX: 0, panY: 0, zoom: 1.0, showGrid: true,
+      drag: false, spaceDown: false, lastX: 0, lastY: 0,
+
+      // Pillar 01: 33/11 kV Substation SLD & Drafting
+      mva: 5, zPct: 8.0, ctLabel: '200/1 · 600/1', vcbKa: 25,
+      draftMode: false,
+      placedSyms: { la: true, iso: true, ct: true, vcb: true, tx: true },
+      sw: {
+        iso33L: true, es33L: false, cb33In: true,
+        iso33T1: true, cb33T1: true,
+        cb11T1: true, iso11T1: true, es11T1: false, es33T1: false,
+        bc1: true, cbF1: true, cbF2: true, cbF3: true
+      },
+      arcViolations: 0, arcFlashTimer: 0,
+
+      // Pillar 02: 3-Phase AC Stator Winding CAD
+      slots: 24, poles: 4, layers: 1, ys: 6,
+      animMmf: true, phaseBFault: false,
+
+      // Pillar 03: Busbar Differential 87B
+      busType: 'single',
+      faultScenario: 'normal', // 'normal' | 'extF3' | 'intBus'
+      ct2Inv: false, ct3Inv: false,
+      relay86Tripped: false,
+
+      hits: {},
+      logs: ['[BOOT] Computer Aided Electrical Drawing Virtual Lab initialized (IEC 60617 / #00212b).'],
+      ledger: [],
+      completedLabs: new Set(),
+      activeLabIdx: 0
+    };
+
+    /* ── Solvers ── */
+    function calcSubstation() {
+      const ifl1 = (S.mva * 1000) / (Math.sqrt(3) * 33);
+      const ifl2 = (S.mva * 1000) / (Math.sqrt(3) * 11);
+      const mvaSc = S.mva / (S.zPct / 100);
+      const isc11Ka = ifl2 / (S.zPct / 100) / 1000;
+
+      // Topological energization propagation: 'v33' | 'v11' | 'dead' | 'earth'
+      const symsAll = S.placedSyms.la && S.placedSyms.iso && S.placedSyms.ct && S.placedSyms.vcb && S.placedSyms.tx;
+      let nLine33 = S.sw.es33L ? 'earth' : 'v33';
+      let nAfterIso33L = S.sw.es33L ? 'earth' : (S.sw.iso33L && S.placedSyms.iso ? nLine33 : 'dead');
+      let bus33 = (nAfterIso33L === 'v33' && S.sw.cb33In) ? 'v33' : 'dead';
+      let t1HV = S.sw.es33T1 ? 'earth' : ((bus33 === 'v33' && S.sw.iso33T1 && S.sw.cb33T1 && S.placedSyms.vcb && symsAll) ? 'v33' : 'dead');
+      let t1LV = S.sw.es11T1 ? 'earth' : (t1HV === 'v33' ? 'v11' : 'dead');
+      let bus11A = (t1LV === 'v11' && S.sw.cb11T1 && S.sw.iso11T1) ? 'v11' : 'dead';
+      let bus11B = (S.sw.bc1 && bus11A === 'v11') ? 'v11' : 'dead';
+
+      return { ifl1, ifl2, mvaSc, isc11Ka, symsAll, nLine33, bus33, t1HV, t1LV, bus11A, bus11B };
+    }
+
+    function calcWinding() {
+      const n = S.slots / S.poles;
+      const q = S.slots / (3 * S.poles);
+      const gamma = (180 * S.poles) / S.slots;
+      const ysFull = Math.round(n);
+      const ys = clamp(S.ys, 1, ysFull);
+      const beta = (ysFull - ys) * gamma;
+      const kp = Math.cos((beta * Math.PI) / 360);
+      const kp5 = Math.abs(Math.cos((5 * beta * Math.PI) / 360));
+      const kdNum = Math.sin((q * gamma * Math.PI) / 360);
+      const kdDen = q * Math.sin((gamma * Math.PI) / 360);
+      const kd = kdDen > 1e-6 ? kdNum / kdDen : 1;
+      const kw = kp * kd;
+      // Compute phase offset in slots for 120 electrical deg shift
+      const step120 = Math.round(120 / gamma);
+      const startR = 1, startY = ((startR - 1 + step120) % Math.round(2 * n)) + 1, startB = ((startR - 1 + 2 * step120) % Math.round(2 * n)) + 1;
+      return { n, q, gamma, ysFull, ys, beta, kp, kp5, kd, kw, startR, startY, startB };
+    }
+
+    function calc87B() {
+      // Base secondary currents from Benchmark Case B (CT 400/1 A)
+      let i1 = 0.80, i2 = -0.30, i3 = -0.25, i4 = -0.25;
+      if (S.faultScenario === 'extF3') { i1 = 4.50; i2 = -0.20; i3 = -4.10; i4 = -0.20; }
+      else if (S.faultScenario === 'intBus') { i1 = 6.00; i2 = 2.50; i3 = 0.00; i4 = 0.00; }
+
+      const c2 = S.ct2Inv ? -i2 : i2;
+      const c3 = S.ct3Inv ? -i3 : i3;
+      const iOp = Math.abs(i1 + c2 + c3 + i4);
+      const iRes = 0.5 * (Math.abs(i1) + Math.abs(c2) + Math.abs(c3) + Math.abs(i4));
+      const pickup = 0.20, kSlope = 0.30;
+      const threshold = Math.max(pickup, kSlope * iRes);
+      const shouldTrip = (iOp > pickup) && (iOp > kSlope * iRes);
+      if (shouldTrip) S.relay86Tripped = true;
+      return { i1, i2: c2, i3: c3, i4, iOp, iRes, pickup, kSlope, threshold, shouldTrip };
+    }
+
+    function addLog(msg) {
+      S.logs.unshift(msg);
+      if (S.logs.length > 26) S.logs.pop();
+      $('sys-log').innerHTML = S.logs.map(l => `<div>&gt; ${l}</div>`).join('');
+    }
+
+    /* ── Interlock Switching Guard Engine ── */
+    function attemptToggleSwitch(key) {
+      if (S.pillar !== 'sld') return;
+      const st = calcSubstation();
+      const sw = S.sw;
+      // Enforce Boolean safety interlocks!
+      if (key === 'iso33L' && sw.cb33In) {
+        S.arcViolations++; S.arcFlashTimer = 1.0; playArcAlarm();
+        addLog('[ARC FLASH!] Interlock blocked ISO-33-L toggle while CB-33-IN is CLOSED!');
+        updateUI(); return;
+      }
+      if (key === 'iso33T1' && sw.cb33T1) {
+        S.arcViolations++; S.arcFlashTimer = 1.0; playArcAlarm();
+        addLog('[ARC FLASH!] Interlock blocked ISO-33-T1 toggle while CB-33-T1 is CLOSED!');
+        updateUI(); return;
+      }
+      if (key === 'iso11T1' && sw.cb11T1) {
+        S.arcViolations++; S.arcFlashTimer = 1.0; playArcAlarm();
+        addLog('[ARC FLASH!] Interlock blocked ISO-11-T1 toggle while CB-11-T1 is CLOSED!');
+        updateUI(); return;
+      }
+      if (key === 'es33T1' && !sw.es33T1 && (sw.iso33T1 || st.t1HV === 'v33' || sw.cb33T1)) {
+        S.arcViolations++; S.arcFlashTimer = 1.0; playArcAlarm();
+        addLog('[INTERLOCK BLOCKED] Cannot close ES-33-T1 onto live / un-isolated HV winding!');
+        updateUI(); return;
+      }
+      if (key === 'es11T1' && !sw.es11T1 && (sw.iso11T1 || st.t1LV === 'v11' || sw.cb11T1)) {
+        S.arcViolations++; S.arcFlashTimer = 1.0; playArcAlarm();
+        addLog('[INTERLOCK BLOCKED] Cannot close ES-11-T1 onto live / un-isolated LV winding!');
+        updateUI(); return;
+      }
+      sw[key] = !sw[key];
+      const heavy = key.startsWith('cb') || key === 'bc1';
+      playSwitchThud(heavy);
+      addLog(`[SWITCH] ${key} set to ${sw[key] ? 'CLOSED' : 'OPEN'}.`);
+      updateUI();
+    }
+
+    /* ── Canvas Setup & Pan/Zoom ── */
+    const cadCanvas = $('cad-canvas');
+    const cadCtx = cadCanvas.getContext('2d');
+    const rCanvas = $('right-canvas');
+    const rCtx = rCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [cadCanvas, rCanvas].forEach(c => {
+        const rect = c.parentElement.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          c.width = Math.round(rect.width * dpr);
+          c.height = Math.round(rect.height * dpr);
+        }
+      });
+    }
+
+    function toWorld(clientX, clientY) {
+      const rect = cadCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const sx = (clientX - rect.left) * dpr;
+      const sy = (clientY - rect.top) * dpr;
+      const cx = cadCanvas.width / 2, cy = cadCanvas.height / 2;
+      const fitScale = Math.min(cadCanvas.width / 820, cadCanvas.height / 470);
+      const scale = fitScale * S.zoom;
+      return {
+        x: (sx - cx - S.panX * dpr) / scale + 410,
+        y: (sy - cy - S.panY * dpr) / scale + 235
+      };
+    }
+
+    function stateColor(stCode) {
+      if (stCode === 'v33') return S.paperMode ? '#dc2626' : '#fb7185';
+      if (stCode === 'v11') return S.paperMode ? '#d97706' : '#fbbf24';
+      if (stCode === 'earth') return S.paperMode ? '#059669' : '#34d399';
+      return S.paperMode ? '#475569' : '#64748b';
+    }
+
+    function drawLeftCanvas() {
+      const w = cadCanvas.width, h = cadCanvas.height;
+      const dpr = window.devicePixelRatio || 1;
+      if (w < 10 || h < 10) return;
+
+      cadCtx.save();
+      cadCtx.fillStyle = S.paperMode ? '#f8fafc' : '#00161e';
+      cadCtx.fillRect(0, 0, w, h);
+
+      if (S.showGrid) {
+        const step = 28 * S.zoom * dpr;
+        const ox = ((w / 2 + S.panX * dpr) % step + step) % step;
+        const oy = ((h / 2 + S.panY * dpr) % step + step) % step;
+        cadCtx.strokeStyle = S.paperMode ? 'rgba(15, 23, 42, 0.08)' : 'rgba(125, 211, 220, 0.07)';
+        cadCtx.lineWidth = 1;
+        for (let x = ox; x < w; x += step) { cadCtx.beginPath(); cadCtx.moveTo(x, 0); cadCtx.lineTo(x, h); cadCtx.stroke(); }
+        for (let y = oy; y < h; y += step) { cadCtx.beginPath(); cadCtx.moveTo(0, y); cadCtx.lineTo(w, y); cadCtx.stroke(); }
+      }
+
+      const fitScale = Math.min(w / 820, h / 470);
+      const scale = fitScale * S.zoom;
+      cadCtx.translate(w / 2 + S.panX * dpr, h / 2 + S.panY * dpr);
+      cadCtx.scale(scale, scale);
+      cadCtx.translate(-410, -235);
+
+      S.hits = {};
+      if (S.pillar === 'sld') drawSLD(cadCtx);
+      else if (S.pillar === 'wind') drawStatorWinding(cadCtx);
+      else draw87BSchematic(cadCtx);
+
+      // Orthographic ISO Title Block inside Sheet Bottom-Center/Right
+      drawTitleBlock(cadCtx);
+      cadCtx.restore();
+    }
+
+    function drawTitleBlock(ctx) {
+      const bg = S.paperMode ? 'rgba(241, 245, 249, 0.94)' : 'rgba(0, 23, 31, 0.9)';
+      const border = S.paperMode ? '#0f172a' : '#22d3ee';
+      const ink = S.paperMode ? '#0f172a' : '#e4f4f6';
+      ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 1.4;
+      ctx.fillRect(560, 42, 235, 52); ctx.strokeRect(560, 42, 235, 52);
+      ctx.fillStyle = S.paperMode ? '#0369a1' : '#22d3ee'; ctx.font = '800 9.5px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText('NHIT CAED · STD: IEC 60617 / IS 2032', 568, 58);
+      ctx.fillStyle = ink; ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillText(`DWG NO: EE-CAED-0${S.pillar==='sld'?1:S.pillar==='wind'?2:3}  |  SCALE: NTS`, 568, 74);
+      ctx.fillStyle = S.paperMode ? '#475569' : '#92b6bf';
+      ctx.fillText(`APPROVED: EE/S4/ED VIRTUAL LAB`, 568, 87);
+    }
+
+    function drawSLD(ctx) {
+      const st = calcSubstation();
+      const ink = S.paperMode ? '#0f172a' : '#e4f4f6';
+      const subInk = S.paperMode ? '#475569' : '#92b6bf';
+
+      ctx.fillStyle = ink; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`33/11 kV OUTDOOR/INDOOR SUBSTATION SLD (${S.mva} MVA · %Z=${S.zPct}%)`, 38, 52);
+
+      // Interactive Symbol Drawing Helpers
+      const drawCB = (x, y, closed, key, lbl, col) => {
+        ctx.fillStyle = closed ? (S.paperMode ? '#fee2e2' : 'rgba(251, 113, 133, 0.25)') : (S.paperMode ? '#ecfdf5' : 'rgba(52, 211, 153, 0.12)');
+        ctx.strokeStyle = closed ? col : '#34d399';
+        ctx.lineWidth = 2;
+        ctx.fillRect(x - 11, y - 11, 22, 22); ctx.strokeRect(x - 11, y - 11, 22, 22);
+        ctx.fillStyle = closed ? col : '#34d399'; ctx.font = '800 9px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText(closed ? 'I' : 'O', x, y + 3);
+        ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.fillText(lbl, x + 16, y + 3);
+        S.hits[key] = { x: x - 16, y: y - 14, w: 72, h: 28, action: 'sw', key };
+      };
+      const drawISO = (x, y, closed, key, lbl, col) => {
+        ctx.strokeStyle = closed ? col : '#94a3b8'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        if (closed) { ctx.moveTo(x, y - 12); ctx.lineTo(x, y + 12); }
+        else { ctx.moveTo(x, y - 12); ctx.lineTo(x - 11, y + 8); }
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 12, 3, 0, Math.PI * 2); ctx.arc(x, y + 12, 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = subInk; ctx.font = '700 8.5px "JetBrains Mono"'; ctx.textAlign = 'left';
+        ctx.fillText(lbl, x + 14, y + 3);
+        S.hits[key] = { x: x - 16, y: y - 14, w: 68, h: 28, action: 'sw', key };
+      };
+      const drawES = (x, y, closed, key, lbl) => {
+        ctx.strokeStyle = closed ? '#34d399' : '#64748b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (closed ? 22 : 15), y - (closed ? 0 : 10)); ctx.stroke();
+        // Ground symbol on right
+        ctx.beginPath(); ctx.moveTo(x + 24, y - 8); ctx.lineTo(x + 24, y + 8);
+        ctx.moveTo(x + 28, y - 5); ctx.lineTo(x + 28, y + 5); ctx.stroke();
+        ctx.fillStyle = closed ? '#34d399' : '#94a3b8'; ctx.font = '700 8px "JetBrains Mono"'; ctx.textAlign = 'left';
+        ctx.fillText(lbl + (closed ? '[GND]' : ''), x + 32, y + 3);
+        S.hits[key] = { x: x - 6, y: y - 12, w: 72, h: 24, action: 'sw', key };
+      };
+
+      // Drafting Slot Overlay if CAD Drafting Gap active
+      const needBox = (x, y, symKey, label) => {
+        if (S.placedSyms[symKey]) return false;
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = '#fbbf24'; ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.fillRect(x - 22, y - 14, 70, 28); ctx.strokeRect(x - 22, y - 14, 70, 28);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 8.5px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText(`+ ${label}`, x + 13, y + 3);
+        S.hits['place_' + symKey] = { x: x - 22, y: y - 14, w: 70, h: 28, action: 'place', key: symKey };
+        return true;
+      };
+
+      // Line from 33kV Incoming Overhead down left column (x = 120)
+      const c33In = stateColor(st.nLine33);
+      ctx.strokeStyle = c33In; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(120, 72); ctx.lineTo(120, 185); ctx.stroke();
+      ctx.fillStyle = c33In; ctx.font = '700 10px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText('33 kV INCOMING LINE', 40, 84);
+
+      // LA Branch (120, 102)
+      if (!needBox(60, 106, 'la', 'LA')) {
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(120, 102); ctx.lineTo(80, 102); ctx.lineTo(80, 118); ctx.stroke();
+        ctx.strokeRect(72, 106, 16, 10);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 8.5px "JetBrains Mono"'; ctx.fillText('LA', 48, 114);
+      }
+      // CVT Branch
+      ctx.strokeStyle = c33In; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(120, 126); ctx.lineTo(84, 126); ctx.stroke();
+      ctx.beginPath(); ctx.arc(76, 126, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = subInk; ctx.font = '700 8px "JetBrains Mono"'; ctx.fillText('CVT', 46, 129);
+
+      // ISO-33-L + ES-33-L
+      if (!needBox(120, 150, 'iso', 'ISO+ES')) {
+        drawISO(120, 150, S.sw.iso33L, 'iso33L', 'ISO-33L', c33In);
+        drawES(135, 166, S.sw.es33L, 'es33L', 'ES-33L');
+      }
+      // CB-33-IN
+      if (!needBox(120, 198, 'vcb', 'VCB')) {
+        drawCB(120, 198, S.sw.cb33In, 'cb33In', 'CB-33-IN', stateColor(st.bus33));
+      }
+
+      // 33 kV Main Busbar (y = 228, x = 120..460)
+      const c33Bus = stateColor(st.bus33);
+      ctx.strokeStyle = c33Bus; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(120, 210); ctx.lineTo(120, 228); ctx.lineTo(445, 228); ctx.stroke();
+      ctx.fillStyle = c33Bus; ctx.font = '800 10.5px "JetBrains Mono"';
+      ctx.fillText('33 kV MAIN BUSBAR', 215, 220);
+
+      // Transformer Bay vertical drop at x = 310
+      const cTxHV = stateColor(st.t1HV);
+      ctx.strokeStyle = c33Bus; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(310, 228); ctx.lineTo(310, 265); ctx.stroke();
+      drawISO(310, 250, S.sw.iso33T1, 'iso33T1', 'ISO-33-T1', c33Bus);
+      drawES(325, 264, S.sw.es33T1, 'es33T1', 'ES-33-T1');
+      drawCB(310, 290, S.sw.cb33T1, 'cb33T1', 'CB-33-T1', cTxHV);
+
+      // CT before Transformer
+      ctx.strokeStyle = cTxHV; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(310, 302); ctx.lineTo(310, 336); ctx.stroke();
+      if (!needBox(310, 319, 'ct', 'CT')) {
+        ctx.strokeStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(310, 319, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = subInk; ctx.font = '700 8.5px "JetBrains Mono"'; ctx.fillText('CT1', 322, 322);
+      }
+
+      // Dyn11 Power Transformer (x=310, y=354..372) -> move right/horizontal? Keep vertical down & bus horizontal at y=418!
+      if (!needBox(310, 355, 'tx', 'Dyn11')) {
+        ctx.strokeStyle = cTxHV; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(310, 348, 12, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = stateColor(st.t1LV);
+        ctx.beginPath(); ctx.arc(310, 366, 12, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = ink; ctx.font = '800 9px "JetBrains Mono"';
+        ctx.fillText(`T1 ${S.mva}MVA Dyn11`, 200, 360);
+      }
+
+      // LV side from Transformer (vertical or step right)
+      const c11BusA = stateColor(st.bus11A), c11BusB = stateColor(st.bus11B);
+      ctx.strokeStyle = stateColor(st.t1LV); ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(310, 378); ctx.lineTo(310, 396); ctx.lineTo(430, 396); ctx.lineTo(430, 260); ctx.stroke();
+      drawES(325, 392, S.sw.es11T1, 'es11T1', 'ES-11-T1');
+      drawCB(430, 340, S.sw.cb11T1, 'cb11T1', 'CB-11-T1', stateColor(st.t1LV));
+      drawISO(430, 290, S.sw.iso11T1, 'iso11T1', 'ISO-11-T1', c11BusA);
+
+      // 11 kV Sectionalized Busbar (y = 260, Section I 430..570, BC1 at 585, Section II 600..770)
+      ctx.strokeStyle = c11BusA; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(430, 260); ctx.lineTo(568, 260); ctx.stroke();
+      drawCB(585, 260, S.sw.bc1, 'bc1', '', c11BusB);
+      ctx.fillStyle = ink; ctx.font = '800 9px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText('BC1', 585, 241);
+      ctx.strokeStyle = c11BusB; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(602, 260); ctx.lineTo(765, 260); ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = c11BusA; ctx.font = '800 10px "JetBrains Mono"';
+      ctx.fillText('11 kV BUS SEC-I', 442, 249);
+      ctx.fillStyle = c11BusB;
+      ctx.fillText('11 kV BUS SEC-II', 635, 249);
+
+      // Outgoing 11 kV Feeders F1, F2, F3
+      const feeders = [
+        { x: 515, bus: st.bus11A, key: 'cbF1', name: 'Feeder 1' },
+        { x: 645, bus: st.bus11B, key: 'cbF2', name: 'Feeder 2' },
+        { x: 735, bus: st.bus11B, key: 'cbF3', name: 'Feeder 3' }
+      ];
+      feeders.forEach(f => {
+        const liveF = (f.bus === 'v11' && S.sw[f.key]) ? 'v11' : 'dead';
+        const fc = stateColor(liveF);
+        ctx.strokeStyle = stateColor(f.bus); ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(f.x, 260); ctx.lineTo(f.x, 315); ctx.stroke();
+        drawCB(f.x, 326, S.sw[f.key], f.key, '', fc);
+        ctx.strokeStyle = fc; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(f.x, 338); ctx.lineTo(f.x, 378); ctx.stroke();
+        // Arrow head
+        ctx.fillStyle = fc;
+        ctx.beginPath(); ctx.moveTo(f.x - 5, 372); ctx.lineTo(f.x + 5, 372); ctx.lineTo(f.x, 382); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = ink; ctx.font = '700 9px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText(f.name, f.x, 396);
+      });
+
+      // Explosive Arc Flash Alert Overlay inside SLD if violated
+      if (S.arcFlashTimer > 0) {
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.25)'; ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3;
+        ctx.fillRect(190, 120, 420, 62); ctx.strokeRect(190, 120, 420, 62);
+        ctx.fillStyle = '#fff'; ctx.font = '800 13px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText('ARC FLASH INTERLOCK VIOLATION! TRIP BREAKER FIRST!', 400, 156);
+      }
+    }
+
+    function drawStatorWinding(ctx) {
+      const wnd = calcWinding();
+      const ink = S.paperMode ? '#0f172a' : '#e4f4f6';
+      ctx.fillStyle = ink; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`3-PHASE STATOR DEVELOPED WINDING (S=${S.slots}, P=${S.poles}, Ys=${wnd.ys})`, 38, 52);
+
+      const x0 = 42, xSpan = 735, dx = xSpan / Math.max(1, S.slots);
+      const yTop = 178, yBot = 285;
+      const phaseCol = p => p === 0 ? '#fb7185' : (p === 1 ? '#fbbf24' : '#38bdf8');
+      const phaseName = p => p === 0 ? 'R' : (p === 1 ? 'Y' : 'B');
+
+      // Pole pitch bands (N / S alternating)
+      for (let p = 0; p < S.poles; p++) {
+        const px = x0 + p * wnd.n * dx, pw = wnd.n * dx;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(52, 211, 153, 0.06)' : 'rgba(34, 211, 238, 0.05)';
+        ctx.fillRect(px, 112, pw - 2, 222);
+        ctx.fillStyle = p % 2 === 0 ? '#34d399' : '#22d3ee'; ctx.font = '800 10px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText(`POLE ${p + 1} (${p % 2 === 0 ? 'N' : 'S'})`, px + pw / 2, 127);
+      }
+
+      const omega = S.animMmf ? S.phaseTime * 2.2 : 0.4;
+      const iPh = [Math.sin(omega), Math.sin(omega - 2 * Math.PI / 3), Math.sin(omega + 2 * Math.PI / 3)];
+
+      for (let s = 0; s < S.slots; s++) {
+        const poleIdx = Math.floor(s / wnd.n);
+        const withinPole = s % wnd.n;
+        const ph = Math.floor(withinPole / wnd.q) % 3;
+        const cx = x0 + s * dx + dx * 0.5;
+        const col = phaseCol(ph);
+        let dirSign = poleIdx % 2 === 0 ? 1 : -1;
+        // Inject Phase B Group #2 reversal bug if active (Lab 6)
+        if (S.phaseBFault && ph === 2 && poleIdx === 1) dirSign *= -1;
+
+        // Top layer solid conductor bar
+        ctx.strokeStyle = col; ctx.lineWidth = Math.max(2.2, dx * 0.22);
+        ctx.beginPath(); ctx.moveTo(cx, yTop); ctx.lineTo(cx, yBot); ctx.stroke();
+
+        // Bottom layer shifted conductor bar for Double-Layer
+        if (S.layers === 2) {
+          const botSlot = (s + wnd.ys) % S.slots;
+          const botPh = Math.floor((botSlot % wnd.n) / wnd.q) % 3;
+          ctx.setLineDash([4, 3]); ctx.strokeStyle = phaseCol(botPh); ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(cx + 4, yTop + 6); ctx.lineTo(cx + 4, yBot - 6); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // End connection chevron to slot (s + Ys)
+        const targetCx = x0 + ((s + wnd.ys) % S.slots) * dx + dx * 0.5;
+        if (s + wnd.ys < S.slots) {
+          ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(cx, yTop); ctx.lineTo((cx + targetCx) / 2, yTop - 36); ctx.lineTo(targetCx, yTop); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx, yBot); ctx.lineTo((cx + targetCx) / 2, yBot + 28); ctx.lineTo(targetCx, yBot); ctx.stroke();
+        }
+
+        // Instantaneous Current Direction Arrow
+        const mag = iPh[ph] * dirSign;
+        if (Math.abs(mag) > 0.12) {
+          const up = mag > 0;
+          ctx.fillStyle = (S.phaseBFault && ph === 2 && poleIdx === 1) ? '#fb7185' : '#f0fdfa';
+          ctx.beginPath();
+          if (up) { ctx.moveTo(cx - 4, yTop + 42); ctx.lineTo(cx + 4, yTop + 42); ctx.lineTo(cx, yTop + 32); }
+          else { ctx.moveTo(cx - 4, yBot - 42); ctx.lineTo(cx + 4, yBot - 42); ctx.lineTo(cx, yBot - 32); }
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Slot number & Phase label
+        ctx.fillStyle = S.slots <= 24 ? ink : col;
+        ctx.font = `700 ${S.slots >= 36 ? 7.5 : 9}px "JetBrains Mono"`; ctx.textAlign = 'center';
+        ctx.fillText(String(s + 1), cx, 350);
+        ctx.fillStyle = col;
+        ctx.fillText(phaseName(ph), cx, 364);
+      }
+    }
+
+    function draw87BSchematic(ctx) {
+      const r = calc87B();
+      const ink = S.paperMode ? '#0f172a' : '#e4f4f6';
+      ctx.fillStyle = ink; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`BUSBAR DIFFERENTIAL PROTECTION (87B) — ${S.busType === 'sect' ? 'SECTIONALIZED BUS + BC' : 'SINGLE BUSBAR'}`, 38, 52);
+
+      // Primary 11 kV Busbar (y = 148, x = 80..680)
+      const busColor = r.shouldTrip ? '#fb7185' : '#fbbf24';
+      ctx.strokeStyle = busColor; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(80, 148); ctx.lineTo(680, 148); ctx.stroke();
+      ctx.fillStyle = busColor; ctx.font = '800 10.5px "JetBrains Mono"';
+      ctx.fillText(r.shouldTrip ? '11 kV BUSBAR (86 LOCKOUT TRIPPED!)' : '11 kV PROTECTED BUSBAR ZONE', 190, 134);
+
+      const feedX = [130, 290, 450, 610];
+      const currents = [r.i1, r.i2, r.i3, r.i4];
+      const invFlags = [false, S.ct2Inv, S.ct3Inv, false];
+
+      // Secondary pilot bus wires (y = 290 & y = 315)
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(130, 290); ctx.lineTo(695, 290); ctx.stroke();
+      ctx.strokeStyle = '#34d399';
+      ctx.beginPath(); ctx.moveTo(130, 315); ctx.lineTo(695, 315); ctx.stroke();
+
+      feedX.forEach((fx, i) => {
+        const isFaultInt = S.faultScenario === 'intBus' && i === 1;
+        ctx.strokeStyle = isFaultInt ? '#fb7185' : '#38bdf8'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(fx, 148); ctx.lineTo(fx, 250); ctx.stroke();
+
+        // Toroidal CT ring
+        ctx.strokeStyle = invFlags[i] ? '#fb7185' : '#22d3ee'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(fx, 200, 13, 0, Math.PI * 2); ctx.stroke();
+        // P1 dot convention
+        ctx.fillStyle = invFlags[i] ? '#fb7185' : '#34d399';
+        ctx.beginPath(); ctx.arc(fx - 14, invFlags[i] ? 212 : 188, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        // Secondary CT wires to differential pilot bus (drawn behind opaque labels)
+        ctx.strokeStyle = '#22d3ee'; ctx.beginPath(); ctx.moveTo(fx - 8, 200); ctx.lineTo(fx - 8, 290); ctx.stroke();
+        ctx.strokeStyle = '#34d399'; ctx.beginPath(); ctx.moveTo(fx + 8, 200); ctx.lineTo(fx + 8, 315); ctx.stroke();
+
+        // Clickable CT Polarity box on CT2 & CT3
+        if (i === 1 || i === 2) {
+          ctx.fillStyle = invFlags[i] ? (S.paperMode ? '#ffe4e6' : '#2a0f18') : (S.paperMode ? '#f1f5f9' : '#00161e');
+          ctx.strokeStyle = invFlags[i] ? '#fb7185' : '#38bdf8'; ctx.lineWidth = 1.4;
+          ctx.fillRect(fx - 40, 224, 80, 22); ctx.strokeRect(fx - 40, 224, 80, 22);
+          ctx.fillStyle = invFlags[i] ? '#fb7185' : (S.paperMode ? '#0f172a' : '#e4f4f6'); ctx.font = '700 8.5px "JetBrains Mono"'; ctx.textAlign = 'center';
+          ctx.fillText(invFlags[i] ? `CT${i+1} REVERSED` : `Flip CT${i+1}`, fx, 238);
+          S.hits['flipCT' + (i + 1)] = { x: fx - 40, y: 224, w: 80, h: 22, action: 'flipCT', idx: i + 1 };
+        }
+
+        // Opaque badge behind F1..F4 current readout
+        ctx.fillStyle = S.paperMode ? '#f8fafc' : '#00161e';
+        ctx.fillRect(fx - 44, 255, 88, 17);
+        ctx.fillStyle = ink; ctx.font = '700 10px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText(`F${i + 1}: ${currents[i] >= 0 ? '+' : ''}${currents[i].toFixed(2)}A`, fx, 267);
+
+        if (S.faultScenario === 'extF3' && i === 2) {
+          ctx.fillStyle = '#fbbf24'; ctx.font = '800 10px "JetBrains Mono"';
+          ctx.fillText('⚡ EXT FAULT F3', fx, 174);
+        }
+      });
+
+      if (S.faultScenario === 'intBus') {
+        ctx.fillStyle = '#fb7185'; ctx.font = '800 12px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText('⚡ INTERNAL BUSBAR FAULT F2', 370, 172);
+      }
+
+      // 87B Relay & 86 Lockout Coil on Right
+      ctx.fillStyle = r.shouldTrip ? 'rgba(251, 113, 133, 0.22)' : 'rgba(52, 211, 153, 0.12)';
+      ctx.strokeStyle = r.shouldTrip ? '#fb7185' : '#34d399'; ctx.lineWidth = 2.4;
+      ctx.fillRect(675, 254, 112, 86); ctx.strokeRect(675, 254, 112, 86);
+      ctx.fillStyle = ink; ctx.font = '800 12px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText('87B RELAY', 731, 276);
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`I_op = ${r.iOp.toFixed(2)} A`, 731, 298);
+      ctx.fillStyle = r.shouldTrip ? '#fb7185' : '#34d399';
+      ctx.fillText(r.shouldTrip ? '86 TRIP LOCKED!' : 'RESTRAIN OK', 731, 322);
+    }
+
+    /* ── Right Pane Charts (IEC Symbol Grid / Winding MMF / 87B Bias Curve) ── */
+    function drawRightChart() {
+      const w = rCanvas.width, h = rCanvas.height;
+      const dpr = window.devicePixelRatio || 1;
+      if (w < 10 || h < 10) return;
+
+      rCtx.save();
+      rCtx.fillStyle = '#00141b';
+      rCtx.fillRect(0, 0, w, h);
+
+      if (S.rightTab === 'iec') drawIECLegendChart(w, h, dpr);
+      else if (S.rightTab === 'seq') drawWindingSequenceChart(w, h, dpr);
+      else draw87BSloeChart(w, h, dpr);
+      rCtx.restore();
+    }
+
+    function drawIECLegendChart(w, h, dpr) {
+      const st = calcSubstation();
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`IEC 60617 SUBSTATION SCHEDULE · ${S.mva} MVA (%Z=${S.zPct}%)`, 14 * dpr, 18 * dpr);
+
+      const items = [
+        ['LA / CVT', 'Surge & Voltage Trans.', S.placedSyms.la ? 'OK' : 'MISSING'],
+        ['ISO + ES', 'Off-Load Isolator & Earth', S.placedSyms.iso ? 'OK' : 'MISSING'],
+        ['CT1 (200/1)', 'Protection / Metering Core', S.placedSyms.ct ? 'OK' : 'MISSING'],
+        ['33/11kV VCB', `${S.vcbKa} kA Fault Interrupt`, S.placedSyms.vcb ? 'OK' : 'MISSING'],
+        ['Dyn11 Tx', `I_FL=${st.ifl1.toFixed(0)}/${st.ifl2.toFixed(0)} A`, S.placedSyms.tx ? 'OK' : 'MISSING'],
+        ['11kV Fault', `${st.mvaSc.toFixed(1)} MVA · ${st.isc11Ka.toFixed(2)} kA`, st.isc11Ka <= S.vcbKa ? 'RATED' : 'UNDERRATED']
+      ];
+      const cw = (w - 36 * dpr) / 2, ch = 54 * dpr;
+      items.forEach((it, idx) => {
+        const col = idx % 2, row = Math.floor(idx / 2);
+        const bx = 14 * dpr + col * (cw + 8 * dpr), by = 28 * dpr + row * (ch + 7 * dpr);
+        const ok = it[2] === 'OK' || it[2] === 'RATED';
+        rCtx.fillStyle = ok ? 'rgba(5, 42, 53, 0.9)' : 'rgba(251, 113, 133, 0.15)';
+        rCtx.strokeStyle = ok ? 'rgba(34, 211, 238, 0.35)' : '#fb7185';
+        rCtx.lineWidth = 1.3 * dpr;
+        rCtx.fillRect(bx, by, cw, ch); rCtx.strokeRect(bx, by, cw, ch);
+        rCtx.fillStyle = '#f0fdfa'; rCtx.font = `800 ${10 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(it[0], bx + 8 * dpr, by + 18 * dpr);
+        rCtx.fillStyle = '#92b6bf'; rCtx.font = `500 ${8.8 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(it[1], bx + 8 * dpr, by + 33 * dpr);
+        rCtx.fillStyle = ok ? '#34d399' : '#fb7185';
+        rCtx.fillText(it[2], bx + 8 * dpr, by + 46 * dpr);
+      });
+    }
+
+    function drawWindingSequenceChart(w, h, dpr) {
+      const wnd = calcWinding();
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`STATOR MMF POLE HARMONIC & WINDING FACTOR PROFILE`, 16 * dpr, 18 * dpr);
+
+      const padL = 42 * dpr, padR = 16 * dpr, padT = 34 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const bars = [
+        { lbl: 'Kp (Fund)', val: wnd.kp, col: '#22d3ee' },
+        { lbl: 'Kd (Dist)', val: wnd.kd, col: '#34d399' },
+        { lbl: 'Kw (Net)', val: wnd.kw, col: '#fbbf24' },
+        { lbl: 'Kp5 (5th)', val: wnd.kp5, col: wnd.kp5 < 0.25 ? '#34d399' : '#fb7185' }
+      ];
+      const bw = cw / bars.length;
+      bars.forEach((b, i) => {
+        const bx = padL + i * bw + 12 * dpr, bh = clamp(b.val, 0, 1) * ch;
+        rCtx.fillStyle = b.col;
+        rCtx.fillRect(bx, padT + ch - bh, bw - 24 * dpr, bh);
+        rCtx.fillStyle = '#f0fdfa'; rCtx.textAlign = 'center'; rCtx.font = `700 ${9.5 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(b.val.toFixed(4), bx + (bw - 24 * dpr) / 2, padT + ch - bh - 5 * dpr);
+        rCtx.fillStyle = '#92b6bf';
+        rCtx.fillText(b.lbl, bx + (bw - 24 * dpr) / 2, h - 7 * dpr);
+      });
+      rCtx.textAlign = 'left';
+    }
+
+    function draw87BSloeChart(w, h, dpr) {
+      const r = calc87B();
+      const padL = 44 * dpr, padR = 16 * dpr, padT = 26 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const maxX = 6.0, maxY = 9.0;
+      const toX = v => padL + clamp(v / maxX, 0, 1) * cw;
+      const toY = v => padT + ch - clamp(v / maxY, 0, 1) * ch;
+
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`87B DIFFERENTIAL CHARACTERISTIC (I_p=${r.pickup}A, Slope k=30%)`, padL, 16 * dpr);
+
+      // Shaded Trip Zone above characteristic curve
+      rCtx.fillStyle = 'rgba(251, 113, 133, 0.14)';
+      rCtx.beginPath();
+      rCtx.moveTo(toX(0), toY(maxY));
+      rCtx.lineTo(toX(maxX), toY(maxY));
+      rCtx.lineTo(toX(maxX), toY(r.kSlope * maxX));
+      rCtx.lineTo(toX(r.pickup / r.kSlope), toY(r.pickup));
+      rCtx.lineTo(toX(0), toY(r.pickup));
+      rCtx.closePath(); rCtx.fill();
+
+      // Pickup + Slope threshold boundary line
+      rCtx.strokeStyle = '#fbbf24'; rCtx.lineWidth = 2.2 * dpr;
+      rCtx.beginPath();
+      rCtx.moveTo(toX(0), toY(r.pickup));
+      rCtx.lineTo(toX(r.pickup / r.kSlope), toY(r.pickup));
+      rCtx.lineTo(toX(maxX), toY(r.kSlope * maxX));
+      rCtx.stroke();
+
+      // Active operating point dot
+      const ox = toX(r.iRes), oy = toY(r.iOp);
+      rCtx.fillStyle = r.shouldTrip ? '#fb7185' : '#34d399';
+      rCtx.beginPath(); rCtx.arc(ox, oy, 6 * dpr, 0, Math.PI * 2); rCtx.fill();
+      rCtx.fillStyle = '#f0fdfa';
+      rCtx.fillText(`(${r.iRes.toFixed(2)}A, ${r.iOp.toFixed(2)}A)`, Math.min(w - 98 * dpr, ox + 8 * dpr), Math.max(padT + 14 * dpr, oy - 6 * dpr));
+
+      rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8.5 * dpr}px "JetBrains Mono"`;
+      rCtx.fillText('0 A', padL, h - 7 * dpr); rCtx.fillText('I_res (6A)', w - 58 * dpr, h - 7 * dpr);
+    }
+
+    /* ── UI Sync & Formula Renderer ── */
+    function updateUI() {
+      const st = calcSubstation(), wnd = calcWinding(), d87 = calc87B();
+
+      $('lbl-sld-sc').textContent = `${st.mvaSc.toFixed(1)} MVAsc`;
+      $('lbl-iso-state').textContent = st.bus33 === 'v33' ? (st.bus11A === 'v11' ? 'All Energized' : '33kV Only') : 'De-Energized';
+      $('lbl-q-val').textContent = Number.isInteger(wnd.q) ? `q = ${wnd.q}` : `q = ${wnd.q.toFixed(2)} (Frac)`;
+      $('lbl-ys-val').textContent = `Ys=${wnd.ys} (${wnd.beta.toFixed(0)}°)`;
+      $('lbl-kp-mini').textContent = `Kp=${wnd.kp.toFixed(3)}`;
+      $('lbl-87b-state').textContent = d87.shouldTrip ? 'TRIP LOCKOUT!' : 'RESTRAIN';
+      $('lbl-87b-state').style.color = d87.shouldTrip ? 'var(--danger)' : 'var(--accent-2)';
+
+      // IEC symbol buttons state
+      document.querySelectorAll('.iec-sym-btn').forEach(b => b.classList.toggle('placed', !!S.placedSyms[b.dataset.sym]));
+
+      if (S.pillar === 'sld') {
+        $('left-title').textContent = `33/11 kV Substation Single-Line Diagram (IEC 60617)`;
+        $('badge-status-pill').textContent = S.arcViolations > 0 ? `ARC VIOLATIONS: ${S.arcViolations}` : 'INTERLOCK OK · 0 ARCS';
+        $('badge-status-pill').className = 'ov-badge ' + (S.arcViolations > 0 ? 'danger' : 'good');
+        $('badge-spec-pill').textContent = `DWG EE-CAED-01 · ${S.mva} MVA`;
+        $('hud-c1').innerHTML = `33kV BUS <b>${st.bus33 === 'v33' ? 'LIVE 33 kV' : 'DEAD'}</b>`;
+        $('hud-c2').innerHTML = `11kV BUS <b>${st.bus11A === 'v11' ? 'LIVE 11 kV' : 'DEAD'}</b>`;
+        $('hud-c3').innerHTML = `IFL1/2 <b>${st.ifl1.toFixed(0)} / ${st.ifl2.toFixed(0)} A</b>`;
+        $('hud-c4').innerHTML = `FAULT <b>${st.isc11Ka.toFixed(2)} kA</b>`;
+        $('hud-c5').innerHTML = `ARCS <b>${S.arcViolations}</b>`;
+        $('ov-line1').textContent = `10 mm Ortho Snap · ${S.paperMode ? 'ISO Paper' : 'Blueprint'}`;
+        $('ov-line2').textContent = S.draftMode ? 'Draft Mode: Click yellow slot or IEC chip' : 'Click CB / ISO / ES directly on SLD';
+        $('ov-line3').textContent = st.t1HV === 'earth' && st.t1LV === 'earth' ? 'Transformer T1 Safely Grounded' : 'All Interlocks Permissive';
+      } else if (S.pillar === 'wind') {
+        $('left-title').textContent = `3-Phase AC Stator Winding CAD (S=${S.slots}, P=${S.poles}, ${S.layers===1?'1-Layer':'2-Layer'})`;
+        $('badge-status-pill').textContent = S.phaseBFault ? 'PHASE B GROUP #2 REVERSED!' : 'BALANCED N-S-N-S POLES';
+        $('badge-status-pill').className = 'ov-badge ' + (S.phaseBFault ? 'danger' : 'good');
+        $('badge-spec-pill').textContent = `DWG EE-CAED-02 · Kw=${wnd.kw.toFixed(4)}`;
+        $('hud-c1').innerHTML = `SLOTS <b>${S.slots}</b>`;
+        $('hud-c2').innerHTML = `q <b>${wnd.q}</b>`;
+        $('hud-c3').innerHTML = `γ <b>${wnd.gamma.toFixed(1)}°</b>`;
+        $('hud-c4').innerHTML = `Kp / Kd <b>${wnd.kp.toFixed(4)} / ${wnd.kd.toFixed(4)}</b>`;
+        $('hud-c5').innerHTML = `Kw <b>${wnd.kw.toFixed(4)}</b>`;
+        $('ov-line1').textContent = `Start Slots: R=1, Y=${wnd.startY}, B=${wnd.startB}`;
+        $('ov-line2').textContent = `Coil Span: Ys=${wnd.ys} / ${wnd.ysFull} (β=${wnd.beta.toFixed(1)}°)`;
+        $('ov-line3').textContent = `5th Harm Kp5 = ${wnd.kp5.toFixed(4)}`;
+      } else {
+        $('left-title').textContent = `Busbar Differential Protection (87B) Schematic (400/1 A)`;
+        $('badge-status-pill').textContent = d87.shouldTrip ? '87B / 86 TRIP LOCKOUT!' : 'RESTRAIN (BALANCED)';
+        $('badge-status-pill').className = 'ov-badge ' + (d87.shouldTrip ? 'danger' : 'good');
+        $('badge-spec-pill').textContent = `DWG EE-CAED-03 · I_op=${d87.iOp.toFixed(2)} A`;
+        $('hud-c1').innerHTML = `I_op <b>${d87.iOp.toFixed(2)} A</b>`;
+        $('hud-c2').innerHTML = `I_res <b>${d87.iRes.toFixed(2)} A</b>`;
+        $('hud-c3').innerHTML = `SLOPE <b>0.30 · I_res</b>`;
+        $('hud-c4').innerHTML = `RELAY <b>${d87.shouldTrip ? 'TRIP 86' : 'RESTRAIN'}</b>`;
+        $('hud-c5').innerHTML = `CT3 <b>${S.ct3Inv ? 'REVERSED' : 'STD S1/S2'}</b>`;
+        $('ov-line1').textContent = `CTs: F1=${d87.i1.toFixed(2)} F2=${d87.i2.toFixed(2)} F3=${d87.i3.toFixed(2)} F4=${d87.i4.toFixed(2)}`;
+        $('ov-line2').textContent = `Slope Threshold = ${(d87.kSlope * d87.iRes).toFixed(2)} A`;
+        $('ov-line3').textContent = S.ct3Inv || S.ct2Inv ? 'Polarity Mismatch Detected!' : 'Dot Convention Compliant';
+      }
+
+      // 6 DMM Tiles
+      $('m-val-1').textContent = `${st.mvaSc.toFixed(2)} MVA · ${st.isc11Ka.toFixed(2)} kA`;
+      $('m-sub-1').textContent = `IFL1=${st.ifl1.toFixed(1)} A · IFL2=${st.ifl2.toFixed(1)} A`;
+      $('m-val-2').textContent = `${S.vcbKa} kA VCB · ${S.ctLabel.split(' ')[0]} CT`;
+      $('m-sub-2').textContent = S.arcViolations === 0 ? 'Interlock: ALL PERMISSIVE' : `Violations: ${S.arcViolations}`;
+
+      $('m-val-3').textContent = `Kw = ${wnd.kw.toFixed(4)}`;
+      $('m-sub-3').textContent = `Kp=${wnd.kp.toFixed(4)} · Kd=${wnd.kd.toFixed(4)} (q=${wnd.q})`;
+      $('m-val-4').textContent = `γ=${wnd.gamma.toFixed(1)}° · Ys=${wnd.ys}`;
+      $('m-sub-4').textContent = `Start: R=1, Y=${wnd.startY}, B=${wnd.startB} (β=${wnd.beta.toFixed(0)}°)`;
+
+      $('m-val-5').textContent = `${d87.iOp.toFixed(2)} A / ${d87.iRes.toFixed(2)} A`;
+      $('m-sub-5').textContent = `Slope limit = ${(d87.kSlope * d87.iRes).toFixed(2)} A`;
+      $('m-val-6').textContent = d87.shouldTrip ? 'TRIP 86 LOCKOUT!' : 'RESTRAIN';
+      $('dmm-6').className = 'dmm ' + (d87.shouldTrip ? 'bad' : 'good');
+      $('m-sub-6').textContent = (S.ct3Inv || S.ct2Inv) ? 'Mal-Trip (CT Inverted!)' : 'Dot Polarity Verified';
+
+      if (window.katex) {
+        let tex = '';
+        if (S.pillar === 'sld') {
+          tex = `I_{FL,2}=${st.ifl2.toFixed(1)}\\text{ A},\\; MVA_{sc}=\\frac{${S.mva}}{${(S.zPct/100).toFixed(3)}}=\\mathbf{${st.mvaSc.toFixed(2)}\\text{ MVA}},\\; I_{sc}=\\mathbf{${st.isc11Ka.toFixed(2)}\\text{ kA}}`;
+        } else if (S.pillar === 'wind') {
+          tex = `K_p=\\mathbf{${wnd.kp.toFixed(4)}},\\; K_d=\\mathbf{${wnd.kd.toFixed(4)}},\\; K_w=K_p K_d=\\mathbf{${wnd.kw.toFixed(4)}}`;
+        } else {
+          tex = `I_{\\text{op}}=\\mathbf{${d87.iOp.toFixed(2)}\\text{ A}},\\; I_{\\text{res}}=\\mathbf{${d87.iRes.toFixed(2)}\\text{ A}},\\; 0.30\\,I_{\\text{res}}=${(0.30*d87.iRes).toFixed(2)}\\text{ A}`;
+        }
+        try { window.katex.render(tex, $('live-formula'), { throwOnError: false }); } catch (_) {}
+      }
+
+      renderChallengeHUD();
+      drawLeftCanvas();
+      drawRightChart();
+    }
+
+    function setPillar(p, autoTab = true) {
+      S.pillar = p;
+      document.querySelectorAll('.pillar-bar .pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      $('tray-sld').classList.toggle('hidden', p !== 'sld');
+      $('tray-wind').classList.toggle('hidden', p !== 'wind');
+      $('tray-87b').classList.toggle('hidden', p !== '87b');
+      if (autoTab) {
+        S.rightTab = p === 'sld' ? 'iec' : (p === 'wind' ? 'seq' : 'bias');
+        document.querySelectorAll('.subtab').forEach(t => t.classList.toggle('active', t.dataset.rtab === S.rightTab));
+      }
+      updateUI();
+    }
+    function setRightTab(tab) {
+      S.rightTab = tab;
+      document.querySelectorAll('.subtab').forEach(t => t.classList.toggle('active', t.dataset.rtab === tab));
+      drawRightChart();
+    }
+
+    function applyBenchmarkPreset(id) {
+      if (id === 'sld5' || id === 'sld10') {
+        S.mva = id === 'sld10' ? 10 : 5; S.zPct = 8.0;
+        $('sld-mva').value = String(S.mva); $('sld-z').value = '8';
+        S.sw = { iso33L: true, es33L: false, cb33In: true, iso33T1: true, cb33T1: true, cb11T1: true, iso11T1: true, es11T1: false, es33T1: false, bc1: true, cbF1: true, cbF2: true, cbF3: true };
+        S.placedSyms = { la: true, iso: true, ct: true, vcb: true, tx: true };
+        setPillar('sld');
+        addLog(`[BENCH SLD] Loaded ${S.mva} MVA, %Z=8% Substation SLD.`);
+      } else if (id === 'windA') {
+        S.slots = 24; S.poles = 4; S.layers = 1; S.ys = 6; S.phaseBFault = false;
+        $('wind-s').value = '24'; $('wind-p').value = '4'; $('wind-ys-rng').max = 6; $('wind-ys-rng').value = 6;
+        $('chk-phaseb-fault').checked = false;
+        setPillar('wind');
+        addLog('[BENCH CASE A] Loaded 24-Slot, 4-Pole Stator Winding (q=2, γ=30°, Kw=0.9659).');
+      } else {
+        S.faultScenario = 'normal'; S.ct2Inv = false; S.ct3Inv = false; S.relay86Tripped = false;
+        $('chk-ct2-inv').checked = false; $('chk-ct3-inv').checked = false;
+        setPillar('87b');
+        addLog('[BENCH CASE B] Loaded 87B Busbar Differential Protection Panel (400/1 A).');
+      }
+    }
+
+    /* ── Notebook & Exports ── */
+    function renderLedger() {
+      $('ledger-tbody').innerHTML = S.ledger.map((r, i) => `
+        <tr class="${i === 0 ? 'active-row' : ''}">
+          <td><strong>${r.sheet}</strong></td>
+          <td>${r.params}</td>
+          <td><strong style="color:var(--accent);">${r.res}</strong></td>
+          <td>${r.sec}</td>
+          <td style="color:${r.ok ? 'var(--accent-2)' : 'var(--danger)'};font-weight:700;">${r.audit}</td>
+        </tr>
+      `).join('');
+    }
+    function seedBenchmarkLedger() {
+      S.ledger = [
+        { sheet: 'Wind A (Full)', params: 'S=24, P=4, q=2, Ys=6 (β=0°)', res: 'Kw = 0.9659', sec: 'Kp=1.0000 · Kd=0.9659', audit: 'BENCH A FULL', ok: true },
+        { sheet: 'Wind A (Short)', params: 'S=24, P=4, q=2, Ys=5 (β=30°)', res: 'Kw = 0.9330', sec: 'Kp=0.9659 · Kd=0.9659', audit: 'BENCH A CHORD', ok: true },
+        { sheet: 'SLD 10 MVA', params: '33/11kV, %Z=8%, CT 200/600A', res: 'Isc = 6.56 kA', sec: 'IFL = 175A / 525A', audit: '25 kA VCB OK', ok: true },
+        { sheet: '87B Ext Fault', params: 'F1=+4.5A, F3=-4.1A, F2/F4=-0.2A', res: 'Iop = 0.00 A', sec: 'Ires = 4.50 A', audit: 'RESTRAIN OK', ok: true },
+        { sheet: '87B Int / Rev', params: 'Int Bus (8.5A) / CT3 Inv (0.5A)', res: 'TRIP / MAL-TRIP', sec: '86 Lockout Triggered', audit: 'BENCH B PASS', ok: true }
+      ];
+      renderLedger();
+    }
+    function logCurrentReading() {
+      let row;
+      if (S.pillar === 'sld') {
+        const st = calcSubstation();
+        row = { sheet: `SLD ${S.mva}MVA`, params: `33/11kV, %Z=${S.zPct}%, VCB=${S.vcbKa}kA`, res: `${st.mvaSc.toFixed(2)} MVA / ${st.isc11Ka.toFixed(2)}kA`, sec: `IFL=${st.ifl1.toFixed(0)}/${st.ifl2.toFixed(0)}A`, audit: S.arcViolations === 0 ? 'INTERLOCK OK' : 'ARC ALERT', ok: S.arcViolations === 0 };
+      } else if (S.pillar === 'wind') {
+        const w = calcWinding();
+        row = { sheet: `Wind ${S.slots}S/${S.poles}P`, params: `q=${w.q}, γ=${w.gamma}°, Ys=${w.ys}`, res: `Kw = ${w.kw.toFixed(4)}`, sec: `Kp=${w.kp.toFixed(4)}, Kd=${w.kd.toFixed(4)}`, audit: S.phaseBFault ? 'POLARITY ERR' : 'BALANCED', ok: !S.phaseBFault };
+      } else {
+        const d = calc87B();
+        row = { sheet: `87B ${S.faultScenario}`, params: `CT2Inv=${S.ct2Inv}, CT3Inv=${S.ct3Inv}`, res: `Iop=${d.iOp.toFixed(2)}A`, sec: `Ires=${d.iRes.toFixed(2)}A`, audit: d.shouldTrip ? 'TRIP 86' : 'RESTRAIN', ok: !d.shouldTrip };
+      }
+      S.ledger.unshift(row); renderLedger(); playSwitchThud(false);
+    }
+
+    /* ── 9 Interactive CAED & Protection Labs ── */
+    const LABS = [
+      {
+        title: 'Lab 1: IEC 60617 SLD Symbol Assembly',
+        pillar: 'sld',
+        objective: 'Place the missing IEC 60617 protection symbols (LA, ISO+ES, CT, VCB, Dyn11 Tx) onto the dashed CAD bay slots.',
+        load: () => { S.draftMode = true; S.placedSyms = { la: false, iso: false, ct: false, vcb: false, tx: false }; $('btn-sld-draft-mode').textContent = 'CAD Place Mode: ON'; setPillar('sld'); },
+        fix: () => { S.placedSyms = { la: true, iso: true, ct: true, vcb: true, tx: true }; S.draftMode = false; $('btn-sld-draft-mode').textContent = 'CAD Place Mode: OFF'; updateUI(); },
+        checks: [
+          { label: 'All 5 IEC 60617 Switchgear Symbols Placed', test: () => Object.values(S.placedSyms).every(Boolean) },
+          { label: 'Substation 33/11 kV Energization Path Complete', test: () => calcSubstation().bus11A === 'v11' }
+        ],
+        proof: () => 'Complete IEC 60617 SLD sequence: 33kV LA -> ISO+ES -> VCB -> 33kV Bus -> CT -> Dyn11 Tx -> 11kV Bus.'
+      },
+      {
+        title: 'Lab 2: Safe Transformer Isolation & Earthing Sequence',
+        pillar: 'sld',
+        objective: 'Execute safe maintenance isolation on Transformer T1: Trip CB-11-T1 & CB-33-T1, open ISO-11-T1 & ISO-33-T1 off-load, and close ES-33-T1 & ES-11-T1 with ZERO arcing violations.',
+        load: () => { S.arcViolations = 0; applyBenchmarkPreset('sld5'); },
+        fix: () => { S.sw.cb11T1 = false; S.sw.cb33T1 = false; S.sw.iso11T1 = false; S.sw.iso33T1 = false; S.sw.es33T1 = true; S.sw.es11T1 = true; updateUI(); },
+        checks: [
+          { label: 'Both T1 Breakers & Isolators Open (Zero V)', test: () => !S.sw.cb11T1 && !S.sw.cb33T1 && !S.sw.iso11T1 && !S.sw.iso33T1 },
+          { label: 'Both Earth Switches Closed Safely (0 Arcs)', test: () => S.sw.es33T1 && S.sw.es11T1 && S.arcViolations === 0 }
+        ],
+        proof: () => 'Safe isolation verified: Trip LV/HV CBs -> Open Off-Load Isolators -> Close Earth Switches (0 interlock violations).'
+      },
+      {
+        title: 'Lab 3: 10 MVA Substation Fault Level & CT Ratio Sizing',
+        pillar: 'sld',
+        objective: 'Configure a 10 MVA, 33/11 kV, %Z = 8% bay, verify IFL2 ≈ 525 A and Isc = 6.56 kA (125 MVA_sc), and select HV 200/1 · LV 600/1 CT ratio with ≥ 25 kA VCB.',
+        load: () => { S.mva = 5; S.zPct = 10; $('sld-mva').value = '5'; $('sld-z').value = '10'; setPillar('sld'); },
+        fix: () => { S.mva = 10; S.zPct = 8; S.ctLabel = '200/1 · 600/1'; S.vcbKa = 25; $('sld-mva').value = '10'; $('sld-z').value = '8'; $('sld-ct').value = '200/1 · 600/1'; $('sld-vcb').value = '25'; updateUI(); },
+        checks: [
+          { label: '10 MVA, %Z=8% -> MVA_sc = 125 MVA (Isc = 6.56 kA)', test: () => S.mva === 10 && S.zPct === 8 && Math.abs(calcSubstation().mvaSc - 125) < 0.5 },
+          { label: 'HV 200/1 · LV 600/1 CT & ≥25 kA VCB selected', test: () => S.ctLabel.includes('600/1') && S.vcbKa >= 25 }
+        ],
+        proof: () => '10 MVA / 0.08 = 125 MVA short-circuit capacity; IFL2 = 524.9 A requires 600/1 A CT; Isc = 6.56 kA < 25 kA VCB.'
+      },
+      {
+        title: 'Lab 4: 24-Slot, 4-Pole Single-Layer Mush Winding CAD',
+        pillar: 'wind',
+        objective: 'Design S=24 slots, P=4 poles, Ys=6 full-pitch single-layer stator winding and verify q = 2, γ = 30.0°, and Kw = 0.9659.',
+        load: () => { S.slots = 12; S.poles = 2; S.ys = 4; $('wind-s').value = '12'; $('wind-p').value = '2'; setPillar('wind'); },
+        fix: () => { applyBenchmarkPreset('windA'); },
+        checks: [
+          { label: 'q = 2, γ = 30.0° (S=24, P=4)', test: () => S.slots === 24 && S.poles === 4 && calcWinding().q === 2 },
+          { label: 'Full-pitch Kw = 0.9659 (±0.001)', test: () => Math.abs(calcWinding().kw - 0.9659) < 0.001 }
+        ],
+        proof: () => '24 slots / (3×4 poles) = 2 slots/pole/phase; γ = 30°; Kd = sin(30°)/(2 sin15°) = 0.9659, Kp = 1.0000.'
+      },
+      {
+        title: 'Lab 5: Short-Pitched Double-Layer Winding (5th Harmonic)',
+        pillar: 'wind',
+        objective: 'Configure S=36 slots, P=4 poles, Double-Layer winding short-pitched to Ys=7 (β=40°) and observe 5th harmonic attenuation (Kp5 < 0.25).',
+        load: () => { S.slots = 36; S.poles = 4; S.layers = 1; S.ys = 9; $('wind-s').value = '36'; $('wind-p').value = '4'; $('wind-ys-rng').max = 9; $('wind-ys-rng').value = 9; setPillar('wind'); },
+        fix: () => { S.slots = 36; S.poles = 4; S.layers = 2; S.ys = 7; $('wind-s').value = '36'; $('wind-p').value = '4'; $('wind-ys-rng').max = 9; $('wind-ys-rng').value = 7; $('btn-layer-1').classList.remove('active'); $('btn-layer-2').classList.add('active'); updateUI(); },
+        checks: [
+          { label: '36S/4P Double-Layer, Ys = 7 (β = 40°)', test: () => S.slots === 36 && S.poles === 4 && S.layers === 2 && S.ys === 7 },
+          { label: '5th Harmonic Suppressed (Kp5 = 0.1736 < 0.25)', test: () => calcWinding().kp5 < 0.25 }
+        ],
+        proof: () => 'Short-pitching 2 slots in 36S/4P gives β = 40°, Kp = 0.9397, Kd = 0.9598, Kw = 0.9019 and 5th-harmonic Kp5 = 0.1736.'
+      },
+      {
+        title: 'Lab 6: Reversed Phase-B Group Polarity Bug Hunt',
+        pillar: 'wind',
+        objective: 'Diagnose the defective stator drawing where Phase B coil group #2 has inverted current polarity disrupting magnetic poles, and repair the connection.',
+        load: () => { applyBenchmarkPreset('windA'); S.phaseBFault = true; $('chk-phaseb-fault').checked = true; updateUI(); },
+        fix: () => { S.phaseBFault = false; $('chk-phaseb-fault').checked = false; updateUI(); },
+        checks: [
+          { label: 'Phase B Polarity Defect Repaired', test: () => S.phaseBFault === false },
+          { label: 'Uniform Alternating N-S-N-S Pole Symmetry', test: () => S.pillar === 'wind' && !S.phaseBFault }
+        ],
+        proof: () => 'Restored Phase B Group #2 polarity so all conductors under a given magnetic pole produce additive rotating MMF.'
+      },
+      {
+        title: 'Lab 7: 87B CT Polarity Dot Convention Wiring',
+        pillar: '87b',
+        objective: 'Verify all feeder CTs follow consistent S1/S2 polarity dot convention so differential spill current I_op = 0.00 A under normal balanced load.',
+        load: () => { S.faultScenario = 'normal'; S.ct2Inv = true; S.ct3Inv = false; $('chk-ct2-inv').checked = true; setPillar('87b'); },
+        fix: () => { S.ct2Inv = false; S.ct3Inv = false; S.relay86Tripped = false; $('chk-ct2-inv').checked = false; $('chk-ct3-inv').checked = false; updateUI(); },
+        checks: [
+          { label: 'Zero Inverted CT Polarities (CT2 & CT3 Std)', test: () => !S.ct2Inv && !S.ct3Inv },
+          { label: 'Differential Operating Current I_op = 0.00 A', test: () => calc87B().iOp < 0.05 }
+        ],
+        proof: () => 'Correct P1/S1 dot wiring balances F1..F4 currents to zero spill (I_op = 0.00 A, RESTRAIN).'
+      },
+      {
+        title: 'Lab 8: External Through-Fault vs Internal Busbar Trip',
+        pillar: '87b',
+        objective: 'Inject an Internal Busbar Fault (F2 zone) after checking through-fault stability, proving 87B trips instantaneously (I_op = 8.50 A >> 0.30·I_res).',
+        load: () => { S.ct2Inv = false; S.ct3Inv = false; S.faultScenario = 'extF3'; $('chk-ct2-inv').checked = false; $('chk-ct3-inv').checked = false; setPillar('87b'); },
+        fix: () => { S.faultScenario = 'intBus'; updateUI(); },
+        checks: [
+          { label: 'Internal Busbar Fault Injected (I_op = 8.50 A)', test: () => S.faultScenario === 'intBus' && calc87B().iOp >= 8.0 },
+          { label: '87B + 86 Lockout Relay Tripped Selectively', test: () => calc87B().shouldTrip }
+        ],
+        proof: () => 'Ext F3: I_op=0.00 A -> Restrain. Int Bus: I_op=8.50 A > 1.28 A bias slope -> Instantaneous 86 Lockout Trip!'
+      },
+      {
+        title: 'Lab 9: Reversed CT3 Secondary Polarity Mal-Trip Diagnosis',
+        pillar: '87b',
+        objective: 'Panel trips spuriously under normal load because CT3 secondary leads S1↔S2 are reversed (I_op = 0.50 A > 0.24 A). Fix CT3 polarity and reset 86.',
+        load: () => { S.faultScenario = 'normal'; S.ct2Inv = false; S.ct3Inv = true; $('chk-ct3-inv').checked = true; S.relay86Tripped = true; setPillar('87b'); },
+        fix: () => { S.ct3Inv = false; S.relay86Tripped = false; $('chk-ct3-inv').checked = false; updateUI(); },
+        checks: [
+          { label: 'CT3 Polarity Reversal Corrected (S1/S2 Std)', test: () => !S.ct3Inv },
+          { label: 'Spill Drops to 0.00 A & 86 Relay Restrained', test: () => !calc87B().shouldTrip && calc87B().iOp < 0.05 }
+        ],
+        proof: () => 'Correcting CT3 inversion eliminated the 0.50 A (2×F3 load) false spill current; 87B now restrains normally.'
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-objective').innerHTML = `<strong>${lab.title}:</strong> ${lab.objective}`;
+      $('lab-checks').innerHTML = lab.checks.map(ch => {
+        const ok = ch.test();
+        return `<div class="audit-row ${ok ? 'pass' : ''}"><span>${ch.label}</span><span class="audit-tag">${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      $('btn-lab-fix').classList.toggle('hidden', !lab.fix);
+      const done = S.completedLabs.size;
+      $('badge-lab-progress').textContent = `Completed CAD Labs: ${done} / 9`;
+      $('badge-rank').textContent = `Rank: ${done >= 8 ? 'Chief Protection & CAD Engineer' : done >= 5 ? 'CAD Lead' : done >= 2 ? 'Junior CAD Designer' : 'CAD Apprentice'}`;
+    }
+
+    /* ── Mode 2: Procedural WebGL Three.js 33/11 kV Substation Switchyard ── */
+    let threeSt = { init: false, exploded: false, autoRot: true, rotY: -0.62, rotX: 0.42, dist: 9.8, drag: false, lx: 0, ly: 0, groups: {} };
+    function init3D() {
+      if (threeSt.init || !window.THREE) return;
+      threeSt.init = true;
+      const canvas = $('three-viewport');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(window.devicePixelRatio || 1);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x00141b);
+      const cam = new THREE.PerspectiveCamera(42, 720 / 470, 0.1, 100);
+      function resize3D() {
+        const r = canvas.getBoundingClientRect();
+        if (r.width > 10 && r.height > 10) {
+          renderer.setSize(r.width, r.height, false);
+          cam.aspect = r.width / r.height;
+          cam.updateProjectionMatrix();
+        }
+      }
+      threeSt.resize3D = resize3D;
+      resize3D();
+      window.addEventListener('resize', resize3D);
+
+      scene.add(new THREE.AmbientLight(0x88ccdd, 0.72));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(5, 9, 6); scene.add(dl);
+      scene.add(new THREE.GridHelper(12, 12, 0x22d3ee, 0x0a3542));
+
+      // Yard concrete plinth
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.2, 4.2), new THREE.MeshStandardMaterial({ color: 0x0f2b36, roughness: 0.8 }));
+      plinth.position.y = -0.1; scene.add(plinth);
+
+      // 1. SubstationGantryTower
+      const gantry = new THREE.Group();
+      const steelMat = () => new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5, roughness: 0.4 });
+      [-1.1, 1.1].forEach(z => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.18), steelMat());
+        leg.position.set(0, 1.25, z); gantry.add(leg);
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 2.6), steelMat());
+      beam.position.set(0, 2.45, 0); gantry.add(beam);
+      gantry.position.set(-2.5, 0, 0);
+
+      // 2. BusbarConductorRail
+      const busbar = new THREE.Group();
+      const busMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 });
+      [-0.7, 0, 0.7].forEach(z => {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 5.2, 12), busMat);
+        rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.85, z); busbar.add(rail);
+      });
+      busbar.position.set(0.1, 0, 0);
+
+      // 3. PowerTransformer_33_11kV
+      const tx = new THREE.Group();
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 1.1), new THREE.MeshStandardMaterial({ color: 0x1e3a4c, roughness: 0.5 }));
+      tank.position.y = 0.65;
+      const cons = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.85, 16), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
+      cons.rotation.z = Math.PI / 2; cons.position.set(0, 1.5, -0.35);
+      tx.add(tank, cons);
+      [-0.35, 0, 0.35].forEach(z => {
+        const bush = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.3 }));
+        bush.position.set(-0.35, 1.45, z); tx.add(bush);
+      });
+      tx.position.set(1.6, 0, 0);
+
+      // 4. VacuumCircuitBreakerUnit
+      const vcb = new THREE.Group();
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 0.9), new THREE.MeshStandardMaterial({ color: 0x0b3b49, roughness: 0.4 }));
+      cab.position.y = 0.45; vcb.add(cab);
+      [-0.3, 0, 0.3].forEach(z => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 }));
+        pole.position.set(0, 1.15, z); vcb.add(pole);
+      });
+      vcb.position.set(-0.5, 0, 0);
+
+      scene.add(gantry, busbar, tx, vcb);
+      threeSt.groups = { gantry, busbar, tx, vcb };
+      threeSt.basePos = { gantry: [-2.5, 0], busbar: [0.1, 0], tx: [1.6, 0], vcb: [-0.5, 0] };
+
+      canvas.onpointerdown = e => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; };
+      window.addEventListener('pointerup', () => threeSt.drag = false);
+      canvas.onpointermove = e => {
+        if (!threeSt.drag) return;
+        threeSt.rotY -= (e.clientX - threeSt.lx) * 0.008;
+        threeSt.rotX = clamp(threeSt.rotX + (e.clientY - threeSt.ly) * 0.008, 0.12, 1.35);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
+      };
+      canvas.onwheel = e => { e.preventDefault(); threeSt.dist = clamp(threeSt.dist + e.deltaY * 0.005, 5.0, 18); };
+
+      (function anim() {
+        requestAnimationFrame(anim);
+        if (S.mode !== '3d') return;
+        if (threeSt.autoRot && !threeSt.drag) threeSt.rotY += 0.004;
+        Object.keys(threeSt.groups).forEach((k, idx) => {
+          const targetY = threeSt.exploded ? (idx * 0.35 + 0.35) : 0;
+          threeSt.groups[k].position.y += (targetY - threeSt.groups[k].position.y) * 0.1;
+        });
+        cam.position.set(
+          threeSt.dist * Math.cos(threeSt.rotX) * Math.sin(threeSt.rotY),
+          threeSt.dist * Math.sin(threeSt.rotX),
+          threeSt.dist * Math.cos(threeSt.rotX) * Math.cos(threeSt.rotY)
+        );
+        cam.lookAt(0, 0.75, 0);
+        renderer.render(scene, cam);
+      })();
+    }
+
+    /* ── Mode 4: 10-Question Certification Quiz ── */
+    const QUIZ = [
+      { q: 'Why must an off-load Isolator NEVER be opened while its series Circuit Breaker (VCB) is closed?', opts: ['It drops bus frequency', 'Isolators have no arc-quenching chamber, triggering a violent arc flash', 'It reverses CT polarity', 'It shorts the neutral grounding resistor'], a: 1, exp: 'Only VCB/SF6 breakers can interrupt load/fault current; isolators are strictly off-load mechanical disconnects.' },
+      { q: 'What is the mandatory switching sequence to safely earth a 33/11 kV power transformer?', opts: ['Trip LV CB → Trip HV CB → Open Isolators → Close Earth Switches', 'Close Earth Switches → Open Isolators → Trip VCB', 'Open HV Isolator → Trip LV CB → Close Earth Switch', 'Toggle Bus-Coupler first'], a: 0, exp: 'Isolate current with breakers first, verify open isolators, then safely ground de-energized windings.' },
+      { q: 'For a 10 MVA, 33/11 kV transformer with %Z = 8%, what are the 11 kV symmetrical fault MVA and I_sc?', opts: ['50 MVA, 2.62 kA', '80 MVA, 4.19 kA', '125 MVA, 6.56 kA', '200 MVA, 10.5 kA'], a: 2, exp: 'Fault MVA = 10 / 0.08 = 125 MVA and I_sc = 125,000 / (√3 × 11) = 6.56 kA.' },
+      { q: 'For a 24-slot, 4-pole, 3-phase AC stator winding, what are q and slot pitch angle γ?', opts: ['q = 3, γ = 20°', 'q = 2, γ = 30.0°', 'q = 4, γ = 15°', 'q = 6, γ = 60°'], a: 1, exp: 'q = 24 / (3 × 4) = 2 slots/pole/phase, and γ = 180° × 4 / 24 = 30.0° electrical.' },
+      { q: 'What are Kp, Kd, and net Kw for a 24S/4P stator winding short-pitched by 1 slot (Ys = 5, β = 30°)?', opts: ['Kp = 0.9659, Kd = 0.9659, Kw = 0.9330', 'Kp = 1.000, Kd = 0.955, Kw = 0.955', 'Kp = 0.866, Kd = 0.9659, Kw = 0.836', 'Kp = 0.940, Kd = 0.958, Kw = 0.900'], a: 0, exp: 'cos(15°) = 0.9659 and Kd = sin(30°)/(2 sin 15°) = 0.9659, so Kw = 0.9659 × 0.9659 = 0.9330.' },
+      { q: 'Which chording angle β completely eliminates the 5th space harmonic in a 3-phase stator?', opts: ['β = 18°', 'β = 30°', 'β = 36° (Kp5 = cos(5×36°/2) = cos 90° = 0)', 'β = 60°'], a: 2, exp: 'Because Kp_n = cos(n·β/2), setting 5·β/2 = 90° gives β = 36° exact 5th-harmonic cancellation.' },
+      { q: 'During an external through-fault on Feeder 3 (F1=+4.50A, F3=-4.10A, F2/F4=-0.20A), an 87B relay sees:', opts: ['I_op = 8.50 A and trips', 'I_op = 0.00 A, I_res = 4.50 A → RESTRAINS cleanly', 'Mal-trips due to slope', 'Opens only Bus-Coupler'], a: 1, exp: 'Sum of entering and leaving secondary CT phasors equals zero while restraining current is high, ensuring stability.' },
+      { q: 'Why does an Internal Busbar Fault trigger instantaneous 87B + 86 Master Lockout?', opts: ['Fault current feeds into the busbar from sources without leaving through an outgoing CT, so I_op >> k·I_res', 'Voltage rises above 33 kV', 'Earth switches close automatically', 'DC battery fails'], a: 0, exp: 'In Benchmark Case B, F1=+6.0 A and F2=+2.5 A sum into I_op = 8.50 A, far exceeding 0.30 × 4.25 A.' },
+      { q: 'What happens if CT3 secondary leads (S1↔S2) are wired reversed on a healthy 4-feeder busbar?', opts: ['Relay sensitivity halves', 'Transformer turns off', 'Operating spill doubles to 2×F3 load (e.g., 0.50 A), causing nuisance mal-trip under normal load', 'Slot pitch changes'], a: 2, exp: 'Flipping F3 from -0.25 A to +0.25 A creates I_op = +0.50 A > 0.30 × 0.80 A, causing immediate mal-trip.' },
+      { q: 'What does an IEC 60617 / IS 2032 Engineering Title Block typically specify on an electrical CAD sheet?', opts: ['Only wire colors', 'Drawing No., Scale, Drafting Standard, Drawn/Approved signatures, and Title', 'Motor slip percentage only', 'Audio frequency tone'], a: 1, exp: 'Orthographic CAD sheets document Dwg No., Scale, Standard (IEC 60617 / IS 2032), and approval block.' }
+    ];
+    let qIdx = 0, qScore = 0, qLocked = false;
+    function renderQuiz() {
+      const q = QUIZ[qIdx]; qLocked = false;
+      $('q-idx').textContent = String(qIdx + 1);
+      $('q-score').textContent = String(qScore);
+      $('q-text').textContent = `${qIdx + 1}. ${q.q}`;
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish Exam' : 'Next Question';
+      $('q-feedback').className = 'quiz-feedback'; $('q-feedback').textContent = '';
+      const opts = $('q-opts'); opts.innerHTML = '';
+      q.opts.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'quiz-opt';
+        b.textContent = `${String.fromCharCode(65 + i)}) ${opt}`;
+        b.onclick = () => {
+          if (qLocked) return; qLocked = true;
+          const ok = i === q.a;
+          if (ok) { qScore++; playChime(); } else { playArcAlarm(); }
+          Array.from(opts.children).forEach((el, k) => {
+            if (k === q.a) el.classList.add('correct');
+            else if (k === i && !ok) el.classList.add('wrong');
+          });
+          $('q-score').textContent = String(qScore);
+          const fb = $('q-feedback');
+          fb.textContent = (ok ? 'CORRECT — ' : 'INCORRECT — ') + q.exp;
+          fb.style.background = ok ? 'rgba(52,211,153,0.12)' : 'rgba(251,113,133,0.12)';
+          fb.style.border = `1px solid ${ok ? 'var(--accent-2)' : 'var(--danger)'}`;
+          fb.classList.add('show');
+          $('btn-q-next').disabled = false;
+        };
+        opts.appendChild(b);
+      });
+    }
+
+    /* ── Event Bindings ── */
+    document.querySelectorAll('#mode-tabs .pill').forEach(btn => btn.addEventListener('click', () => {
+      S.mode = btn.dataset.mode;
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      $('section-' + S.mode).classList.add('active');
+      playSwitchThud(false);
+      if (S.mode === 'sim') { resizeCanvases(); drawLeftCanvas(); drawRightChart(); }
+      else if (S.mode === '3d') { init3D(); if (threeSt.resize3D) setTimeout(threeSt.resize3D, 30); }
+    }));
+
+    document.querySelectorAll('.pillar-bar .pill').forEach(btn => btn.addEventListener('click', () => { playSwitchThud(false); setPillar(btn.dataset.pillar); }));
+    document.querySelectorAll('.subtab').forEach(btn => btn.addEventListener('click', () => { playSwitchThud(false); setRightTab(btn.dataset.rtab); }));
+
+    $('btn-apply-preset').onclick = () => { playSwitchThud(false); applyBenchmarkPreset($('preset-sel').value); };
+    $('btn-run-sim').onclick = () => { S.running = !S.running; $('btn-run-sim').textContent = S.running ? 'Pause Live' : 'Resume Live'; playSwitchThud(false); };
+
+    // SLD Events
+    $('sld-mva').onchange = e => { S.mva = Number(e.target.value); updateUI(); };
+    $('sld-z').onchange = e => { S.zPct = Number(e.target.value); updateUI(); };
+    $('sld-ct').onchange = e => { S.ctLabel = e.target.value; updateUI(); };
+    $('sld-vcb').onchange = e => { S.vcbKa = Number(e.target.value); updateUI(); };
+    $('btn-sld-energize').onclick = () => { applyBenchmarkPreset('sld' + (S.mva >= 10 ? '10' : '5')); playSwitchThud(true); };
+    $('btn-sld-isolate').onclick = () => { S.sw.cb11T1 = false; S.sw.cb33T1 = false; S.sw.iso11T1 = false; S.sw.iso33T1 = false; S.sw.es33T1 = true; S.sw.es11T1 = true; playSwitchThud(true); addLog('[SLD] Safely isolated & earthed Transformer T1.'); updateUI(); };
+    $('btn-sld-bc').onclick = () => attemptToggleSwitch('bc1');
+    $('btn-sld-draft-mode').onclick = () => {
+      S.draftMode = !S.draftMode;
+      if (S.draftMode) S.placedSyms = { la: false, iso: false, ct: false, vcb: false, tx: false };
+      else S.placedSyms = { la: true, iso: true, ct: true, vcb: true, tx: true };
+      $('btn-sld-draft-mode').textContent = S.draftMode ? 'CAD Place Mode: ON' : 'CAD Place Mode: OFF';
+      updateUI();
+    };
+    $('btn-sld-clear-arcs').onclick = () => { S.arcViolations = 0; S.arcFlashTimer = 0; updateUI(); };
+    document.querySelectorAll('.iec-sym-btn').forEach(b => b.onclick = () => {
+      S.placedSyms[b.dataset.sym] = true;
+      playSwitchThud(false);
+      updateUI();
     });
-  });
 
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
+    // Winding Events
+    $('wind-s').onchange = e => { S.slots = Number(e.target.value); const maxY = Math.round(S.slots / S.poles); $('wind-ys-rng').max = maxY; if (S.ys > maxY) { S.ys = maxY; $('wind-ys-rng').value = maxY; } updateUI(); };
+    $('wind-p').onchange = e => { S.poles = Number(e.target.value); const maxY = Math.round(S.slots / S.poles); $('wind-ys-rng').max = maxY; if (S.ys > maxY) { S.ys = maxY; $('wind-ys-rng').value = maxY; } updateUI(); };
+    $('btn-layer-1').onclick = () => { S.layers = 1; $('btn-layer-1').classList.add('active'); $('btn-layer-2').classList.remove('active'); updateUI(); };
+    $('btn-layer-2').onclick = () => { S.layers = 2; $('btn-layer-2').classList.add('active'); $('btn-layer-1').classList.remove('active'); updateUI(); };
+    $('wind-ys-rng').oninput = e => { S.ys = Number(e.target.value); updateUI(); };
+    document.querySelectorAll('[data-wpreset]').forEach(b => b.onclick = () => {
+      const id = b.dataset.wpreset;
+      if (id === 'full24') { S.slots = 24; S.poles = 4; S.layers = 1; S.ys = 6; }
+      else if (id === 'short24') { S.slots = 24; S.poles = 4; S.layers = 2; S.ys = 5; }
+      else { S.slots = 36; S.poles = 4; S.layers = 2; S.ys = 7; }
+      $('wind-s').value = String(S.slots); $('wind-p').value = String(S.poles);
+      $('wind-ys-rng').max = Math.round(S.slots / S.poles); $('wind-ys-rng').value = S.ys;
+      $('btn-layer-1').classList.toggle('active', S.layers === 1); $('btn-layer-2').classList.toggle('active', S.layers === 2);
+      document.querySelectorAll('[data-wpreset]').forEach(x => x.classList.toggle('active', x === b));
+      playSwitchThud(false); updateUI();
+    });
+    $('chk-mmf-anim').onchange = e => { S.animMmf = e.target.checked; updateUI(); };
+    $('chk-phaseb-fault').onchange = e => { S.phaseBFault = e.target.checked; updateUI(); };
 
-drawSLD();
-</script>
+    // 87B Events
+    document.querySelectorAll('[data-bus]').forEach(b => b.onclick = () => { S.busType = b.dataset.bus; document.querySelectorAll('[data-bus]').forEach(x => x.classList.toggle('active', x === b)); updateUI(); });
+    $('btn-f-normal').onclick = () => { S.faultScenario = 'normal'; S.relay86Tripped = false; playSwitchThud(false); updateUI(); };
+    $('btn-f-ext').onclick = () => { S.faultScenario = 'extF3'; playSwitchThud(false); updateUI(); };
+    $('btn-f-int').onclick = () => { S.faultScenario = 'intBus'; playArcAlarm(); updateUI(); };
+    $('btn-86-reset').onclick = () => { S.faultScenario = 'normal'; S.relay86Tripped = false; playSwitchThud(false); updateUI(); };
+    $('chk-ct2-inv').onchange = e => { S.ct2Inv = e.target.checked; playSwitchThud(false); updateUI(); };
+    $('chk-ct3-inv').onchange = e => { S.ct3Inv = e.target.checked; playSwitchThud(false); updateUI(); };
+
+    // Header Actions
+    $('btn-audio').onclick = () => { soundOn = !soundOn; $('audio-label').textContent = soundOn ? 'Sound: ON' : 'Sound: OFF'; if (soundOn) playSwitchThud(false); };
+    $('btn-cad-theme').onclick = () => { S.paperMode = !S.paperMode; $('cad-theme-label').textContent = S.paperMode ? 'Canvas: ISO Paper' : 'Canvas: Blueprint'; $('btn-cad-theme').classList.toggle('active', S.paperMode); playSwitchThud(false); drawLeftCanvas(); updateUI(); };
+    $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+
+    // Notebook & Challenge
+    $('btn-log-point').onclick = logCurrentReading;
+    $('btn-load-bench-rows').onclick = () => { seedBenchmarkLedger(); playChime(); };
+    $('btn-export-csv').onclick = () => {
+      const lines = ['CAD Sheet,Parameters,Result,Secondary,Audit', ...S.ledger.map(r => `"${r.sheet}","${r.params}","${r.res}","${r.sec}","${r.audit}"`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'electrical_cad_report.csv'; a.click();
+    };
+    $('btn-export-md').onclick = () => {
+      const md = '# Electrical CAD & Protection Report (EE/S4/ED)\n\n| Sheet | Params | Result | Secondary | Audit |\n|---|---|---|---|---|\n' +
+        S.ledger.map(r => `| ${r.sheet} | ${r.params} | ${r.res} | ${r.sec} | ${r.audit} |`).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = 'electrical_cad_report.md'; a.click();
+    };
+
+    $('lab-select').onchange = e => { S.activeLabIdx = Number(e.target.value); $('lab-proof').classList.remove('show'); renderChallengeHUD(); };
+    $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); $('lab-proof').classList.remove('show'); playSwitchThud(false); };
+    $('btn-lab-fix').onclick = () => { const lab = LABS[S.activeLabIdx]; if (lab.fix) lab.fix(); playSwitchThud(false); };
+    $('btn-lab-verify').onclick = () => {
+      const lab = LABS[S.activeLabIdx];
+      const allPass = lab.checks.every(ch => ch.test());
+      const box = $('lab-proof');
+      if (allPass) {
+        S.completedLabs.add(S.activeLabIdx);
+        box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof();
+        box.style.borderColor = 'var(--accent-2)'; box.classList.add('show');
+        playChime();
+      } else {
+        box.textContent = 'CAD AUDIT INCOMPLETE — Complete all PENDING checks above (or Apply Reference Solution).';
+        box.style.borderColor = 'var(--danger)'; box.classList.add('show');
+        playArcAlarm();
+      }
+      renderChallengeHUD();
+    };
+
+    // Canvas Pan, Zoom, Click Hits & Fullscreen
+    cadCanvas.onpointerdown = e => {
+      if (e.button === 1 || S.spaceDown || e.button === 0) {
+        const pt = toWorld(e.clientX, e.clientY);
+        for (const k in S.hits) {
+          const h = S.hits[k];
+          if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) {
+            if (h.action === 'sw') { attemptToggleSwitch(h.key); return; }
+            if (h.action === 'place') { S.placedSyms[h.key] = true; playSwitchThud(false); updateUI(); return; }
+            if (h.action === 'flipCT') {
+              if (h.idx === 2) { S.ct2Inv = !S.ct2Inv; $('chk-ct2-inv').checked = S.ct2Inv; }
+              else { S.ct3Inv = !S.ct3Inv; $('chk-ct3-inv').checked = S.ct3Inv; }
+              playSwitchThud(false); updateUI(); return;
+            }
+          }
+        }
+        S.drag = true; S.lastX = e.clientX; S.lastY = e.clientY;
+        cadCanvas.classList.add('is-dragging');
+      }
+    };
+    window.addEventListener('pointerup', () => { S.drag = false; cadCanvas.classList.remove('is-dragging'); });
+    cadCanvas.onpointermove = e => {
+      if (S.drag) {
+        S.panX += e.clientX - S.lastX; S.panY += e.clientY - S.lastY;
+        S.lastX = e.clientX; S.lastY = e.clientY;
+        drawLeftCanvas();
+      } else {
+        const pt = toWorld(e.clientX, e.clientY);
+        let over = false;
+        for (const k in S.hits) { const h = S.hits[k]; if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) over = true; }
+        cadCanvas.classList.toggle('is-hover-interactive', over);
+      }
+    };
+    cadCanvas.onwheel = e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      const oldZ = S.zoom;
+      S.zoom = clamp(S.zoom * factor, 0.4, 3.0);
+      const rect = cadCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left - rect.width / 2, my = e.clientY - rect.top - rect.height / 2;
+      S.panX = mx - (mx - S.panX) * (S.zoom / oldZ);
+      S.panY = my - (my - S.panY) * (S.zoom / oldZ);
+      $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`;
+      drawLeftCanvas();
+    };
+
+    $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-reset').onclick = $('btn-zoom-fit').onclick = () => { S.zoom = 1.0; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawLeftCanvas(); };
+    $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawLeftCanvas(); };
+
+    function toggleFullscreen() {
+      const card = $('canvas-card'), fs = !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', fs);
+      document.body.classList.toggle('is-canvas-fullscreen', fs);
+      $('fs-label').textContent = fs ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(() => { resizeCanvases(); drawLeftCanvas(); }, 40);
+    }
+    $('btn-fullscreen').onclick = toggleFullscreen;
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') S.spaceDown = true;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen();
+      else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+      else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+      else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      else if (e.key === '0') $('btn-zoom-reset').click();
+    });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') S.spaceDown = false; });
+    window.addEventListener('resize', () => { resizeCanvases(); drawLeftCanvas(); drawRightChart(); });
+
+    // 3D Controls & Highlighting
+    $('btn-3d-explode').onclick = () => { threeSt.exploded = !threeSt.exploded; $('btn-3d-explode').textContent = threeSt.exploded ? 'Assemble Yard' : 'Explode Switchyard'; };
+    $('btn-3d-autorot').onclick = () => { threeSt.autoRot = !threeSt.autoRot; $('btn-3d-autorot').textContent = `Auto-Rotate: ${threeSt.autoRot ? 'ON' : 'OFF'}`; $('btn-3d-autorot').classList.toggle('active', threeSt.autoRot); };
+    $('btn-3d-reset').onclick = () => { threeSt.rotY = -0.62; threeSt.rotX = 0.42; threeSt.dist = 9.8; };
+    document.querySelectorAll('.comp-card').forEach(c => c.onclick = () => {
+      document.querySelectorAll('.comp-card').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      const target = c.dataset.part;
+      Object.entries(threeSt.groups || {}).forEach(([k, grp]) => {
+        grp.traverse(m => {
+          if (m.isMesh && m.material && m.material.emissive) {
+            m.material.emissive.setHex(k === target ? 0x0ea5e9 : 0x000000);
+            m.material.emissiveIntensity = k === target ? 0.48 : 0;
+          }
+        });
+      });
+      playSwitchThud(false);
+    });
+
+    $('btn-q-next').onclick = () => {
+      if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+      else {
+        const pct = Math.round((qScore / QUIZ.length) * 100);
+        $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${pct}%)`;
+        $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+        $('cert-modal').classList.add('active');
+        playChime();
+      }
+    };
+    $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+    $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+    /* ── 60 FPS Loop ── */
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (S.running && S.mode === 'sim') {
+        S.phaseTime += dt;
+        if (S.arcFlashTimer > 0) S.arcFlashTimer = Math.max(0, S.arcFlashTimer - dt * 0.9);
+        drawLeftCanvas();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.body, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }]
+      });
+    }
+    seedBenchmarkLedger();
+    renderQuiz();
+    resizeCanvases();
+    addLog('[READY] 33/11 kV SLD (5 MVA, %Z=8%) energized cleanly.');
+    updateUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
 </body>
 </html>
