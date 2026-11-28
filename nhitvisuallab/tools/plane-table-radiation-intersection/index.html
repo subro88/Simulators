@@ -1,319 +1,2288 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plane Table Surveying Lab (Radiation & Intersection) — NHIT VisualLab</title>
-  <meta name="description" content="Field surveying: Plane table alidade sighting, radiation method, baseline intersection method & 3-point resection problem.">
-  <link rel="stylesheet" href="../../shared/sidebar/sidebar.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plane Table Surveying Lab (Radiation &amp; Intersection) (CE/SURV/S3) — NHIT VisualLab</title>
+  <meta name="description" content="Graphical field mapping virtual laboratory: plane table setup (spirit level, U-frame plumbing fork, trough compass, back-sighting), Radiation, Intersection Sine-Law, Closed Traverse Bowditch adjustment, and Lehmann Three-Point Resection." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --paper: #f2eee2;
+      --paper-ink: #1e293b;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 108%, rgba(52, 211, 153, 0.06), transparent 55%),
+        linear-gradient(rgba(125, 211, 220, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 220, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      padding: 20px 24px 56px 64px;
+    }
+    @media (max-width: 1180px) { body { padding: 18px 16px 48px; } }
+
+    .skip-link {
+      position: absolute; top: -120px; left: 16px; z-index: 99999;
+      padding: 10px 18px; background: var(--accent); color: var(--bg-deep);
+      font-weight: 700; font-size: 0.85rem; border-radius: 0 0 8px 8px;
+      text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* Fixed Home Logo & Overlay Sidebar Fullscreen Compatibility */
+    .logo-fixed {
+      position: fixed; top: 14px; left: 14px; z-index: 1200;
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border-hi);
+      box-shadow: 0 4px 18px rgba(0, 12, 16, 0.55); transition: transform 0.18s, border-color 0.18s;
+      text-decoration: none;
+    }
+    .logo-fixed:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .logo-fixed img { width: 32px; height: 32px; object-fit: contain; }
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop,
+    body.is-canvas-fullscreen .logo-fixed {
+      display: none !important;
+    }
+
+    #app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Breadcrumb */
+    .site-nav {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(5, 42, 53, 0.85); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.78rem; color: var(--dim);
+      flex-wrap: wrap; backdrop-filter: blur(8px); margin-bottom: 0;
+    }
+    .site-nav-back {
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+      color: var(--accent); text-decoration: none; padding: 4px 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08); transition: background 0.15s;
+    }
+    .site-nav-back:hover { background: rgba(34, 211, 238, 0.18); }
+    .nav-sep { color: var(--muted); }
+
+    /* Hero Header */
+    .tool-header {
+      background: linear-gradient(135deg, rgba(5, 42, 53, 0.96), rgba(4, 36, 46, 0.92));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 22px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(0, 12, 16, 0.45);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font: 700 0.69rem var(--mono); letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 5px;
+    }
+    .badge-code { background: rgba(34, 211, 238, 0.14); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.32); }
+    .badge-topic { background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-wbscte { background: rgba(251, 191, 36, 0.12); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.28); }
+    h1 { font-size: clamp(1.32rem, 2.2vw, 1.85rem); font-weight: 800; letter-spacing: -0.02em; color: #f0fdfa; line-height: 1.2; }
+    .subtitle { margin-top: 6px; font-size: 0.86rem; color: var(--dim); max-width: 78ch; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn.primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: var(--accent); color: #00171f; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #00171f; }
+    .btn.amber { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .btn.amber:hover { background: rgba(251, 191, 36, 0.24); }
+    .btn.success { background: rgba(52, 211, 153, 0.16); border-color: var(--accent-2); color: var(--accent-2); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: var(--danger); }
+    .btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    /* Mode & Pillar Bars */
+    .mode-bar, .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 7px 12px;
+    }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .bar-label {
+      font: 700 0.68rem var(--mono); text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); padding: 0 6px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--dim); font-size: 0.81rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { background: var(--surface-2); color: var(--text); }
+    .pill.active {
+      background: linear-gradient(135deg, #22d3ee, #06b6d4); color: #00171f; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.28);
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .pill .num { font: 700 0.7rem var(--mono); padding: 1px 5px; border-radius: 4px; background: rgba(0, 23, 31, 0.28); }
+
+    .chip-btn {
+      padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--dim); font: 600 0.73rem var(--mono);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--text); }
+    .chip-btn.active { background: var(--accent); color: #00171f; border-color: var(--accent); font-weight: 700; }
+
+    .ov-badge {
+      padding: 4px 9px; border-radius: 6px; font: 700 0.69rem var(--mono);
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border-hi); color: var(--accent);
+      backdrop-filter: blur(6px);
+    }
+    .ov-badge.good { border-color: rgba(52, 211, 153, 0.45); color: var(--accent-2); }
+    .ov-badge.warn { border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .ov-badge.danger { border-color: rgba(251, 113, 133, 0.45); color: var(--danger); }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.show { display: flex; }
+
+    /* MANDATORY STRICT 3:2 DUAL-VIEWPORT RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0, 12, 16, 0.35);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+    /* Left Interactive Drawing Board Canvas + Fullscreen Card */
+    .canvas-card { position: relative; }
+    .canvas-card.fullscreen {
+      position: fixed !important; inset: 0 !important; z-index: 9500 !important;
+      width: 100vw !important; height: 100vh !important; border-radius: 0 !important;
+      background: var(--bg-deep) !important;
+    }
+    .canvas-viewport {
+      position: relative; width: 100%; height: 515px;
+      background: #00151d; overflow: hidden; user-select: none;
+    }
+    .canvas-card.fullscreen .canvas-viewport { flex: 1 1 auto; height: auto !important; min-height: 0; }
+    #board-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #board-canvas.grabbing { cursor: grabbing !important; }
+    #board-canvas.pointer { cursor: pointer !important; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; z-index: 6;
+      display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none;
+      max-width: calc(100% - 140px); transition: opacity 0.2s;
+    }
+    .canvas-hud.collapsed { opacity: 0; }
+    .hud-chip {
+      padding: 4px 8px; border-radius: 5px; font: 600 0.69rem var(--mono);
+      background: rgba(1, 22, 29, 0.86); border: 1px solid var(--border);
+      color: var(--dim); backdrop-filter: blur(5px);
+    }
+    .hud-chip b { color: var(--amber); font-weight: 700; }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.good b { color: var(--accent-2); }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 12px; left: 12px; z-index: 7;
+      display: flex; align-items: center; gap: 4px; padding: 4px;
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border-hi);
+      border-radius: 9px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 28px; padding: 0 7px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      font: 700 0.74rem var(--mono); cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; transition: all 0.14s;
+    }
+    .zoom-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(34, 211, 238, 0.2); border-color: var(--accent); color: var(--accent); }
+    .zoom-pct { font: 700 0.69rem var(--mono); color: var(--accent); padding: 0 7px; min-width: 44px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 12px; right: 12px; z-index: 7;
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font: 500 0.69rem var(--mono);
+      color: var(--dim); backdrop-filter: blur(8px); line-height: 1.5; max-width: 280px;
+    }
+    .canvas-readout b { color: var(--text); }
+
+    /* Contextual Parameter Tray inside Canvas Card */
+    .tray {
+      padding: 10px 14px; background: var(--surface-3);
+      border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.66rem var(--mono); text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--accent);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tray-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-box select, .tray-box input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 6px; padding: 4px 7px; font: 600 0.74rem var(--mono); min-height: 30px;
+    }
+    .tray-box input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* Right Pane: Field Terrain & Alidade Sight + 6 DMM Tiles + KaTeX */
+    .subtabs { display: flex; gap: 4px; background: var(--bg-deep); padding: 3px; border-radius: 7px; border: 1px solid var(--border); }
+    .subtab {
+      padding: 4px 9px; border-radius: 5px; border: none; background: transparent;
+      color: var(--dim); font-size: 0.71rem; font-weight: 600; cursor: pointer; transition: all 0.14s;
+    }
+    .subtab.active { background: var(--accent); color: #00171f; font-weight: 700; }
+
+    .right-canvas-wrap { position: relative; width: 100%; height: 315px; background: #00131a; border-bottom: 1px solid var(--border); }
+    #field-optics-canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 12px; }
+    .dmm {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; position: relative; overflow: hidden;
+    }
+    .dmm::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+    .dmm.good::before { background: var(--accent-2); }
+    .dmm.warn::before { background: var(--amber); }
+    .dmm.bad::before { background: var(--danger); }
+    .dmm-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .dmm-val { font: 700 1.02rem var(--mono); color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .dmm-sub { font: 500 0.65rem var(--mono); color: var(--dim); margin-top: 2px; }
+    .dmm.good .dmm-sub { color: var(--accent-2); }
+    .dmm.warn .dmm-sub { color: var(--amber); }
+    .dmm.bad .dmm-sub { color: var(--danger); }
+
+    .proof-box {
+      padding: 11px 14px; background: var(--surface-3); border-top: 1px solid var(--border);
+      font-size: 0.78rem; color: var(--dim); overflow-x: auto;
+    }
+    .proof-box h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); margin-bottom: 5px; }
+    .katex-display { margin: 0.3em 0 !important; }
+
+    /* Bottom Deck (Strict 3:2) */
+    .bottom-deck {
+      display: grid; grid-template-columns: 3fr 2fr; gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 1080px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-scroll { overflow-x: auto; max-height: 295px; border-top: 1px solid var(--border); }
+    .ledger-table {
+      width: 100%; border-collapse: collapse; font: 500 0.73rem var(--mono);
+      font-variant-numeric: tabular-nums; min-width: 680px;
+    }
+    .ledger-table th {
+      position: sticky; top: 0; z-index: 4; background: var(--surface-2); color: var(--accent);
+      text-align: right; padding: 8px 9px; font-size: 0.66rem; text-transform: uppercase;
+      letter-spacing: 0.05em; border-bottom: 1px solid var(--border-hi); white-space: nowrap;
+    }
+    .ledger-table th:first-child, .ledger-table th:last-child { text-align: left; }
+    .ledger-table td {
+      padding: 6px 9px; text-align: right; border-bottom: 1px solid rgba(125, 211, 220, 0.1);
+      color: var(--text); white-space: nowrap;
+    }
+    .ledger-table td:first-child, .ledger-table td:last-child { text-align: left; }
+    .ledger-table tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    .audit-strip {
+      max-height: 85px; overflow-y: auto; padding: 8px 12px; background: var(--bg-deep);
+      border-top: 1px solid var(--border); font: 500 0.71rem var(--mono); color: var(--dim);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+
+    /* Challenge HUD */
+    .challenge-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    .challenge-scenario {
+      background: var(--surface-3); border-left: 3px solid var(--accent);
+      padding: 8px 11px; border-radius: 0 7px 7px 0; font-size: 0.79rem;
+      line-height: 1.5; color: var(--dim);
+    }
+    .pred-list { display: flex; flex-direction: column; gap: 5px; }
+    .pred-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-deep); font-size: 0.74rem; color: var(--dim);
+    }
+    .pred-row.pass { border-color: rgba(52, 211, 153, 0.4); color: var(--text); }
+    .pred-tag { font: 700 0.65rem var(--mono); padding: 2px 7px; border-radius: 4px; background: var(--surface-2); color: var(--muted); }
+    .pred-row.pass .pred-tag { background: rgba(52, 211, 153, 0.16); color: var(--accent-2); }
+    .console-out {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 11px; font: 600 0.72rem/1.55 var(--mono); color: var(--dim);
+      white-space: pre-wrap; max-height: 112px; overflow-y: auto; display: none;
+    }
+    .console-out.show { display: block; }
+
+    /* 3D Apparatus Mode */
+    .sim3d-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .sim3d-layout { grid-template-columns: 1fr; } }
+    .sim3d-wrap {
+      position: relative; height: 530px; background: var(--bg-deep);
+      border: 1px solid var(--border); border-radius: var(--r); overflow: hidden;
+    }
+    #sim3d-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #sim3d-canvas:active { cursor: grabbing; }
+    .sim3d-hint {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(4, 36, 46, 0.9); border: 1px solid var(--border);
+      padding: 4px 12px; border-radius: 20px; font: 600 0.7rem var(--mono);
+      color: var(--dim); pointer-events: none;
+    }
+    .comp-list { display: flex; flex-direction: column; gap: 8px; max-height: 530px; overflow-y: auto; }
+    .comp-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; cursor: pointer; text-align: left; transition: all 0.16s;
+    }
+    .comp-card:hover, .comp-card.active { border-color: var(--accent); background: var(--surface-2); }
+    .comp-card h4 { font-size: 0.84rem; color: var(--text); margin-bottom: 3px; }
+    .comp-card p { font-size: 0.74rem; color: var(--dim); line-height: 1.45; }
+
+    /* Theory Section */
+    .theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 14px; }
+    @media (max-width: 520px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p { font-size: 0.82rem; color: var(--dim); line-height: 1.65; }
+    .theory-math {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; overflow-x: auto; font-size: 0.91rem;
+    }
+
+    /* Quiz & Certificate */
+    .quiz-shell { max-width: 900px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .quiz-qcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-opt {
+      display: flex; gap: 10px; align-items: flex-start; padding: 10px 13px;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 0.84rem; text-align: left; cursor: pointer; transition: all 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: var(--surface-2); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); }
+    .quiz-opt.incorrect { border-color: var(--danger); background: rgba(251, 113, 133, 0.16); }
+    .quiz-feedback { padding: 10px 13px; border-radius: 8px; font-size: 0.82rem; display: none; }
+    .quiz-feedback.show { display: block; }
+
+    .cert-modal {
+      position: fixed; inset: 0; background: rgba(0, 14, 19, 0.86); display: none;
+      align-items: center; justify-content: center; z-index: 100000; backdrop-filter: blur(6px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: var(--surface); border: 2px solid var(--amber); border-radius: 14px;
+      padding: 26px; max-width: 540px; width: 92%; text-align: center;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .user-guide { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 20px; }
+    .user-guide h3 { font-size: 0.94rem; color: var(--accent); margin-bottom: 8px; }
+    .user-guide ol { padding-left: 20px; color: var(--dim); font-size: 0.82rem; line-height: 1.7; }
+
+    .site-footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding: 12px 0; border-top: 1px solid var(--border); }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      .canvas-viewport { height: 390px; }
+      .dmm-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div id="sidebar-mount"></div>
+  <a href="#app" class="skip-link">Skip to plane table laboratory</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home" title="Return to NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
+  </a>
 
-  <main id="main-content">
+  <main id="app">
     <nav class="site-nav" aria-label="Breadcrumb">
-      <a href="../../index.html" class="nav-brand-link">
-        <img src="../../brand/no_background_logo.png" alt="NHIT Logo" class="brand-logo" width="32" height="32" />
-        <span class="brand-title">NHIT VisualLab</span>
-      </a>
+      <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Surveying / Basic Surveying (CE/SURV/S3)</span>
+      <span>Civil Engineering</span>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Plane Table Surveying Lab (Radiation & Intersection)</span>
+      <span>Surveying (CE/SURV/S3)</span>
+      <span class="nav-sep">/</span>
+      <span style="color:var(--accent);font-weight:600;" aria-current="page">Plane Table Surveying Lab (Radiation &amp; Intersection)</span>
     </nav>
 
-    <div class="controls-bar">
-      <div class="pill-tabs" role="tablist">
-        <button class="pill-tab active" id="tab-sim" role="tab" aria-selected="true" onclick="switchMode('sim')">Interactive Simulation</button>
-        <button class="pill-tab" id="tab-3d" role="tab" aria-selected="false" onclick="switchMode('3d')">3D Apparatus Model</button>
-        <button class="pill-tab" id="tab-explore" role="tab" aria-selected="false" onclick="switchMode('explore')">Explore & Theory</button>
-        <button class="pill-tab" id="tab-quiz" role="tab" aria-selected="false" onclick="switchMode('quiz')">Quiz & Assessment</button>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">CE/SURV/S3</span>
+          <span class="badge-topic">Radiation · Intersection · Traverse · Resection</span>
+          <span class="badge-wbscte">WBSCTE 3rd Semester · VisualLab V2</span>
+        </div>
+        <h1>Plane Table Surveying Lab (Radiation &amp; Intersection)</h1>
+        <p class="subtitle">Simultaneous field observation and graphical plotting: three-step setup (spirit level, U-frame plumbing fork, trough compass / back-sighting), brass alidade sighting, Sine-Law river triangulation, Bowditch closure, and Lehmann’s Three-Point Resection.</p>
       </div>
-      <a href="#user-guide" class="btn-guide-anchor" style="color:var(--accent,#4f8ef7);text-decoration:none;font-size:0.85rem;font-weight:600;display:flex;align-items:center;gap:6px;">📖 User Guide</a>
-    </div>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle pencil scratch and brass clamp audio">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          Field Manual
+        </button>
+      </div>
+    </header>
 
-    <!-- ── Mode 1: 3D Model Explorer ── -->
-    <div id="model3d-wrapper" style="display:none;">
-      <div class="model3d-grid">
-        <div class="model3d-canvas-card">
-          <div id="sim3d-canvas" style="width:100%;height:480px;background:#0f172a;border-radius:12px;"></div>
+    <!-- Canonical 4-Mode Platform Navigation -->
+    <nav class="mode-bar" id="mode-tabs" role="tablist" aria-label="Laboratory Modes">
+      <div class="pill-group">
+        <span class="bar-label">Mode</span>
+        <button class="pill active" data-mode="sim" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 16l-2 5M16 16l2 5M12 16v5"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-group">
+        <span class="ov-badge good" id="badge-lab-progress">Completed Maps: 0 / 9</span>
+        <span class="ov-badge warn" id="badge-rank">Rank: Chainman</span>
+      </div>
+    </nav>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 1: INTERACTIVE SIMULATION WORKBENCH
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-sim" class="view-section show" aria-label="Plane Table Simulation Workbench">
+      <div class="pillar-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist">
+          <span class="bar-label">Pillar</span>
+          <button class="pill active" data-pillar="radiation" id="tab-p-rad"><span class="num">01</span> Radiation Mapping</button>
+          <button class="pill" data-pillar="intersection" id="tab-p-int"><span class="num">02</span> Intersection (River)</button>
+          <button class="pill" data-pillar="resection" id="tab-p-res"><span class="num">03</span> Traverse &amp; Resection</button>
         </div>
-        <div class="model3d-info-card">
-          <h3>Laboratory Apparatus Components</h3>
-          <p class="text-sm text-dim">Click any component to inspect its structural and testing role.</p>
-          <div class="component-list" id="sim3d-components">
-            
-              <button class="comp-btn" id="btn-comp-WoodenPlaneTableBoard" onclick="selectComp('WoodenPlaneTableBoard')">
-                <strong>WoodenPlaneTableBoard</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Teak Wood Drawing Board: Seasoned wooden board mounted on leveling tripod head via ball-and-socket joint.</div>
-              </button>
-            
+        <div class="pill-group">
+          <span class="bar-label">Scale</span>
+          <button class="chip-btn" data-scale="200">1:200</button>
+          <button class="chip-btn active" data-scale="500">1:500</button>
+          <button class="chip-btn" data-scale="1000">1:1000</button>
+          <button class="btn primary" id="btn-run-benchmark" style="min-height:30px;padding:4px 10px;font-size:0.74rem;">Plot Benchmark Case</button>
+          <button class="btn danger" id="btn-reset-sheet" style="min-height:30px;padding:4px 9px;font-size:0.74rem;">Clear Sheet</button>
+        </div>
+      </div>
 
-              <button class="comp-btn" id="btn-comp-TelescopicSightAlidadeBlade" onclick="selectComp('TelescopicSightAlidadeBlade')">
-                <strong>TelescopicSightAlidadeBlade</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Brass Telescopic Alidade: Precision sighting rule with fiducial edge and parallel line hair reticle.</div>
-              </button>
-            
+      <!-- STRICT 3:2 DUAL-VIEWPORT WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr = 60%): Interactive Drawing Board (600 x 750 mm) & Drafting Tools -->
+        <div class="pane workbench-left">
+          <div class="card canvas-card" id="canvas-card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot"></span> Plane Table Drawing Sheet (<span id="hdr-sheet-scale">600 &times; 750 mm @ 1:500</span>)</div>
+              <div class="pill-group">
+                <span class="ov-badge good" id="badge-board-lock">Orient: Locked (North)</span>
+                <span class="ov-badge" id="badge-cond-warn">Condition: Optimal</span>
+                <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen Workbench (F)" style="min-height:28px;padding:4px 10px;font-size:0.74rem;">
+                  <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <span id="fs-label">Fullscreen</span>
+                </button>
+              </div>
+            </div>
 
-              <button class="comp-btn" id="btn-comp-TroughCompassNeedleHousing" onclick="selectComp('TroughCompassNeedleHousing')">
-                <strong>TroughCompassNeedleHousing</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Trough Compass Box: Long magnetic needle case aligning table with magnetic north.</div>
-              </button>
-            
+            <div class="canvas-viewport" id="canvas-viewport">
+              <div class="canvas-hud">
+                <span class="hud-chip">STATION <b id="hud-station">O</b></span>
+                <span class="hud-chip cyan">ALIDADE <b id="hud-az">35.0°</b></span>
+                <span class="hud-chip">ERR <b id="hud-board-err">0.0°</b></span>
+                <span class="hud-chip good">ECCENT <b id="hud-eccent">0.8 cm</b></span>
+                <span class="hud-chip">SCALE <b id="hud-scale">1:500</b></span>
+              </div>
 
-              <button class="comp-btn" id="btn-comp-PlumbingForkWithPlumbBob" onclick="selectComp('PlumbingForkWithPlumbBob')">
-                <strong>PlumbingForkWithPlumbBob</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">U-Frame Plumbing Fork: Brass centering fork transferring ground station points accurately to sheet.</div>
-              </button>
-            
+              <canvas id="board-canvas" aria-label="Interactive Plane Table Drawing Sheet and Alidade Bench"></canvas>
+
+              <div class="canvas-zoom-bar">
+                <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+                <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+                <button class="zoom-btn" id="btn-zoom-reset" title="Reset Zoom 1:1 (0)">1:1</button>
+                <button class="zoom-btn" id="btn-zoom-fit" title="Fit Drawing Board">Fit</button>
+                <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle Scale Grid (G)">Grid</button>
+                <span class="zoom-pct" id="zoom-pct">100%</span>
+              </div>
+
+              <div class="canvas-readout" id="canvas-readout">
+                Board Target: <b id="ov-target">Peg A (42.5 m)</b><br/>
+                Scaled Paper Len: <b id="ov-paper-len">8.50 cm</b><br/>
+                Pivot Brass Alidade · Draw Ray · Plot Pin
+              </div>
+            </div>
+
+            <!-- Contextual Three-Box Instrument & Drafting Tray inside Canvas Card -->
+            <div class="tray">
+              <div class="tray-grid">
+                <div class="tray-box">
+                  <div class="tray-label"><span>1. Board Setup (Level · Center · Orient)</span><span id="lbl-bubble-ok" style="color:var(--accent-2);">Levelled</span></div>
+                  <div class="tray-row">
+                    <button class="btn" id="btn-level-board" style="flex:1;min-height:28px;padding:3px 7px;font-size:0.7rem;">Level Bubble</button>
+                    <button class="btn" id="btn-center-fork" style="flex:1;min-height:28px;padding:3px 7px;font-size:0.7rem;">Plumbing Fork</button>
+                  </div>
+                  <div class="tray-row">
+                    <button class="btn amber" id="btn-orient-compass" style="flex:1;min-height:28px;padding:3px 7px;font-size:0.7rem;">Compass North</button>
+                    <button class="btn primary" id="btn-orient-bs" style="flex:1;min-height:28px;padding:3px 7px;font-size:0.7rem;">Back-Sight Lock</button>
+                  </div>
+                  <div class="tray-row" style="font-size:0.69rem;color:var(--dim);">
+                    <span>Board Twist: <b id="lbl-twist-val" style="color:var(--amber);">0.0°</b></span>
+                    <input type="range" id="board-twist-rng" min="-25" max="25" step="0.5" value="0" aria-label="Board orientation error twist" />
+                  </div>
+                </div>
+
+                <div class="tray-box">
+                  <div class="tray-label"><span>2. Brass Alidade Sight &amp; Target</span><span id="lbl-sight-align" style="color:var(--accent);">Aligned</span></div>
+                  <div class="tray-row">
+                    <select id="target-select" aria-label="Select Survey Target" style="width:100%;">
+                      <option value="0">Peg A (35°00' · 42.5 m)</option>
+                    </select>
+                  </div>
+                  <div class="tray-row" style="font-size:0.69rem;color:var(--dim);">
+                    <span>Alidade Azimuth: <b id="lbl-alidade-az" style="color:var(--text);">35.0°</b></span>
+                    <button class="btn" id="btn-snap-vane" style="margin-left:auto;min-height:24px;padding:2px 7px;font-size:0.67rem;">Bisect Target</button>
+                  </div>
+                  <input type="range" id="alidade-az-rng" min="0" max="359.5" step="0.5" value="35" aria-label="Alidade Azimuth angle" />
+                </div>
+
+                <div class="tray-box" id="tray-action-box">
+                  <div class="tray-label"><span>3. Drafting Pencil &amp; Station Actions</span><span id="lbl-tray-mode">Radiation</span></div>
+                  <div class="tray-row">
+                    <button class="btn primary" id="btn-draw-ray" style="flex:1;min-height:29px;padding:3px 8px;font-size:0.71rem;">Draw 2H Ray</button>
+                    <button class="btn success" id="btn-plot-pt" style="flex:1;min-height:29px;padding:3px 8px;font-size:0.71rem;">Plot Point</button>
+                  </div>
+                  <div class="tray-row" id="row-sub-actions">
+                    <button class="btn" id="btn-close-poly" style="flex:1;min-height:28px;padding:3px 7px;font-size:0.7rem;">Ink Polygon &amp; Area</button>
+                    <button class="btn" id="btn-undo-ray" style="min-height:28px;padding:3px 8px;font-size:0.7rem;">Undo</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic Sub-controls for Intersection Baseline & Resection Mode -->
+              <div class="tray-row" id="subtray-extra" style="justify-content:space-between;padding-top:4px;border-top:1px solid var(--border);font-size:0.73rem;">
+                <div class="tray-row" id="ctrl-rad-extra">
+                  <span style="font:600 0.7rem var(--mono);color:var(--dim);">Site Layout:</span>
+                  <button class="chip-btn active" data-site="courtyard">5-Peg Courtyard (1:500)</button>
+                  <button class="chip-btn" data-site="large">180&times;140m Plot Fit Test</button>
+                </div>
+                <div class="tray-row hidden" id="ctrl-int-extra">
+                  <span style="font:600 0.7rem var(--mono);color:var(--dim);">Baseline AB (m):</span>
+                  <input type="range" id="baseline-rng" min="20" max="150" step="5" value="80" style="width:120px;" />
+                  <b id="lbl-baseline-val" style="font:700 0.74rem var(--mono);color:var(--accent);">80 m</b>
+                  <span style="font:600 0.7rem var(--mono);color:var(--dim);margin-left:8px;">Occupy:</span>
+                  <button class="chip-btn active" id="btn-occ-A">Station A</button>
+                  <button class="chip-btn" id="btn-occ-B">Station B</button>
+                </div>
+                <div class="tray-row hidden" id="ctrl-res-extra">
+                  <span style="font:600 0.7rem var(--mono);color:var(--dim);">Mode:</span>
+                  <button class="chip-btn active" id="btn-sub-traverse">Traverse + Bowditch</button>
+                  <button class="chip-btn" id="btn-sub-lehmann">3-Point Lehmann Resection</button>
+                  <button class="btn amber" id="btn-apply-bowditch" style="min-height:26px;padding:2px 9px;font-size:0.7rem;">Apply Bowditch Closure</button>
+                  <button class="btn success hidden" id="btn-step-lehmann" style="min-height:26px;padding:2px 9px;font-size:0.7rem;">Converge Lehmann Rule</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANE (2fr = 40%): Field Terrain Site Map + First-Person Alidade Vane Sight + Telemetry -->
+        <div class="pane workbench-right">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot" style="background:var(--amber);"></span> <span id="right-panel-title">Field Terrain Map &amp; First-Person Alidade Sight</span></div>
+              <div class="subtabs">
+                <button class="subtab active" data-rtab="combined">Field + Optics</button>
+                <button class="subtab" data-rtab="optics">Alidade Vane</button>
+                <button class="subtab" data-rtab="fieldmap">Site Map</button>
+              </div>
+            </div>
+            <div class="right-canvas-wrap">
+              <canvas id="field-optics-canvas" aria-label="Top-down field site map and first-person brass alidade sighting vane"></canvas>
+            </div>
+
+            <!-- 6 Geodetic & Graphical Telemetry Tiles -->
+            <div class="dmm-grid">
+              <div class="dmm" id="dmm-paper">
+                <div class="dmm-lbl">Paper Scale Length d</div>
+                <div class="dmm-val" id="m-paper-len">8.50 cm</div>
+                <div class="dmm-sub" id="m-paper-sub">D = 42.5 m @ 1:500</div>
+              </div>
+              <div class="dmm good" id="dmm-area">
+                <div class="dmm-lbl">Radiation Plot Area</div>
+                <div class="dmm-val" id="m-area-ground">4,369.0 m&sup2;</div>
+                <div class="dmm-sub" id="m-area-paper">Sheet: 174.76 cm&sup2; (0.4369 ha)</div>
+              </div>
+              <div class="dmm" id="dmm-sine">
+                <div class="dmm-lbl">Intersection Sine-Law AP / BP</div>
+                <div class="dmm-val" id="m-sine-dists">80.00 / 84.79 m</div>
+                <div class="dmm-sub" id="m-sine-span">Target Span PQ: 63.70 m</div>
+              </div>
+              <div class="dmm good" id="dmm-cond">
+                <div class="dmm-lbl">Intersection Apex Angle &gamma;</div>
+                <div class="dmm-val" id="m-gamma">58.0&deg;</div>
+                <div class="dmm-sub" id="m-cond-sub">Well-Conditioned (30&deg;–120&deg;)</div>
+              </div>
+              <div class="dmm warn" id="dmm-close">
+                <div class="dmm-lbl">Traverse / Triangle of Error</div>
+                <div class="dmm-val" id="m-error-mag">0.00 mm</div>
+                <div class="dmm-sub" id="m-error-sub">Orient &amp; Bowditch Status</div>
+              </div>
+              <div class="dmm" id="dmm-setup">
+                <div class="dmm-lbl">Setup Centering &amp; Danger Circle</div>
+                <div class="dmm-val" id="m-ecc-mm">0.02 mm</div>
+                <div class="dmm-sub" id="m-danger-sub">Eccent &lt; 0.25mm · Safe Zone</div>
+              </div>
+            </div>
+
+            <!-- Live KaTeX Equation Box -->
+            <div class="proof-box">
+              <h4>Live Plane Table Geodetic &amp; Graphical Reduction</h4>
+              <div id="proof-math"></div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ── Mode 2: Interactive Simulation ── -->
-    <div id="sim-wrapper">
-      <div class="sim-grid">
-        <div class="sim-controls-card">
-          <h3>Engineering Parameters</h3>
-          
-          <div class="control-group">
-            <label for="base-ab-input">Baseline Length AB (m):</label>
-            <input type="number" id="base-ab-input" class="ctrl-input" value="50.0" min="10" max="200" step="1" />
+      <!-- BOTTOM DECK (Strict 3:2): Field Book Observation Table (60%) + 9-Lab Challenge Engine (40%) -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--accent-2);"></span> Graphical Plotting Observation Book &amp; Audit Log</div>
+            <div class="pill-group">
+              <div class="subtabs">
+                <button class="subtab active" id="ftab-rad" data-ftab="rad">Radiation Book</button>
+                <button class="subtab" id="ftab-int" data-ftab="int">Intersection Audit</button>
+                <button class="subtab" id="ftab-res" data-ftab="res">Traverse &amp; Resection</button>
+              </div>
+              <button class="btn" id="btn-export-csv" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">CSV</button>
+              <button class="btn" id="btn-export-md" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">Copy MD</button>
+              <button class="btn amber" id="btn-export-svg" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">SVG Sheet</button>
+            </div>
           </div>
-          <div class="control-group">
-            <label for="ang-a-input">Sighted Angle at A (°):</label>
-            <input type="number" id="ang-a-input" class="ctrl-input" value="62.0" min="10" max="85" step="1" />
-          </div>
-          <div class="control-group">
-            <label for="ang-b-input">Sighted Angle at B (°):</label>
-            <input type="number" id="ang-b-input" class="ctrl-input" value="48.0" min="10" max="85" step="1" />
-          </div>
-        
-          <div style="margin-top:16px;">
-            <button class="btn-primary" onclick="updateSim()" style="width:100%;padding:10px;background:var(--accent,#4f8ef7);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Calculate &amp; Analyze</button>
-          </div>
-        </div>
-        <div class="sim-display-card">
-          <canvas id="sim-canvas" width="580" height="320" style="width:100%;background:#1e293b;border-radius:8px;"></canvas>
-          <div class="telemetry-box" style="margin-top:16px;">
-            <h4>Engineering Diagnostics &amp; Telemetry</h4>
-            <table class="telemetry-table">
-              
-          <tr><td>Triangulated Distance AC:</td><td id="val-ac-dist">39.54 m</td></tr>
-          <tr><td>Triangulated Distance BC:</td><td id="val-bc-dist">47.00 m</td></tr>
-          <tr><td>Target Intersection Apex Angle:</td><td id="val-ang-c">70.0°</td></tr>
-        
+          <div class="table-scroll">
+            <table class="ledger-table" aria-label="Plane table observation ledger">
+              <thead id="ledger-thead"></thead>
+              <tbody id="ledger-tbody"></tbody>
             </table>
           </div>
+          <div class="audit-strip" id="audit-log" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--amber);"></span> Field Drafting Challenge Engine</div>
+            <div class="pill-group">
+              <select id="lab-select" aria-label="Select Plane Table Lab" style="background:var(--bg-deep);color:var(--text);border:1px solid var(--border-hi);border-radius:6px;padding:3px 8px;font-size:0.72rem;font-weight:600;max-width:215px;"></select>
+            </div>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-scenario" id="lab-objective"></div>
+            <div class="pred-list" id="lab-checks"></div>
+            <div class="tray-row" style="justify-content:space-between;margin-top:auto;">
+              <div class="tray-row">
+                <button class="btn amber" id="btn-lab-load" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Load Field Lab</button>
+                <button class="btn hidden" id="btn-lab-fix" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Auto-Orient</button>
+              </div>
+              <div class="tray-row">
+                <button class="btn" id="btn-lab-proof" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Sine-Law Proof</button>
+                <button class="btn success" id="btn-lab-verify" style="min-height:30px;padding:4px 10px;font-size:0.72rem;">Verify Map</button>
+                <button class="btn primary" id="btn-lab-next" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Next</button>
+              </div>
+            </div>
+            <div class="console-out" id="lab-proof-text"></div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <!-- ── Mode 3: Explore & Theory ── -->
-    <div id="explore-wrapper" style="display:none;">
-      <div class="theory-card">
-        <h2>Plane Table Surveying Lab (Radiation & Intersection) &mdash; Theory &amp; Governing Equations</h2>
-        <p>Plane table surveying is a graphical surveying technique where field observations and plotting are completed simultaneously. In the Intersection method, sighting alidade rays drawn from both ends of a measured baseline $AB$ fix the coordinate location of inaccessible target points $C$ without linear tape measurement.</p>
-      </div>
-    </div>
-
-    <!-- ── Mode 4: Quiz & Assessment ── -->
-    <div id="quiz-wrapper" style="display:none;">
-      <div class="quiz-card">
-        <h2>Self-Assessment Quiz: Plane Table Surveying Lab (Radiation & Intersection)</h2>
-        <p class="text-dim">Test your civil engineering conceptual understanding of Surveying / Basic Surveying.</p>
-        <div class="quiz-question" style="margin-top:20px;">
-          <p><strong>Q1: What is the primary objective of this civil engineering simulator?</strong></p>
-          <button class="quiz-opt" onclick="alert('Correct! Well done.')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">A) Compute field survey reductions, material properties, and structural mechanics reactions.</button>
-          <button class="quiz-opt" onclick="alert('Incorrect, try again!')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">B) Only display decorative graphics without real state equations.</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── User Guide Section (UTM Model) ── -->
-    <section class="user-guide" id="user-guide" style="margin-top:40px;">
-      <h2>📖 User Guide &amp; Operating Manual</h2>
-      <details open>
-        <summary>1. Overview</summary>
-        <div class="guide-body">
-          <p>Plane table surveying is a graphical surveying technique where field observations and plotting are completed simultaneously. In the Intersection method, sighting alidade rays drawn from both ends of a measured baseline $AB$ fix the coordinate location of inaccessible target points $C$ without linear tape measurement.</p>
-        </div>
-      </details>
-      <details>
-        <summary>2. Setting Up the Load Case &amp; Parameters</summary>
-        <div class="guide-body">
-          <p>Use the control sliders on the left to configure survey readings, batch weights, or beam load configurations. Click <strong>Calculate &amp; Analyze</strong> to run the solvers.</p>
-        </div>
-      </details>
-      <details>
-        <summary>3. Building the Diagrams &amp; Diagnostic Telemetry</summary>
-        <div class="guide-body">
-          <p>The interactive canvas dynamically plots real-time survey profiles, SFD/BMD diagrams, or material stress distributions corresponding to the exact state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>4. Reading the Theory</summary>
-        <div class="guide-body">
-          <p>Switch to the <em>Explore &amp; Theory</em> tab to review formal WBSCTE curriculum formulas, derivations, and state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>5. Try a Problem</summary>
-        <div class="guide-body">
-          <p>Verify laboratory workshop measurements against simulator predictions to test understanding.</p>
-        </div>
-      </details>
-      <details>
-        <summary>6. Design Notes &amp; Standards</summary>
-        <div class="guide-body">
-          <p>All calculations conform to standard Indian Standard codes (IS 456, IS 10262, IS 3495, IS 269, IS 383, IS 1077).</p>
-        </div>
-      </details>
     </section>
 
-    <!-- ── SEO Article Section ── -->
-    <section class="seo-article" style="margin-top:40px;padding:24px;background:var(--surface,#1e293b);border-radius:12px;">
-      <h2>Technical Reference: Plane Table Surveying Lab (Radiation & Intersection) (Surveying / Basic Surveying)</h2>
-      <p>Field surveying: Plane table alidade sighting, radiation method, baseline intersection method & 3-point resection problem.</p>
-      <p>Plane table surveying is a graphical surveying technique where field observations and plotting are completed simultaneously. In the Intersection method, sighting alidade rays drawn from both ends of a measured baseline $AB$ fix the coordinate location of inaccessible target points $C$ without linear tape measurement.</p>
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 2: INTERACTIVE 3D WEBGL APPARATUS (Three.js)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-3d" class="view-section" aria-label="3D Plane Table Rig Explorer">
+      <div class="card" style="padding:14px 18px;">
+        <div class="card-head" style="background:transparent;border:none;padding:0;">
+          <div>
+            <h2 style="font-size:1.15rem;color:#f0fdfa;">3D Plane Table, Brass Alidade &amp; Plumbing Fork Assembly</h2>
+            <p style="font-size:0.8rem;color:var(--dim);">Interactive WebGL apparatus inspector showing all 4 core instruments mounted over a centered survey ground station.</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn primary" id="btn-3d-explode">Explode Assembly</button>
+            <button class="btn active" id="btn-3d-autorot">Auto-Rotate: ON</button>
+            <button class="btn" id="btn-3d-reset">Reset Camera</button>
+          </div>
+        </div>
+
+        <div class="sim3d-layout" style="margin-top:12px;">
+          <div class="sim3d-wrap">
+            <canvas id="sim3d-canvas"></canvas>
+            <div class="sim3d-hint">Drag to Orbit · Scroll to Zoom · Click component card to inspect</div>
+          </div>
+          <aside class="comp-list" id="comp-list">
+            <button class="comp-card active" data-part="board">
+              <h4>1. WoodenPlaneTableBoard (600 &times; 750 mm)</h4>
+              <p>Seasoned teak drawing board mounted on a clamp-and-tangent tripod head with crisp taped cartridge drawing sheet.</p>
+            </button>
+            <button class="comp-card" data-part="alidade">
+              <h4>2. TelescopicSightAlidadeBlade</h4>
+              <p>Precision brass sighting rule with chamfered fiducial bevel edge, slit object vane, horsehair wire, and spirit level tube.</p>
+            </button>
+            <button class="comp-card" data-part="compass">
+              <h4>3. TroughCompassNeedleHousing</h4>
+              <p>Rectangular brass box housing a freely pivoted magnetic needle aligned with the sheet's true/magnetic North index line.</p>
+            </button>
+            <button class="comp-card" data-part="plumbing">
+              <h4>4. PlumbingForkWithPlumbBob (U-Frame)</h4>
+              <p>Brass hairpin U-fork resting upper tip on paper pin $a$ while suspending a plumb bob directly above ground peg $A$.</p>
+            </button>
+          </aside>
+        </div>
+      </div>
     </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 3: THEOREMS, FORMULAS & PROOFS (KaTeX)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-theory" class="view-section" aria-label="Plane Table Theory and Proofs">
+      <div class="card" style="padding:16px 18px;">
+        <h2 style="font-size:1.22rem;color:#f0fdfa;">Plane Table Surveying &amp; Graphical Triangulation — Proofs</h2>
+        <p style="font-size:0.82rem;color:var(--dim);margin-top:4px;">Aligned with WBSCTE Diploma in Civil Engineering Syllabus (Surveying / Basic Surveying — CE/SURV/S3).</p>
+      </div>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. Scale Plotting &amp; Centering Eccentricity</h3>
+          <p>For Representative Fraction $1 : S$ and measured ground distance $D_{\text{ground}}\,(\text{m})$, plotted paper ray length and maximum eccentricity bound are:</p>
+          <div class="theory-math">
+            $$d_{\text{paper}} = \frac{D_{\text{ground}} \times 100}{S}\;\text{cm} = \frac{D_{\text{ground}} \times 1000}{S}\;\text{mm}$$
+            $$e_{\text{paper}} = \frac{e_{\text{ground}}}{S} \le 0.25\;\text{mm}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>2. Intersection Triangulation &amp; Conditioning</h3>
+          <p>From measured baseline $AB = b$ and sighted angles $\alpha = \angle PAB$, $\beta = \angle PBA$, apex angle $\gamma = 180^\circ - (\alpha + \beta)$ determines distance:</p>
+          <div class="theory-math">
+            $$AP = b \cdot \frac{\sin\beta}{\sin\gamma}, \qquad BP = b \cdot \frac{\sin\alpha}{\sin\gamma}$$
+            $$\Delta r \propto \frac{b \cdot \Delta\theta}{\sin^2\gamma} \implies 30^\circ \le \gamma \le 120^\circ$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>3. Graphical Bowditch Traverse Closure</h3>
+          <p>Closing vector $\vec{e} = \overrightarrow{a'a}$ over sheet perimeter $P_{\text{paper}} = \sum l_i$ distributes proportional vertex adjustments:</p>
+          <div class="theory-math">
+            $$\Delta\vec{r}_k = \vec{e} \cdot \left(\frac{\sum_{i=1}^k l_i}{P_{\text{paper}}}\right)$$
+            $$A_{\text{ground}} = A_{\text{paper}} \times \left(\frac{S}{100}\right)^2\;\text{m}^2$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>4. Lehmann’s Three Rules of Resection</h3>
+          <p>When back-rays from $A, B, C$ form a Triangle of Error $\triangle p_1 p_2 p_3$, the true point $p$ satisfies:</p>
+          <div class="theory-math">
+            $$\text{Rule 1: Inside }\triangle ABC \iff \text{Inside Error }\triangle$$
+            $$\text{Rule 2: }p\text{ lies on the SAME side of all 3 rays}$$
+            $$\text{Rule 3: }d_a : d_b : d_c = pa : pb : pc$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>5. Great / Danger Circle Guard</h3>
+          <p>If unknown station $P$ lies on the circumcircle through control points $A, B, C$, any angle sums identically to $180^\circ$, making graphical orientation indeterminate:</p>
+          <div class="theory-math">
+            $$\angle APB + \angle ACB = 180^\circ \implies \text{Danger Circle!}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Benchmark Intersection Verification ($b = 80\text{ m}$)</h3>
+          <p>At Scale $1:500$ ($\text{ab} = 16.00\text{ cm}$), $\alpha = 64^\circ$, $\beta = 58^\circ \implies \gamma = 58^\circ$:</p>
+          <div class="theory-math">
+            $$AP = 80\,\frac{\sin 58^\circ}{\sin 58^\circ} = 80.00\;\text{m}\;(16.00\;\text{cm})$$
+            $$BP = 80\,\frac{\sin 64^\circ}{\sin 58^\circ} = 84.79\;\text{m}\;(16.96\;\text{cm})$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 4: CERTIFICATION QUIZ & EXAM
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-quiz" class="view-section" aria-label="Plane Table Certification Exam">
+      <div class="quiz-shell">
+        <div class="card" style="padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="font-size:1.1rem;color:#f0fdfa;">Plane Table Surveying Certification Exam</h2>
+            <p style="font-size:0.78rem;color:var(--dim);">10 WBSCTE surveying questions covering radiation scaling, intersection conditioning, back-sighting, Bowditch closure, and Lehmann’s Rules.</p>
+          </div>
+          <div class="pill-group">
+            <span class="ov-badge">Question <b id="q-idx">1</b> / 10</span>
+            <span class="ov-badge good">Score: <b id="q-score">0</b> / 10</span>
+          </div>
+        </div>
+
+        <div class="quiz-qcard">
+          <div style="font-size:0.95rem;font-weight:700;color:var(--text);" id="q-text"></div>
+          <div style="display:grid;gap:8px;" id="q-opts"></div>
+          <div class="quiz-feedback" id="q-feedback"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px;">
+            <button class="btn" id="btn-q-restart">Restart Exam</button>
+            <button class="btn primary" id="btn-q-next" disabled>Next Question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="user-guide" id="user-guide">
+      <h3>Standard Plane Table Field &amp; Drafting Procedure</h3>
+      <ol>
+        <li><strong>Setup Sequence (Level $\to$ Center $\to$ Orient):</strong> Level the board using the two-axis spirit vial, center plotted pin over the ground peg with the U-frame Plumbing Fork ($e_{\text{paper}} \le 0.25\text{ mm}$), and orient via Trough Compass at the initial station or Back-Sighting at subsequent stations.</li>
+        <li><strong>Radiation vs. Intersection:</strong> In <em>Radiation</em>, draw rays along the brass alidade bevel from central pin <code>o</code>, measure radial distances, and plot corners <code>a–e</code>. In <em>Intersection</em>, occupy accessible baseline endpoints <code>A</code> and <code>B</code>, orient at <code>B</code> along back-ray <code>ba</code>, and intersect inaccessible points <code>P, Q</code> ensuring $30^\circ \le \gamma \le 120^\circ$.</li>
+        <li><strong>Traverse Closure &amp; Lehmann Resection:</strong> Use Graphical Bowditch vectors to eliminate polygon closing error $\vec{e}$, and solve the Triangle of Error outside the Danger Circle via Lehmann’s Three Rules.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">NHIT VisualLab &middot; Civil Engineering Surveying Lab (CE/SURV/S3) &middot; #00212b VisualLab V2 Standard</footer>
   </main>
 
-  <script src="../../shared/sidebar/sidebar.js"></script>
-  <script>
-    function switchMode(mode) {
-      document.querySelectorAll('.pill-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('sim-wrapper').style.display = 'none';
-      document.getElementById('model3d-wrapper').style.display = 'none';
-      document.getElementById('explore-wrapper').style.display = 'none';
-      document.getElementById('quiz-wrapper').style.display = 'none';
+  <div class="cert-modal" id="cert-modal">
+    <div class="cert-card">
+      <div style="font:800 0.8rem var(--mono);color:var(--accent);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 style="font-size:1.5rem;color:var(--amber);">Plane Table Mapping Specialist</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified competency in Radiation, Intersection, Graphical Bowditch &amp; Lehmann Resection (CE/SURV/S3)</p>
+      <div style="font:800 1.45rem var(--mono);color:var(--accent-2);" id="cert-score">10 / 10 (100%)</div>
+      <p style="font:600 0.75rem var(--mono);color:var(--muted);" id="cert-date"></p>
+      <div class="pill-group" style="justify-content:center;margin-top:8px;">
+        <button class="btn" id="btn-cert-close">Close</button>
+        <button class="btn success" onclick="window.print()">Print Certificate</button>
+      </div>
+    </div>
+  </div>
 
-      if (mode === 'sim') {
-        document.getElementById('tab-sim').classList.add('active');
-        document.getElementById('sim-wrapper').style.display = 'block';
-      } else if (mode === '3d') {
-        document.getElementById('tab-3d').classList.add('active');
-        document.getElementById('model3d-wrapper').style.display = 'block';
-        if (!window.threeInitialized) init3D();
-      } else if (mode === 'explore') {
-        document.getElementById('tab-explore').classList.add('active');
-        document.getElementById('explore-wrapper').style.display = 'block';
-      } else if (mode === 'quiz') {
-        document.getElementById('tab-quiz').classList.add('active');
-        document.getElementById('quiz-wrapper').style.display = 'block';
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const deg2rad = (d) => (d * Math.PI) / 180;
+    const rad2deg = (r) => (r * 180) / Math.PI;
+    const norm360 = (a) => ((a % 360) + 360) % 360;
+
+    function bearingVec(deg) { const r = deg2rad(deg); return { x: Math.sin(r), y: Math.cos(r) }; }
+    function bearingBetween(p1, p2) { return norm360(rad2deg(Math.atan2(p2.x - p1.x, p2.y - p1.y))); }
+    function distBetween(p1, p2) { return Math.hypot(p2.x - p1.x, p2.y - p1.y); }
+    function rayIntersect(p1, a1Deg, p2, a2Deg) {
+      const d1 = bearingVec(a1Deg), d2 = bearingVec(a2Deg);
+      const det = d1.x * (-d2.y) - d1.y * (-d2.x);
+      if (Math.abs(det) < 1e-6) return null;
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const t = (dx * (-d2.y) - dy * (-d2.x)) / det;
+      return { x: p1.x + t * d1.x, y: p1.y + t * d1.y };
+    }
+    function shoelaceArea(pts) {
+      if (pts.length < 3) return 0;
+      let sum = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const j = (i + 1) % pts.length;
+        sum += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+      }
+      return Math.abs(sum) / 2;
+    }
+
+    /* ───────────────────── Web Audio Synthesizer ───────────────────── */
+    const Sound = {
+      enabled: true, ctx: null,
+      ac() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      },
+      tone(freq, dur, type, gain, delay) {
+        try {
+          const ac = this.ac(); if (!ac) return;
+          const t = ac.currentTime + (delay || 0);
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(gain || 0.03, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (e) {}
+      },
+      pencil() { this.tone(1450, 0.04, 'triangle', 0.015); this.tone(980, 0.06, 'sine', 0.012, 0.02); },
+      clampClick() { this.tone(520, 0.035, 'square', 0.018); this.tone(880, 0.04, 'triangle', 0.018, 0.03); },
+      chime() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => Sound.tone(f, 0.4, 'sine', 0.028, i * 0.08)); },
+      error() { this.tone(175, 0.2, 'sawtooth', 0.015); }
+    };
+
+    /* ───────────────────── Benchmark Survey Data ───────────────────── */
+    const RAD_SITES = {
+      courtyard: {
+        name: '5-Peg Courtyard (Radiation)',
+        targets: [
+          { label: 'Peg A', brg: 35.0, dist: 42.5 },
+          { label: 'Peg B', brg: 115.5, dist: 50.0 },
+          { label: 'Peg C', brg: 198.0, dist: 38.0 },
+          { label: 'Peg D', brg: 265.0, dist: 46.0 },
+          { label: 'Peg E', brg: 320.0, dist: 40.0 }
+        ]
+      },
+      large: {
+        name: 'Large Campus 180 x 140m Plot',
+        targets: [
+          { label: 'Peg A', brg: 42.0, dist: 110.0 },
+          { label: 'Peg B', brg: 128.0, dist: 105.0 },
+          { label: 'Peg C', brg: 215.0, dist: 95.0 },
+          { label: 'Peg D', brg: 305.0, dist: 112.0 },
+          { label: 'Peg E', brg: 345.0, dist: 90.0 }
+        ]
+      }
+    };
+
+    // 4-station closed loop ground truth (meters relative to A=(0,0))
+    const TRAVERSE_STNS = [
+      { id: 'A', x: -45, y: -35 },
+      { id: 'B', x: 50, y: -42 },
+      { id: 'C', x: 58, y: 46 },
+      { id: 'D', x: -38, y: 52 }
+    ];
+
+    // 3-Tower Resection ground control points + unknown Station P
+    const RESECTION_CTRL = [
+      { id: 'Tower A', x: -62, y: 56 },
+      { id: 'Tower B', x: 64, y: 52 },
+      { id: 'Tower C', x: -5, y: -62 }
+    ];
+
+    /* ───────────────────── Master Application State ───────────────────── */
+    const S = {
+      mode: 'sim', pillar: 'radiation', rtab: 'combined', ftab: 'rad',
+      scale: 500, siteKey: 'courtyard',
+      levelErr: 0.0, eccGroundCm: 0.8,
+      boardTwistDeg: 0.0, boardClamped: true, orientedCompass: true, backSightedB: true,
+      alidadeAz: 35.0, activeTargetIdx: 0,
+
+      // Radiation state
+      radRays: [], radPoints: [], radClosed: false, radAreaCm2: 0, radAreaM2: 0,
+
+      // Intersection state
+      baselineM: 80.0, intStation: 'A',
+      intTargetP: { id: 'Spire P', x: -4.930, y: 71.904 },
+      intTargetQ: { id: 'Pier Q', x: 58.0, y: 62.0 },
+      intRaysA: [], intRaysB: [], intSolvedP: null, intSolvedQ: null,
+
+      // Traverse + Resection state
+      resSubmode: 'traverse',
+      travClosingErrMm: 4.8, travAdjusted: false,
+      resStationP: { x: 8, y: 12 }, resErrorTriangle: [], resInsideABC: true, dangerZone: false,
+
+      zoom: 1, panX: 0, panY: 0, showGrid: true,
+      dragBoard: null, hoverPin: null,
+      labIndex: 0, completed: {}, logs: []
+    };
+
+    function mToPaperCm(meters) { return (meters * 100) / S.scale; }
+    function mToPaperMm(meters) { return (meters * 1000) / S.scale; }
+
+    function log(msg, kind = '') {
+      S.logs.push({ msg, kind });
+      if (S.logs.length > 22) S.logs.shift();
+      const el = $('audit-log');
+      if (!el) return;
+      el.innerHTML = S.logs.map(l =>
+        `<div style="color:${l.kind === 'good' ? 'var(--accent-2)' : l.kind === 'warn' ? 'var(--amber)' : 'var(--dim)'}">${l.kind === 'good' ? '&#10003; ' : l.kind === 'warn' ? '! ' : '&middot; '}${l.msg}</div>`
+      ).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function activeTargets() {
+      if (S.pillar === 'radiation') {
+        return RAD_SITES[S.siteKey].targets.map(t => {
+          const v = bearingVec(t.brg);
+          return { ...t, id: t.label, x: t.dist * v.x, y: t.dist * v.y };
+        });
+      }
+      if (S.pillar === 'intersection') {
+        const half = S.baselineM / 2;
+        const stn = S.intStation === 'A' ? { x: -half, y: 0 } : { x: half, y: 0 };
+        const other = S.intStation === 'A' ? { id: 'Station B', x: half, y: 0 } : { id: 'Station A', x: -half, y: 0 };
+        const targets = [other, S.intTargetP, S.intTargetQ].map(t => ({
+          label: t.id, id: t.id, x: t.x, y: t.y,
+          brg: bearingBetween(stn, t),
+          dist: distBetween(stn, t)
+        }));
+        return targets;
+      }
+      if (S.resSubmode === 'traverse') {
+        return TRAVERSE_STNS.map((t, i) => {
+          const nxt = TRAVERSE_STNS[(i + 1) % TRAVERSE_STNS.length];
+          return { label: `${t.id} -> ${nxt.id}`, id: t.id, x: nxt.x, y: nxt.y, brg: bearingBetween(t, nxt), dist: distBetween(t, nxt) };
+        });
+      }
+      return RESECTION_CTRL.map(t => ({
+        label: t.id, id: t.id, x: t.x, y: t.y,
+        brg: bearingBetween(S.resStationP, t),
+        dist: distBetween(S.resStationP, t)
+      }));
+    }
+
+    function populateTargetSelect() {
+      const tgs = activeTargets();
+      const sel = $('target-select');
+      const prev = clamp(S.activeTargetIdx, 0, tgs.length - 1);
+      sel.innerHTML = tgs.map((t, i) => `<option value="${i}">${t.label} (${t.brg.toFixed(1)}° · ${t.dist.toFixed(1)} m)</option>`).join('');
+      S.activeTargetIdx = prev;
+      sel.value = String(prev);
+    }
+
+    /* ───────────────────── Geometry Solvers ───────────────────── */
+    function runRadiationBenchmark() {
+      const tgs = activeTargets();
+      S.boardTwistDeg = 0; S.boardClamped = true; S.orientedCompass = true; S.levelErr = 0; S.eccGroundCm = 0.8;
+      S.radRays = tgs.map(t => ({ label: t.label, brg: t.brg, distM: t.dist }));
+      S.radPoints = tgs.map(t => {
+        const dCm = mToPaperCm(t.dist), v = bearingVec(t.brg);
+        return { label: t.label.replace('Peg ', '').toLowerCase(), full: t.label, brg: t.brg, distM: t.dist, dCm, xCm: dCm * v.x, yCm: dCm * v.y };
+      });
+      S.radClosed = true;
+      recomputeRadiationArea();
+      Sound.pencil();
+      log(`Benchmark Case A plotted at 1:${S.scale}. Area = ${S.radAreaM2.toFixed(1)} m².`, 'good');
+      updateAllUI();
+    }
+
+    function recomputeRadiationArea() {
+      const poly = S.radPoints.map(p => ({ x: p.xCm, y: p.yCm }));
+      S.radAreaCm2 = shoelaceArea(poly);
+      S.radAreaM2 = S.radAreaCm2 * Math.pow(S.scale / 100, 2);
+    }
+
+    function runIntersectionBenchmark() {
+      S.baselineM = 80; $('baseline-rng').value = '80'; $('lbl-baseline-val').textContent = '80 m';
+      S.boardTwistDeg = 0; S.boardClamped = true; S.orientedCompass = true; S.backSightedB = true;
+      S.intTargetP = { id: 'Spire P', x: -4.930, y: 71.904 };
+      S.intTargetQ = { id: 'Pier Q', x: 58.0, y: 62.0 };
+      const half = S.baselineM / 2;
+      const A = { x: -half, y: 0 }, B = { x: half, y: 0 };
+      S.intRaysA = [
+        { label: 'Spire P', brg: bearingBetween(A, S.intTargetP) },
+        { label: 'Pier Q', brg: bearingBetween(A, S.intTargetQ) }
+      ];
+      S.intRaysB = [
+        { label: 'Spire P', brg: bearingBetween(B, S.intTargetP) },
+        { label: 'Pier Q', brg: bearingBetween(B, S.intTargetQ) }
+      ];
+      solveIntersections();
+      Sound.pencil();
+      log(`Benchmark Case B intersected (AB = ${S.baselineM}m, gamma_P = 58.0°).`, 'good');
+      updateAllUI();
+    }
+
+    function solveIntersections() {
+      const half = S.baselineM / 2;
+      const aPaper = { x: -mToPaperCm(half), y: 0 }, bPaper = { x: mToPaperCm(half), y: 0 };
+      const rAP = S.intRaysA.find(r => r.label === 'Spire P');
+      const rBP = S.intRaysB.find(r => r.label === 'Spire P');
+      const rAQ = S.intRaysA.find(r => r.label === 'Pier Q');
+      const rBQ = S.intRaysB.find(r => r.label === 'Pier Q');
+
+      S.intSolvedP = (rAP && rBP) ? rayIntersect(aPaper, rAP.brg, bPaper, rBP.brg) : null;
+      S.intSolvedQ = (rAQ && rBQ) ? rayIntersect(aPaper, rAQ.brg, bPaper, rBQ.brg) : null;
+
+      // Analytical Sine-Law metrics for target P
+      const A = { x: -half, y: 0 }, B = { x: half, y: 0 };
+      const alpha = norm360(90 - bearingBetween(A, S.intTargetP));
+      const beta = norm360(bearingBetween(B, S.intTargetP) - 270);
+      const gamma = 180 - (alpha + beta);
+      const apExact = gamma > 0.1 ? S.baselineM * Math.sin(deg2rad(beta)) / Math.sin(deg2rad(gamma)) : 9999;
+      const bpExact = gamma > 0.1 ? S.baselineM * Math.sin(deg2rad(alpha)) / Math.sin(deg2rad(gamma)) : 9999;
+
+      let apSheetM = apExact, bpSheetM = bpExact;
+      if (S.intSolvedP) {
+        apSheetM = (distBetween(aPaper, S.intSolvedP) * S.scale) / 100;
+        bpSheetM = (distBetween(bPaper, S.intSolvedP) * S.scale) / 100;
+      }
+      const spanPQ = (S.intSolvedP && S.intSolvedQ)
+        ? (distBetween(S.intSolvedP, S.intSolvedQ) * S.scale) / 100
+        : distBetween(S.intTargetP, S.intTargetQ);
+
+      S.intMetrics = { alpha, beta, gamma, apExact, bpExact, apSheetM, bpSheetM, spanPQ };
+    }
+
+    function solveResectionGeometry() {
+      // Check Danger Circle (circumcircle of A, B, C)
+      const [A, B, C] = RESECTION_CTRL;
+      const P = S.resStationP;
+      const angAPB = Math.abs(bearingBetween(P, B) - bearingBetween(P, A));
+      const angACB = Math.abs(bearingBetween(C, B) - bearingBetween(C, A));
+      const dC = Math.min(angAPB, 360 - angAPB) + Math.min(angACB, 360 - angACB);
+      S.dangerZone = Math.abs(dC - 180) < 8;
+
+      // Point in triangle check
+      const sign = (p1, p2, p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+      const d1 = sign(P, A, B), d2 = sign(P, B, C), d3 = sign(P, C, A);
+      const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+      const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+      S.resInsideABC = !(hasNeg && hasPos);
+
+      // Compute rays back from a, b, c under boardTwistDeg
+      const paperCtrl = RESECTION_CTRL.map(c => ({ id: c.id, x: mToPaperCm(c.x), y: mToPaperCm(c.y), deg: norm360(bearingBetween(c, P) + S.boardTwistDeg) }));
+      const p12 = rayIntersect(paperCtrl[0], paperCtrl[0].deg, paperCtrl[1], paperCtrl[1].deg);
+      const p23 = rayIntersect(paperCtrl[1], paperCtrl[1].deg, paperCtrl[2], paperCtrl[2].deg);
+      const p31 = rayIntersect(paperCtrl[2], paperCtrl[2].deg, paperCtrl[0], paperCtrl[0].deg);
+      S.resErrorTriangle = (p12 && p23 && p31) ? [p12, p23, p31] : [];
+      S.resTriSizeMm = S.resErrorTriangle.length === 3
+        ? Math.max(distBetween(p12, p23), distBetween(p23, p31), distBetween(p31, p12)) * 10
+        : 0;
+    }
+
+    /* ───────────────────── Canvas Rendering (Drawing Sheet & Field/Optics) ───────────────────── */
+    const boardCanvas = $('board-canvas');
+    const rightCanvas = $('field-optics-canvas');
+
+    function fitCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width)), h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawBoardSheet() {
+      const { ctx, w, h } = fitCanvas(boardCanvas);
+      ctx.fillStyle = '#00151d'; ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(S.panX + w / 2, S.panY + h / 2);
+      ctx.scale(S.zoom, S.zoom);
+
+      // Teak Drawing Board Frame + Paper Sheet (600 x 750 mm -> landscape 75 x 60 cm fit)
+      const pxPerCm = Math.min(w / 62, h / 48);
+      const sheetW = 46 * pxPerCm, sheetH = 36 * pxPerCm;
+
+      // Teak Board wood border
+      ctx.fillStyle = '#4a2e16';
+      ctx.fillRect(-sheetW / 2 - 14, -sheetH / 2 - 14, sheetW + 28, sheetH + 28);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(-sheetW / 2 - 14, -sheetH / 2 - 14, sheetW + 28, sheetH + 28);
+
+      // Cartridge Paper Sheet
+      ctx.fillStyle = '#f2eee2';
+      ctx.fillRect(-sheetW / 2, -sheetH / 2, sheetW, sheetH);
+
+      // Clip inside paper sheet
+      ctx.save();
+      ctx.beginPath(); ctx.rect(-sheetW / 2, -sheetH / 2, sheetW, sheetH); ctx.clip();
+
+      // Sheet Scale Grid (every 2 cm = 10m at 1:500)
+      if (S.showGrid) {
+        ctx.strokeStyle = 'rgba(15, 118, 110, 0.14)'; ctx.lineWidth = 0.8;
+        for (let cx = -24; cx <= 24; cx += 2) {
+          ctx.beginPath(); ctx.moveTo(cx * pxPerCm, -sheetH / 2); ctx.lineTo(cx * pxPerCm, sheetH / 2); ctx.stroke();
+        }
+        for (let cy = -20; cy <= 20; cy += 2) {
+          ctx.beginPath(); ctx.moveTo(-sheetW / 2, cy * pxPerCm); ctx.lineTo(sheetW / 2, cy * pxPerCm); ctx.stroke();
+        }
+      }
+
+      // Sheet Coordinate helper (Y upward)
+      const SX = (xCm) => xCm * pxPerCm;
+      const SY = (yCm) => -yCm * pxPerCm;
+
+      // Draw Sheet Border Fit Warning if points overflow 600x750mm printable margin
+      let anyOverflow = false;
+      const tgsCheck = activeTargets();
+      tgsCheck.forEach(t => { if (Math.abs(mToPaperCm(t.dist)) > 17.5) anyOverflow = true; });
+
+      // Trough Compass in Top-Right corner of Sheet
+      const cxT = sheetW / 2 - 86, cyT = -sheetH / 2 + 20;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(cxT - 22, cyT - 11, 82, 22);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4; ctx.strokeRect(cxT - 22, cyT - 11, 82, 22);
+      ctx.save(); ctx.translate(cxT + 19, cyT); ctx.rotate(deg2rad(-S.boardTwistDeg));
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(28, 0); ctx.lineTo(0, 1); ctx.fill();
+      ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(-26, 0); ctx.lineTo(0, 1); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 8.5px JetBrains Mono, monospace';
+      ctx.fillText('N (COMPASS)', cxT - 12, cyT + 20);
+
+      // Diagonal Scale Bar bottom-left of sheet
+      const sbX = -sheetW / 2 + 16, sbY = sheetH / 2 - 18;
+      ctx.fillStyle = '#0f172a';
+      for (let k = 0; k < 4; k++) {
+        ctx.fillStyle = k % 2 === 0 ? '#0f172a' : '#f8fafc';
+        ctx.fillRect(sbX + k * 2 * pxPerCm, sbY, 2 * pxPerCm, 5);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 0.8; ctx.strokeRect(sbX + k * 2 * pxPerCm, sbY, 2 * pxPerCm, 5);
+      }
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 9px JetBrains Mono, monospace';
+      ctx.fillText(`SCALE 1:${S.scale}  (1cm = ${(S.scale / 100).toFixed(1)}m)`, sbX, sbY - 5);
+
+      let pivotX = 0, pivotY = 0;
+
+      if (S.pillar === 'radiation') {
+        // Draw station pin o at center (0,0)
+        pivotX = SX(0); pivotY = SY(0);
+        // 2H pencil rays
+        S.radRays.forEach(r => {
+          const v = bearingVec(r.brg);
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.72)'; ctx.lineWidth = 1.05;
+          ctx.beginPath(); ctx.moveTo(pivotX, pivotY); ctx.lineTo(SX(v.x * 20), SY(v.y * 20)); ctx.stroke();
+        });
+        // Plotted polygon
+        if (S.radClosed && S.radPoints.length >= 3) {
+          ctx.fillStyle = 'rgba(14, 116, 144, 0.14)';
+          ctx.beginPath();
+          S.radPoints.forEach((p, i) => i ? ctx.lineTo(SX(p.xCm), SY(p.yCm)) : ctx.moveTo(SX(p.xCm), SY(p.yCm)));
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2.0; ctx.stroke();
+        }
+        S.radPoints.forEach(p => {
+          const px = SX(p.xCm), py = SY(p.yCm);
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.font = '700 10px JetBrains Mono, monospace';
+          ctx.fillText(`${p.label} (${p.dCm.toFixed(2)}cm)`, px + 6, py - 4);
+        });
+      } else if (S.pillar === 'intersection') {
+        const half = mToPaperCm(S.baselineM / 2);
+        const ax = SX(-half), ay = SY(0), bx = SX(half), by = SY(0);
+        pivotX = S.intStation === 'A' ? ax : bx; pivotY = 0;
+        // Baseline ab
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        [{ x: ax, y: ay, lbl: 'a' }, { x: bx, y: by, lbl: 'b' }].forEach(pt => {
+          ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.font = '700 11px JetBrains Mono, monospace';
+          ctx.fillText(pt.lbl, pt.x - 4, pt.y + 16);
+        });
+
+        // Rays from A and B
+        S.intRaysA.forEach(r => {
+          const v = bearingVec(r.brg);
+          ctx.strokeStyle = 'rgba(2, 132, 199, 0.72)'; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + v.x * 26 * pxPerCm, ay - v.y * 26 * pxPerCm); ctx.stroke();
+        });
+        S.intRaysB.forEach(r => {
+          const v = bearingVec(r.brg);
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.78)'; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + v.x * 26 * pxPerCm, by - v.y * 26 * pxPerCm); ctx.stroke();
+        });
+
+        [ { pt: S.intSolvedP, lbl: 'p (Spire)', dy: -6 }, { pt: S.intSolvedQ, lbl: 'q (Pier)', dy: 15 } ].forEach(item => {
+          if (!item.pt) return;
+          const px = SX(item.pt.x), py = SY(item.pt.y);
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.font = '700 10px JetBrains Mono, monospace';
+          ctx.fillText(item.lbl, px + 8, py + item.dy);
+        });
+        if (S.intSolvedP && S.intSolvedQ) {
+          ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 3]);
+          ctx.beginPath(); ctx.moveTo(SX(S.intSolvedP.x), SY(S.intSolvedP.y)); ctx.lineTo(SX(S.intSolvedQ.x), SY(S.intSolvedQ.y)); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else {
+        // Traverse or Lehmann Resection
+        if (S.resSubmode === 'traverse') {
+          const pts = TRAVERSE_STNS.map((s, i) => ({
+            id: s.id.toLowerCase(),
+            x: mToPaperCm(s.x), y: mToPaperCm(s.y)
+          }));
+          const rawLast = { x: pts[0].x + (S.travAdjusted ? 0 : 1.2), y: pts[0].y - (S.travAdjusted ? 0 : 0.95) };
+          const drawPts = S.travAdjusted ? [...pts, pts[0]] : [...pts, rawLast];
+          ctx.strokeStyle = S.travAdjusted ? '#0f766e' : '#b45309'; ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          drawPts.forEach((p, i) => i ? ctx.lineTo(SX(p.x), SY(p.y)) : ctx.moveTo(SX(p.x), SY(p.y)));
+          ctx.stroke();
+
+          if (!S.travAdjusted) {
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(SX(rawLast.x), SY(rawLast.y)); ctx.lineTo(SX(pts[0].x), SY(pts[0].y)); ctx.stroke();
+            ctx.fillStyle = '#dc2626'; ctx.font = '700 10px JetBrains Mono, monospace';
+            ctx.fillText("a' (Closing Gap e)", SX(rawLast.x) + 8, SY(rawLast.y) + 12);
+          }
+          pts.forEach(p => {
+            ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(SX(p.x), SY(p.y), 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.font = '700 11px JetBrains Mono, monospace';
+            ctx.fillText(p.id, SX(p.x) - 12, SY(p.y) - 6);
+          });
+          pivotX = SX(pts[0].x); pivotY = SY(pts[0].y);
+        } else {
+          // 3-Point Lehmann Resection
+          solveResectionGeometry();
+          const cPaper = RESECTION_CTRL.map(c => ({ id: c.id, x: mToPaperCm(c.x), y: mToPaperCm(c.y), deg: norm360(bearingBetween(c, S.resStationP) + S.boardTwistDeg) }));
+          // Danger Circle (circumcircle)
+          const [p1, p2, p3] = cPaper;
+          const D = 2 * (p1.x * (p2.y - p3.y) + p2.x * (p3.y - p1.y) + p3.x * (p1.y - p2.y));
+          if (Math.abs(D) > 1e-4) {
+            const ux = ((p1.x*p1.x + p1.y*p1.y)*(p2.y-p3.y) + (p2.x*p2.x + p2.y*p2.y)*(p3.y-p1.y) + (p3.x*p3.x + p3.y*p3.y)*(p1.y-p2.y)) / D;
+            const uy = ((p1.x*p1.x + p1.y*p1.y)*(p3.x-p2.x) + (p2.x*p2.x + p2.y*p2.y)*(p1.x-p3.x) + (p3.x*p3.x + p3.y*p3.y)*(p2.x-p1.x)) / D;
+            const rad = Math.hypot(p1.x - ux, p1.y - uy);
+            ctx.save(); ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(SX(ux), SY(uy), rad * pxPerCm, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+
+          cPaper.forEach(c => {
+            const v = bearingVec(c.deg);
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.8)'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(SX(c.x), SY(c.y)); ctx.lineTo(SX(c.x + v.x * 26), SY(c.y + v.y * 26)); ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(SX(c.x), SY(c.y), 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '700 10px JetBrains Mono, monospace'; ctx.fillText(c.id.replace('Tower ',''), SX(c.x) + 7, SY(c.y) - 5);
+          });
+
+          if (S.resErrorTriangle.length === 3) {
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.25)'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            S.resErrorTriangle.forEach((v, i) => i ? ctx.lineTo(SX(v.x), SY(v.y)) : ctx.moveTo(SX(v.x), SY(v.y)));
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+          const tp = { x: mToPaperCm(S.resStationP.x), y: mToPaperCm(S.resStationP.y) };
+          pivotX = SX(tp.x); pivotY = SY(tp.y);
+          ctx.fillStyle = '#0f766e'; ctx.beginPath(); ctx.arc(pivotX, pivotY, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f766e'; ctx.font = '700 10px JetBrains Mono, monospace';
+          ctx.fillText('p (Lehmann Trial)', pivotX + 8, pivotY + 12);
+        }
+      }
+
+      // Draw Brass Alidade Ruler pivoted at (pivotX, pivotY)
+      const bladeDeg = S.alidadeAz - S.boardTwistDeg;
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(deg2rad(bladeDeg - 90));
+      // Fiducial brass body
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.85)';
+      ctx.fillRect(-10, -2, 16 * pxPerCm, 12);
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(-10, -2, 16 * pxPerCm, 12);
+      // Chamfered Fiducial sighting bevel (y = 0 line)
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(16 * pxPerCm - 10, 0); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(14, -4, 4, 16);
+      ctx.fillRect(14 * pxPerCm, -5, 4, 18);
+      ctx.restore();
+
+      // Central Pin Circle
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(pivotX, pivotY, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      if (anyOverflow && S.pillar === 'radiation') {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.9)'; ctx.fillRect(-sheetW / 2 + 12, -sheetH / 2 + 12, 260, 24);
+        ctx.fillStyle = '#fff'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText('WARNING: Plot exceeds sheet! Select 1:500/1:1000', -sheetW / 2 + 18, -sheetH / 2 + 28);
+      }
+
+      ctx.restore(); // clip
+      ctx.restore(); // camera
+    }
+
+    function drawFieldAndOptics() {
+      const { ctx, w, h } = fitCanvas(rightCanvas);
+      ctx.fillStyle = '#00131a'; ctx.fillRect(0, 0, w, h);
+
+      if (S.rtab === 'combined') {
+        const splitX = Math.round(w * 0.54);
+        drawFieldMapRegion(ctx, 0, 0, splitX - 1, h);
+        ctx.strokeStyle = 'rgba(125, 211, 220, 0.28)'; ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
+        drawAlidadeOpticsRegion(ctx, splitX + 1, 0, w - splitX - 1, h);
+      } else if (S.rtab === 'fieldmap') {
+        drawFieldMapRegion(ctx, 0, 0, w, h);
+      } else {
+        drawAlidadeOpticsRegion(ctx, 0, 0, w, h);
       }
     }
 
-    
-          function updateSim() {
-            const ab = parseFloat(document.getElementById('base-ab-input').value);
-            const ang_a = parseFloat(document.getElementById('ang-a-input').value);
-            const ang_b = parseFloat(document.getElementById('ang-b-input').value);
+    function drawFieldMapRegion(ctx, ox, oy, w, h) {
+      ctx.save(); ctx.translate(ox, oy);
+      ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
 
-            const ang_c = Math.max(1.0, 180.0 - (ang_a + ang_b));
-            const sin_c = Math.sin(ang_c * Math.PI / 180.0);
-            const ac = ab * (Math.sin(ang_b * Math.PI / 180.0) / Math.max(0.01, sin_c));
-            const bc = ab * (Math.sin(ang_a * Math.PI / 180.0) / Math.max(0.01, sin_c));
+      const cx = w / 2, cy = h / 2 + 14;
+      const scaleM = Math.min(w, h) / 210;
+      const FX = (xm) => cx + xm * scaleM;
+      const FY = (ym) => cy - ym * scaleM;
 
-            document.getElementById('val-ac-dist').innerText = ac.toFixed(2) + ' m';
-            document.getElementById('val-bc-dist').innerText = bc.toFixed(2) + ' m';
-            document.getElementById('val-ang-c').innerText = ang_c.toFixed(1) + '° (Apex Intersection Angle)';
+      // River channel when Intersection mode is active
+      if (S.pillar === 'intersection') {
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+        ctx.fillRect(0, FY(52), w, FY(22) - FY(52));
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.beginPath(); ctx.moveTo(0, FY(52)); ctx.lineTo(w, FY(52)); ctx.moveTo(0, FY(22)); ctx.lineTo(w, FY(22)); ctx.stroke();
+        ctx.fillStyle = '#22d3ee'; ctx.font = '600 9px JetBrains Mono, monospace';
+        ctx.fillText('RIVER CHANNEL OBSTACLE', 10, FY(37));
+      }
 
-            drawPlaneTableTriangulation(ang_a, ang_b, ac, bc);
-          }
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 10px JetBrains Mono, monospace';
+      ctx.fillText('TOP-DOWN FIELD TERRAIN MAP', 10, 18);
 
-          function drawPlaneTableTriangulation(a, b, ac, bc) {
-            const ctx = document.getElementById('sim-canvas').getContext('2d');
-            const w = ctx.canvas.width, h = ctx.canvas.height;
-            ctx.clearRect(0, 0, w, h);
+      const tgs = activeTargets();
+      const half = S.baselineM / 2;
+      const occ = S.pillar === 'radiation' ? { x: 0, y: 0, id: 'O' }
+        : S.pillar === 'intersection' ? (S.intStation === 'A' ? { x: -half, y: 0, id: 'A' } : { x: half, y: 0, id: 'B' })
+        : (S.resSubmode === 'lehmann' ? { x: S.resStationP.x, y: S.resStationP.y, id: 'P' } : { x: TRAVERSE_STNS[0].x, y: TRAVERSE_STNS[0].y, id: 'A' });
 
-            // Baseline A-B
-            const ax = 80, ay = h - 70, bx = w - 80, by = h - 70;
-            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      // Sight vector cone
+      const av = bearingVec(S.alidadeAz);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(FX(occ.x), FY(occ.y)); ctx.lineTo(FX(occ.x + av.x * 130), FY(occ.y + av.y * 130)); ctx.stroke();
+      ctx.setLineDash([]);
 
-            // Station Points A & B
-            ctx.fillStyle = '#00e676';
-            ctx.beginPath(); ctx.arc(ax, ay, 6, 0, 2*Math.PI); ctx.fill();
-            ctx.beginPath(); ctx.arc(bx, by, 6, 0, 2*Math.PI); ctx.fill();
-
-            // Sight lines intersecting at Target C
-            const cx = w/2, cy = 60;
-            ctx.strokeStyle = '#ffd600'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(cx, cy); ctx.lineTo(bx, by); ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Target Point C
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 2*Math.PI); ctx.fill();
-
-            ctx.fillStyle = '#ffffff'; ctx.font = '12px Inter, sans-serif';
-            ctx.fillText('Station A (Plane Table 1)', ax - 30, ay + 25);
-            ctx.fillText('Station B (Plane Table 2)', bx - 50, by + 25);
-            ctx.fillText(`Target C (AC = ${ac.toFixed(1)} m, BC = ${bc.toFixed(1)} m)`, cx - 60, cy - 15);
-          }
-        
-
-    // 3D Model Viewer Initializer
-    function init3D() {
-      window.threeInitialized = true;
-      const container = document.getElementById('sim3d-canvas');
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
-
-      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(2.5, 1.8, 3.2);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(window.devicePixelRatio);
-      container.appendChild(renderer.domElement);
-
-      const controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-
-      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
-      scene.add(hemiLight);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      dirLight.position.set(5, 10, 7);
-      scene.add(dirLight);
-
-      const loader = new THREE.GLTFLoader();
-      loader.load('../../models/plane_table_radiation_intersection.glb', function(gltf) {
-        window.model3d = gltf.scene;
-        scene.add(gltf.scene);
-      }, undefined, function(err) {
-        console.warn('Fallback: loading GLB from /frontend/models/');
-        loader.load('/frontend/models/plane_table_radiation_intersection.glb', function(gltf) {
-          window.model3d = gltf.scene;
-          scene.add(gltf.scene);
-        });
+      // Draw Stations/Targets
+      tgs.forEach((t, idx) => {
+        const px = FX(t.x), py = FY(t.y), sel = idx === S.activeTargetIdx;
+        ctx.fillStyle = sel ? '#fbbf24' : '#34d399';
+        ctx.beginPath(); ctx.arc(px, py, sel ? 5.5 : 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sel ? '#fbbf24' : '#e4f4f6'; ctx.font = '600 9px JetBrains Mono, monospace';
+        ctx.fillText(t.id, px + 6, py + 3);
       });
+
+      // Tripod station marker
+      ctx.fillStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(FX(occ.x), FY(occ.y), 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#00131a'; ctx.font = '800 8.5px JetBrains Mono, monospace'; ctx.fillText(occ.id, FX(occ.x) - 3, FY(occ.y) + 3);
+      ctx.restore();
+    }
+
+    function drawAlidadeOpticsRegion(ctx, ox, oy, w, h) {
+      ctx.save(); ctx.translate(ox, oy);
+      ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+
+      const tgs = activeTargets();
+      const target = tgs[S.activeTargetIdx] || tgs[0];
+      let diff = ((target.brg - S.alidadeAz + 540) % 360) - 180;
+      const cx = w / 2, cy = h / 2 + 12, R = Math.min(w, h) * 0.34;
+
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px JetBrains Mono, monospace';
+      ctx.fillText('ALIDADE PEEP-VANE SIGHT', 10, 18);
+
+      // Circular Eyepiece Peep Slit
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = '#072a36'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      ctx.fillStyle = '#043828'; ctx.fillRect(cx - R, cy + 6, R * 2, R);
+
+      // Ranging Rod shifted by angular offset
+      const rodX = cx + clamp(diff * 8, -R * 1.4, R * 1.4);
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle = k % 2 === 0 ? '#ef4444' : '#f8fafc';
+        ctx.fillRect(rodX - 3.5, cy - 34 + k * 11, 7, 11);
+      }
+      // Brass Sight Vane Slit + Vertical Horsehair
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(cx - R, cy - R, R - 18, R * 2); ctx.fillRect(cx + 18, cy - R, R - 18, R * 2);
+      ctx.strokeStyle = Math.abs(diff) < 0.8 ? '#34d399' : '#fbbf24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = Math.abs(diff) < 0.8 ? '#34d399' : '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      // Dual Spirit Level Bubbles HUD bottom
+      ctx.fillStyle = Math.abs(S.levelErr) < 0.1 ? '#34d399' : '#fbbf24';
+      ctx.font = '600 9.5px JetBrains Mono, monospace';
+      ctx.fillText(Math.abs(diff) < 0.8 ? `BISECTED ${target.label}` : `Offset ${diff.toFixed(1)}°`, 10, h - 10);
+      ctx.restore();
+    }
+
+    /* ───────────────────── Master UI Synchronization & Ledger ───────────────────── */
+    function renderLedger() {
+      const thead = $('ledger-thead'), tbody = $('ledger-tbody');
+      if (S.ftab === 'rad') {
+        thead.innerHTML = '<tr><th>Radial Ray</th><th>Mag Bearing</th><th>Ground Dist (m)</th><th>Plotted Len (cm)</th><th>Coords (X, Y) cm</th><th>Status</th></tr>';
+        const pts = S.radPoints.length ? S.radPoints : activeTargets().map(t => ({
+          label: t.label.replace('Peg ','').toLowerCase(), full: t.label, brg: t.brg, distM: t.dist,
+          dCm: mToPaperCm(t.dist), xCm: mToPaperCm(t.dist) * bearingVec(t.brg).x, yCm: mToPaperCm(t.dist) * bearingVec(t.brg).y, preview: true
+        }));
+        tbody.innerHTML = pts.map(p => `<tr>
+          <td>O &rarr; ${p.label.toUpperCase()}</td>
+          <td>${p.brg.toFixed(1)}&deg;</td>
+          <td>${p.distM.toFixed(2)} m</td>
+          <td>${p.dCm.toFixed(2)} cm</td>
+          <td>(${p.xCm.toFixed(2)}, ${p.yCm.toFixed(2)})</td>
+          <td style="color:${p.preview ? 'var(--amber)' : 'var(--accent-2)'};">${p.preview ? 'Target Pending' : 'Plotted on Sheet'}</td>
+        </tr>`).join('');
+      } else if (S.ftab === 'int') {
+        solveIntersections();
+        const im = S.intMetrics;
+        thead.innerHTML = '<tr><th>Target</th><th>Baseline AB</th><th>&alpha; (at A)</th><th>&beta; (at B)</th><th>Apex &gamma;</th><th>Sine-Law AP / BP</th><th>Sheet / Span</th></tr>';
+        tbody.innerHTML = `
+          <tr>
+            <td>Spire P</td><td>${S.baselineM.toFixed(1)} m</td><td>${im.alpha.toFixed(1)}&deg;</td><td>${im.beta.toFixed(1)}&deg;</td>
+            <td style="color:${im.gamma < 30 ? 'var(--danger)' : 'var(--accent-2)'};font-weight:700;">${im.gamma.toFixed(1)}&deg;</td>
+            <td>${im.apExact.toFixed(2)} / ${im.bpExact.toFixed(2)} m</td>
+            <td>${im.apSheetM.toFixed(2)} m</td>
+          </tr>
+          <tr>
+            <td>Pier Q</td><td>${S.baselineM.toFixed(1)} m</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>
+            <td>Span PQ: ${im.spanPQ.toFixed(2)} m</td>
+            <td style="color:var(--accent-2);">${(im.gamma >= 30 && im.gamma <= 120) ? 'Well-Conditioned' : 'Ill-Conditioned!'}</td>
+          </tr>
+        `;
+      } else {
+        solveResectionGeometry();
+        thead.innerHTML = '<tr><th>Workflow</th><th>Board Error &Delta;&theta;</th><th>Closing Gap / Triangle</th><th>Danger Circle</th><th>Compliance Status</th></tr>';
+        tbody.innerHTML = `
+          <tr>
+            <td>Closed Traverse (A-B-C-D-A&prime;)</td><td>${S.boardTwistDeg.toFixed(1)}&deg;</td>
+            <td>${S.travAdjusted ? '0.00 mm (Bowditch Closed)' : S.travClosingErrMm.toFixed(2) + ' mm Unclosed'}</td>
+            <td>N/A</td>
+            <td style="color:${S.travAdjusted ? 'var(--accent-2)' : 'var(--amber)'};">${S.travAdjusted ? 'Closed & Balanced' : 'Apply Bowditch'}</td>
+          </tr>
+          <tr>
+            <td>3-Point Lehmann Resection</td><td>${S.boardTwistDeg.toFixed(1)}&deg;</td>
+            <td>&Delta;p₁p₂p₃ Side: ${S.resTriSizeMm.toFixed(2)} mm</td>
+            <td style="color:${S.dangerZone ? 'var(--danger)' : 'var(--accent-2)'};">${S.dangerZone ? 'INSIDE DANGER CIRCLE' : 'Safe Margin'}</td>
+            <td style="color:${S.resTriSizeMm < 0.5 ? 'var(--accent-2)' : 'var(--amber)'};">${S.resTriSizeMm < 0.5 ? 'Resected P Converged' : (S.resInsideABC ? 'Rule 1: Inside' : 'Rule 1: Outside')}</td>
+          </tr>
+        `;
+      }
+    }
+
+    function updateAllUI() {
+      populateTargetSelect();
+      const tgs = activeTargets();
+      const cur = tgs[S.activeTargetIdx] || tgs[0];
+      const diff = ((cur.brg - S.alidadeAz + 540) % 360) - 180;
+
+      $('hdr-sheet-scale').textContent = `600 × 750 mm @ 1:${S.scale}`;
+      $('hud-station').textContent = S.pillar === 'radiation' ? 'O' : S.pillar === 'intersection' ? S.intStation : 'P';
+      $('hud-az').textContent = `${S.alidadeAz.toFixed(1)}°`;
+      $('hud-board-err').textContent = `${S.boardTwistDeg.toFixed(1)}°`;
+      $('hud-eccent').textContent = `${S.eccGroundCm.toFixed(1)} cm`;
+      $('hud-scale').textContent = `1:${S.scale}`;
+
+      $('ov-target').textContent = `${cur.label} (${cur.dist.toFixed(1)} m)`;
+      $('ov-paper-len').textContent = `${mToPaperCm(cur.dist).toFixed(2)} cm`;
+      $('lbl-twist-val').textContent = `${S.boardTwistDeg.toFixed(1)}°`;
+      $('lbl-alidade-az').textContent = `${S.alidadeAz.toFixed(1)}°`;
+      $('lbl-sight-align').textContent = Math.abs(diff) < 0.8 ? 'Aligned' : `Offset ${diff.toFixed(1)}°`;
+      $('lbl-sight-align').style.color = Math.abs(diff) < 0.8 ? 'var(--accent-2)' : 'var(--amber)';
+
+      const lockOk = Math.abs(S.boardTwistDeg) < 0.3 && S.boardClamped;
+      $('badge-board-lock').textContent = lockOk ? 'Orient: Locked (Valid)' : `UNORIENTED (${S.boardTwistDeg.toFixed(1)}°)`;
+      $('badge-board-lock').className = 'ov-badge ' + (lockOk ? 'good' : 'danger');
+
+      solveIntersections();
+      solveResectionGeometry();
+      const im = S.intMetrics;
+
+      const condOk = im.gamma >= 30 && im.gamma <= 120;
+      $('badge-cond-warn').textContent = S.pillar === 'intersection'
+        ? (condOk ? `Gamma = ${im.gamma.toFixed(1)}° (Optimal)` : `ILL-CONDITIONED (${im.gamma.toFixed(1)}°)`)
+        : (S.dangerZone && S.resSubmode === 'lehmann' ? 'DANGER CIRCLE!' : 'Condition: Optimal');
+      $('badge-cond-warn').className = 'ov-badge ' + ((S.pillar === 'intersection' && !condOk) || (S.dangerZone && S.resSubmode === 'lehmann') ? 'warn' : 'good');
+
+      // Right DMM Meters
+      $('m-paper-len').textContent = `${mToPaperCm(cur.dist).toFixed(2)} cm`;
+      $('m-paper-sub').textContent = `D = ${cur.dist.toFixed(1)} m @ 1:${S.scale}`;
+      $('m-area-ground').textContent = `${S.radAreaM2.toFixed(1)} m²`;
+      $('m-area-paper').textContent = `Sheet: ${S.radAreaCm2.toFixed(2)} cm² (${(S.radAreaM2 / 10000).toFixed(4)} ha)`;
+      $('m-sine-dists').textContent = `${im.apExact.toFixed(2)} / ${im.bpExact.toFixed(2)} m`;
+      $('m-sine-span').textContent = `Target Span PQ: ${im.spanPQ.toFixed(2)} m`;
+      $('m-gamma').textContent = `${im.gamma.toFixed(1)}°`;
+      $('m-cond-sub').textContent = condOk ? 'Well-Conditioned (30°–120°)' : 'ILL-CONDITIONED: Widen AB!';
+      $('dmm-cond').className = 'dmm ' + (condOk ? 'good' : 'bad');
+
+      $('m-error-mag').textContent = S.resSubmode === 'lehmann'
+        ? `${S.resTriSizeMm.toFixed(2)} mm`
+        : (S.travAdjusted ? '0.00 mm' : `${S.travClosingErrMm.toFixed(2)} mm`);
+      $('m-error-sub').textContent = S.resSubmode === 'lehmann'
+        ? (S.resTriSizeMm < 0.5 ? 'Lehmann Eliminated' : 'Triangle of Error Active')
+        : (S.travAdjusted ? 'Bowditch Vector Closed' : 'Close Traverse Polygon');
+
+      const eccMm = (S.eccGroundCm * 10) / S.scale;
+      $('m-ecc-mm').textContent = `${eccMm.toFixed(3)} mm`;
+      $('m-danger-sub').textContent = (eccMm <= 0.25 ? 'Negligible (<0.25mm)' : 'Recenter U-Frame!') + (S.dangerZone ? ' · Danger!' : '');
+
+      if (window.katex) {
+        let tex = '';
+        if (S.pillar === 'radiation') {
+          tex = `d_{\\text{paper}} = \\frac{${cur.dist.toFixed(1)}\\times 100}{${S.scale}} = \\mathbf{${mToPaperCm(cur.dist).toFixed(2)}\\text{ cm}}, \\quad A_{\\text{ground}} = ${S.radAreaM2.toFixed(1)}\\text{ m}^2`;
+        } else if (S.pillar === 'intersection') {
+          tex = `AP = ${S.baselineM}\\frac{\\sin ${im.beta.toFixed(1)}^\\circ}{\\sin ${im.gamma.toFixed(1)}^\\circ} = \\mathbf{${im.apExact.toFixed(2)}\\text{ m}}, \\quad PQ = ${im.spanPQ.toFixed(2)}\\text{ m}`;
+        } else {
+          tex = S.resSubmode === 'traverse'
+            ? `\\Delta \\vec{r}_k = \\vec{e}\\cdot\\frac{\\sum l_i}{P_{\\text{paper}}}, \\quad |e| = ${S.travAdjusted ? '0.00' : S.travClosingErrMm.toFixed(2)}\\text{ mm}`
+            : `d_a : d_b : d_c = pa : pb : pc, \\quad \\Delta_{\\text{err}} = ${S.resTriSizeMm.toFixed(2)}\\text{ mm}`;
+        }
+        katex.render(tex, $('proof-math'), { displayMode: true, throwOnError: false });
+      }
+
+      renderLedger();
+      renderChallengeHUD();
+      drawBoardSheet();
+      drawFieldAndOptics();
+    }
+
+    /* ───────────────────── 9 Progressive Plane Table Labs ───────────────────── */
+    const LABS = [
+      {
+        title: '1 · Three-Point Setup (Level · Center · Orient)',
+        objective: 'Level the spirit vial, engage the U-frame Plumbing Fork (eccentricity <= 2 cm), and orient the trough compass cleanly to 0.0 deg.',
+        setup() { switchPillar('radiation'); S.boardTwistDeg = 12; $('board-twist-rng').value = '12'; S.eccGroundCm = 6.5; S.levelErr = 1.5; },
+        checks: [
+          { label: 'Two-axis Spirit Bubble levelled', test: () => Math.abs(S.levelErr) < 0.2 },
+          { label: 'Plumbing Fork eccentricity ≤ 2.0 cm', test: () => S.eccGroundCm <= 2.0 },
+          { label: 'Board oriented & clamped (|err| < 0.5°)', test: () => Math.abs(S.boardTwistDeg) < 0.5 && S.boardClamped }
+        ],
+        proof: () => 'Setup Order: (1) Tripod Level -> (2) U-Frame Centering (e_paper <= 0.25mm) -> (3) Trough Compass Magnetic North Clamp.',
+        fix: { label: 'Complete 3-Step Setup', fn: () => { S.levelErr = 0; S.eccGroundCm = 0.8; S.boardTwistDeg = 0; $('board-twist-rng').value = '0'; S.boardClamped = true; Sound.clampClick(); updateAllUI(); } }
+      },
+      {
+        title: '2 · 5-Sided Campus Courtyard Radiation',
+        objective: 'At Scale 1:500 from central station O, plot all 5 boundary pegs (a–e), close the polygon, and compute plot area (Benchmark Case A).',
+        setup() { switchPillar('radiation'); setScale(500); S.siteKey = 'courtyard'; S.radRays = []; S.radPoints = []; S.radClosed = false; recomputeRadiationArea(); },
+        checks: [
+          { label: 'Scale 1 : 500 selected', test: () => S.scale === 500 },
+          { label: 'All 5 corners (a–e) plotted', test: () => S.radPoints.length >= 5 },
+          { label: 'Boundary polygon inked & Area computed', test: () => S.radClosed && S.radAreaM2 > 4000 }
+        ],
+        proof: () => `Shoelace Paper Area = ${S.radAreaCm2.toFixed(2)} cm²\nGround Area = ${S.radAreaM2.toFixed(1)} m² (0.4369 Hectares)`,
+        fix: { label: 'Plot Benchmark Case A', fn: runRadiationBenchmark }
+      },
+      {
+        title: '3 · Scale Selection & Sheet Fit Audit',
+        objective: 'Fit the 180 x 140 m site (max radial 112 m) cleanly inside the 600 x 750 mm board without overflowing sheet boundaries.',
+        setup() { switchPillar('radiation'); S.siteKey = 'large'; setScale(200); runRadiationBenchmark(); },
+        checks: [
+          { label: 'Large plot loaded (max radial 112 m)', test: () => S.siteKey === 'large' },
+          { label: 'Board fits without overflow (S ≥ 1:500)', test: () => S.scale >= 500 && activeTargets().every(t => mToPaperCm(t.dist) <= 23.0) }
+        ],
+        proof: () => 'At 1:200, 112m = 56.0cm (Exceeds 46x36cm sheet!). At 1:500, 112m = 22.4cm (Fits cleanly inside 600x750mm board).',
+        fix: { label: 'Switch to 1:500 Scale', fn: () => { setScale(500); runRadiationBenchmark(); } }
+      },
+      {
+        title: '4 · Inaccessible Bridge Pier Intersection',
+        objective: 'Establish AB = 80.0 m at Scale 1:500, orient Station B via Back-Sighting along ba, and intersect Spire P (AP = 80.00 m).',
+        setup() { switchPillar('intersection'); setScale(500); S.intRaysA = []; S.intRaysB = []; S.intSolvedP = null; S.backSightedB = false; },
+        checks: [
+          { label: 'Baseline AB = 80.0 m & Scale 1:500', test: () => S.baselineM === 80 && S.scale === 500 },
+          { label: 'Station B oriented via Back-Sighting', test: () => S.backSightedB && Math.abs(S.boardTwistDeg) < 0.5 },
+          { label: 'Intersecting rays fix Spire P (AP = 80.00 m)', test: () => !!S.intSolvedP && Math.abs(S.intMetrics.apSheetM - 80.0) < 0.5 }
+        ],
+        proof: () => `alpha = 64.0°, beta = 58.0°, gamma = 58.0°\nAP = 80 * sin(58°)/sin(58°) = ${S.intMetrics.apExact.toFixed(2)} m`,
+        fix: { label: 'Run Intersection Benchmark', fn: runIntersectionBenchmark }
+      },
+      {
+        title: '5 · Dual-Target River Width & Span Survey',
+        objective: 'Intersect both far-bank targets (Spire P and Bridge Pier Q) from baseline AB to determine river crossing span PQ.',
+        setup() { switchPillar('intersection'); setScale(500); runIntersectionBenchmark(); S.intRaysB = S.intRaysB.filter(r => r.label !== 'Pier Q'); S.intSolvedQ = null; },
+        checks: [
+          { label: 'Spire P pinpointed across river', test: () => !!S.intSolvedP },
+          { label: 'Bridge Pier Q pinpointed across river', test: () => !!S.intSolvedQ },
+          { label: 'Cross-river Span PQ ≈ 63.70 m', test: () => Math.abs(S.intMetrics.spanPQ - 63.7) < 0.6 }
+        ],
+        proof: () => `Target P intersected -> Target Q intersected -> Span PQ = ${S.intMetrics.spanPQ.toFixed(2)} m`,
+        fix: { label: 'Intersect Pier Q', fn: runIntersectionBenchmark }
+      },
+      {
+        title: '6 · Ill-Conditioned Grazing Intersection Trap',
+        objective: 'Baseline is only 20 m (acute apex gamma ≈ 15.8°!). Lengthen Baseline AB >= 55 m to restore well-conditioned strength of figure (gamma >= 30°).',
+        setup() { switchPillar('intersection'); S.baselineM = 20; $('baseline-rng').value = '20'; $('lbl-baseline-val').textContent = '20 m'; solveIntersections(); },
+        checks: [
+          { label: 'Baseline lengthened (AB ≥ 55 m)', test: () => S.baselineM >= 55 },
+          { label: 'Well-Conditioned Apex Angle (30° ≤ γ ≤ 120°)', test: () => S.intMetrics.gamma >= 30 && S.intMetrics.gamma <= 120 }
+        ],
+        proof: () => `Delta_r scales as 1/sin²(gamma). Lengthening AB from 20m to ${S.baselineM}m boosted gamma to ${S.intMetrics.gamma.toFixed(1)}°.`,
+        fix: { label: 'Extend AB to 80 m', fn: runIntersectionBenchmark }
+      },
+      {
+        title: '7 · Closed-Loop Traverse & Graphical Bowditch',
+        objective: 'Detect closing gap a\'a (4.80 mm) on closed traverse A-B-C-D-A\' and apply proportional Bowditch adjustment vectors.',
+        setup() { switchPillar('resection'); selectResSubmode('traverse'); S.travAdjusted = false; },
+        checks: [
+          { label: 'Traverse A-B-C-D closed loop loaded', test: () => S.pillar === 'resection' && S.resSubmode === 'traverse' },
+          { label: 'Bowditch proportional closure applied', test: () => S.travAdjusted }
+        ],
+        proof: () => 'Shift at vertex k = closing error e × (cumulative length / perimeter) -> Closing gap = 0.00 mm.',
+        fix: { label: 'Apply Bowditch Closure', fn: () => { S.travAdjusted = true; Sound.chime(); updateAllUI(); } }
+      },
+      {
+        title: '8 · Orientation Blunder Diagnosis (14° Twist)',
+        objective: 'Board twisted +14.0° because clamping screw was left loose at Station B. Re-orient along back-ray ba and lock clamp.',
+        setup() { switchPillar('intersection'); runIntersectionBenchmark(); S.boardTwistDeg = 14.0; $('board-twist-rng').value = '14'; S.boardClamped = false; S.backSightedB = false; },
+        checks: [
+          { label: 'Back-sight orientation restored along ba', test: () => S.backSightedB && Math.abs(S.boardTwistDeg) < 0.2 },
+          { label: 'Board clamp screw securely locked', test: () => S.boardClamped }
+        ],
+        proof: () => 'Compass near iron gates causes local attraction; Back-Sighting along ab aligns sheet regardless of magnetic anomalies.',
+        fix: { label: 'Back-Sight & Lock Clamp', fn: () => { S.boardTwistDeg = 0; $('board-twist-rng').value = '0'; S.boardClamped = true; S.backSightedB = true; Sound.clampClick(); updateAllUI(); } }
+      },
+      {
+        title: '9 · Three-Point Resection via Lehmann Rules',
+        objective: 'Eliminate the Triangle of Error (Δp1p2p3) outside the Danger Circle until trial orientation error reduces below 0.5 mm.',
+        setup() { switchPillar('resection'); selectResSubmode('lehmann'); S.boardTwistDeg = 9.0; $('board-twist-rng').value = '9'; solveResectionGeometry(); },
+        checks: [
+          { label: 'Station P outside Danger Circle', test: () => !S.dangerZone },
+          { label: 'Triangle of Error eliminated (< 0.5 mm)', test: () => S.resTriSizeMm < 0.5 }
+        ],
+        proof: () => 'By Lehmann Rules (Position, Same Side, Distance Proportionality), board azimuth converged cleanly onto pinpoint p.',
+        fix: { label: 'Converge Lehmann Rule', fn: () => { S.boardTwistDeg = 0; $('board-twist-rng').value = '0'; S.boardClamped = true; Sound.chime(); updateAllUI(); } }
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const sel = $('lab-select');
+      if (!sel.options.length) {
+        LABS.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = l.title; sel.appendChild(o); });
+      }
+      sel.value = String(S.labIndex);
+      const lab = LABS[S.labIndex];
+      $('lab-objective').innerHTML = `<strong>${lab.title}:</strong> ${lab.objective}`;
+      $('lab-checks').innerHTML = lab.checks.map(ch => {
+        let pass = false; try { pass = !!ch.test(); } catch (e) {}
+        return `<div class="pred-row ${pass ? 'pass' : ''}"><span>${ch.label}</span><span class="pred-tag">${pass ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      const fixBtn = $('btn-lab-fix');
+      if (lab.fix) { fixBtn.classList.remove('hidden'); fixBtn.textContent = lab.fix.label; }
+      else fixBtn.classList.add('hidden');
+
+      const done = Object.keys(S.completed).length;
+      $('badge-lab-progress').textContent = `Completed Maps: ${done} / 9`;
+      $('badge-rank').textContent = `Rank: ${done >= 8 ? 'Chief Topographer' : done >= 5 ? 'Senior Surveyor' : done >= 2 ? 'Junior Draftsman' : 'Chainman'}`;
+    }
+
+    function setScale(s) {
+      S.scale = s;
+      document.querySelectorAll('.chip-btn[data-scale]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.scale, 10) === s));
+      if (S.radPoints.length) {
+        S.radPoints.forEach(p => { p.dCm = mToPaperCm(p.distM); const v = bearingVec(p.brg); p.xCm = p.dCm * v.x; p.yCm = p.dCm * v.y; });
+        recomputeRadiationArea();
+      }
+      updateAllUI();
+    }
+
+    function switchPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      $('ctrl-rad-extra').classList.toggle('hidden', p !== 'radiation');
+      $('ctrl-int-extra').classList.toggle('hidden', p !== 'intersection');
+      $('ctrl-res-extra').classList.toggle('hidden', p !== 'resection');
+      S.ftab = p === 'radiation' ? 'rad' : (p === 'intersection' ? 'int' : 'res');
+      document.querySelectorAll('[data-ftab]').forEach(b => b.classList.toggle('active', b.dataset.ftab === S.ftab));
+      S.activeTargetIdx = 0;
+      updateAllUI();
+    }
+
+    function selectResSubmode(sub) {
+      S.resSubmode = sub;
+      $('btn-sub-traverse').classList.toggle('active', sub === 'traverse');
+      $('btn-sub-lehmann').classList.toggle('active', sub === 'lehmann');
+      $('btn-apply-bowditch').classList.toggle('hidden', sub !== 'traverse');
+      $('btn-step-lehmann').classList.toggle('hidden', sub !== 'lehmann');
+      updateAllUI();
+    }
+
+    /* ───────────────────── 3D Plane Table Rig (Three.js) ───────────────────── */
+    const threeSt = { init: false, ren: null, scene: null, cam: null, parts: {}, explode: false, autoRot: true, theta: 0.72, phi: 1.0, rad: 6.4, drag: false, lx: 0, ly: 0 };
+
+    function makeSheetTex() {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+      const c = cv.getContext('2d');
+      c.fillStyle = '#f2eee2'; c.fillRect(0, 0, 512, 512);
+      c.strokeStyle = 'rgba(15,118,110,0.22)'; c.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 64) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(512, i); c.stroke(); }
+      c.strokeStyle = '#0f766e'; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(256, 256); c.lineTo(390, 110); c.lineTo(420, 320); c.lineTo(190, 410); c.lineTo(110, 210); c.lineTo(256, 256); c.stroke();
+      return new THREE.CanvasTexture(cv);
+    }
+
+    function init3D() {
+      if (threeSt.init || !window.THREE) return;
+      threeSt.init = true;
+      const cv = $('sim3d-canvas'), wrap = cv.parentElement;
+      const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.setSize(wrap.clientWidth, wrap.clientHeight);
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(44, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.78));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(5, 8, 6); scene.add(dl);
+      const grid = new THREE.GridHelper(10, 16, 0x22d3ee, 0x0a4252); grid.position.y = -2.1; scene.add(grid);
+
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.7 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.28 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+
+      const board = new THREE.Group();
+      const woodSlab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 2.6), woodMat);
+      const paper = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.02, 2.35), new THREE.MeshStandardMaterial({ map: makeSheetTex(), roughness: 0.8 }));
+      paper.position.y = 0.08;
+      board.add(woodSlab, paper);
+      for (let k = 0; k < 3; k++) {
+        const a = (k * 2 * Math.PI) / 3 + 0.4;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 2.35, 8), darkMat);
+        leg.position.set(Math.cos(a) * 0.65, -1.15, Math.sin(a) * 0.65);
+        leg.rotation.z = Math.cos(a) * 0.42; leg.rotation.x = -Math.sin(a) * 0.42;
+        board.add(leg);
+      }
+      scene.add(board);
+
+      const alidade = new THREE.Group();
+      const rule = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 0.24), brassMat);
+      const vane1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.16), brassMat); vane1.position.set(-0.98, 0.19, 0);
+      const vane2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.16), brassMat); vane2.position.set(0.98, 0.19, 0);
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 16), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.5 }));
+      scope.rotation.z = Math.PI / 2; scope.position.y = 0.22;
+      alidade.add(rule, vane1, vane2, scope); alidade.position.set(0, 0.13, 0); alidade.rotation.y = 0.45;
+      scene.add(alidade);
+
+      const compass = new THREE.Group();
+      const cBox = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 0.26), brassMat);
+      const needle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.02, 0.05), new THREE.MeshStandardMaterial({ color: 0xdc2626 })); needle.position.y = 0.07;
+      compass.add(cBox, needle); compass.position.set(1.0, 0.15, -0.82);
+      scene.add(compass);
+
+      const plumbing = new THREE.Group();
+      const upperArm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.05), brassMat); upperArm.position.set(0.55, 0.16, 0);
+      const dropSpine = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), brassMat); dropSpine.position.set(1.1, -0.04, 0);
+      const lowerArm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.05), brassMat); lowerArm.position.set(0.55, -0.26, 0);
+      const bob = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 12), brassMat); bob.rotation.x = Math.PI; bob.position.set(0, -1.35, 0);
+      plumbing.add(upperArm, dropSpine, lowerArm, bob);
+      scene.add(plumbing);
+
+      threeSt.ren = ren; threeSt.scene = scene; threeSt.cam = cam;
+      threeSt.parts = { board, alidade, compass, plumbing };
+
+      cv.addEventListener('pointerdown', e => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => {
+        if (!threeSt.drag) return;
+        threeSt.theta -= (e.clientX - threeSt.lx) * 0.01;
+        threeSt.phi = clamp(threeSt.phi - (e.clientY - threeSt.ly) * 0.01, 0.35, 2.25);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
+      });
+      const stop3 = () => { threeSt.drag = false; };
+      cv.addEventListener('pointerup', stop3); cv.addEventListener('pointercancel', stop3);
+      cv.addEventListener('wheel', e => { e.preventDefault(); threeSt.rad = clamp(threeSt.rad * (e.deltaY > 0 ? 1.1 : 0.9), 3.0, 12.0); }, { passive: false });
 
       function animate() {
         requestAnimationFrame(animate);
-        controls.update();
-        if (window.model3d) window.model3d.rotation.y += 0.003;
-        renderer.render(scene, camera);
+        if (threeSt.autoRot && !threeSt.drag) threeSt.theta += 0.004;
+        cam.position.set(threeSt.rad * Math.sin(threeSt.phi) * Math.sin(threeSt.theta), threeSt.rad * Math.cos(threeSt.phi), threeSt.rad * Math.sin(threeSt.phi) * Math.cos(threeSt.theta));
+        cam.lookAt(0, -0.2, 0);
+        const ex = threeSt.explode ? 1 : 0;
+        alidade.position.y += ((0.13 + ex * 0.75) - alidade.position.y) * 0.1;
+        compass.position.y += ((0.15 + ex * 0.95) - compass.position.y) * 0.1;
+        plumbing.position.x += ((ex * 1.1) - plumbing.position.x) * 0.1;
+        ren.render(scene, cam);
       }
       animate();
     }
 
-    function selectComp(name) {
-      document.querySelectorAll('.comp-btn').forEach(b => b.classList.remove('active'));
-      const btn = document.getElementById('btn-comp-' + name);
-      if (btn) btn.classList.add('active');
+    function highlight3DPart(key) {
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.classList.toggle('active', c.dataset.part === key));
+      Object.entries(threeSt.parts).forEach(([k, obj]) => {
+        obj.traverse(ch => { if (ch.material && ch.material.emissive) ch.material.emissive.setHex(k === key ? 0x164e63 : 0x000000); });
+      });
+    }
+
+    /* ───────────────────── 10-Question Certification Quiz ───────────────────── */
+    const QUIZ = [
+      { q: 'At a map scale of 1 : 500, what length on the drawing sheet represents a radial ground distance of 42.5 m?', opts: ['4.25 cm', '8.50 cm', '21.25 cm', '0.85 cm'], a: 1, exp: 'd_paper = (42.5 × 100) / 500 = 8.50 cm.' },
+      { q: 'Which instrument transfers a ground station peg vertically to the exact pin position on the drawing sheet?', opts: ['U-Frame Plumbing Fork with Plumb Bob', 'Trough Compass', 'Telescopic Alidade', 'Abney Level'], a: 0, exp: 'The brass U-frame plumbing fork aligns the paper pin directly over the ground station.' },
+      { q: 'What is the maximum permissible sheet centering eccentricity error for negligible angular plotting distortion?', opts: ['<= 5.0 mm', '<= 2.5 mm', '<= 0.25 mm', '<= 10.0 mm'], a: 2, exp: 'Centering eccentricity e_paper = e_ground / S must stay <= 0.25 mm.' },
+      { q: 'For fixing inaccessible targets across a river using Intersection, why is Station B oriented via Back-Sighting rather than Trough Compass?', opts: ['Compass cannot detect local magnetic anomalies or iron gates at B', 'Back-sighting magnifies distance', 'Alidade requires magnetic attraction', 'Trough compass only works indoors'], a: 0, exp: 'Back-sighting along ray ba guarantees exact geometric alignment to Station A free from local magnetic attraction.' },
+      { q: 'For a well-conditioned Intersection triangulation figure, apex angle γ should lie inside:', opts: ['5° to 15°', '30° to 120°', '150° to 175°', '0° to 180°'], a: 1, exp: 'Apex angles between 30° and 120° avoid 1/sin²(γ) positional amplification.' },
+      { q: 'With baseline AB = 80.0 m, α = 64°00\' and β = 58°00\', what is apex angle γ and exact distance AP?', opts: ['γ = 122°, AP = 40.0 m', 'γ = 58°, AP = 80.00 m', 'γ = 64°, AP = 84.79 m', 'γ = 45°, AP = 100.0 m'], a: 1, exp: 'γ = 180° − (64° + 58°) = 58°; AP = 80 × sin(58°)/sin(58°) = 80.00 m.' },
+      { q: 'In Graphical Bowditch Adjustment, closing shift vector at vertex k is proportional to:', opts: ['Cumulative perimeter up to vertex k divided by total perimeter', 'Triangle of error area', 'Cosine of magnetic declination', 'Square of baseline length'], a: 0, exp: 'Δr_k = e × (Σ_{i=1..k} l_i / P_paper).' },
+      { q: 'According to Lehmann’s Rules, if the true station P lies INSIDE ΔABC, where does true point p lie relative to the Triangle of Error?', opts: ['Outside the Triangle of Error', 'Inside the Triangle of Error', 'On the Danger Circle boundary', 'At station A'], a: 1, exp: 'Rule 1 states P inside ΔABC implies true p lies inside the Triangle of Error.' },
+      { q: 'What geometric condition defines the Danger Circle (indeterminate three-point resection)?', opts: ['γ = 90°', 'Station P lies on the circumcircle passing through A, B, and C', 'All three rays are parallel', 'Baseline is 50 m'], a: 1, exp: 'When P lies on the circumcircle through A, B, C, ∠APB + ∠ACB = 180° makes any board rotation indeterminate.' },
+      { q: 'Using Radiation at 1 : 500, if the enclosed paper polygon area is 169.84 cm², how is the ground area computed?', opts: ['169.84 × 5.0 m²', '169.84 / 25.0 m²', '169.84 × (5.0)² = 4,246.0 m²', '169.84 × 500 m²'], a: 2, exp: 'Ground area scales by the square of linear scale factor (S/100)² = 5.0² = 25.' }
+    ];
+    let qIdx = 0, qScore = 0, qDone = false;
+
+    function renderQuiz() {
+      const q = QUIZ[qIdx]; qDone = false;
+      $('q-idx').textContent = String(qIdx + 1);
+      $('q-score').textContent = String(qScore);
+      $('q-text').textContent = `${qIdx + 1}. ${q.q}`;
+      $('q-feedback').className = 'quiz-feedback'; $('q-feedback').textContent = '';
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question';
+      const box = $('q-opts'); box.innerHTML = '';
+      q.opts.forEach((opt, idx) => {
+        const b = document.createElement('button'); b.className = 'quiz-opt';
+        b.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+        b.onclick = () => {
+          if (qDone) return; qDone = true;
+          const ok = idx === q.a;
+          b.classList.add(ok ? 'correct' : 'incorrect');
+          if (!ok) box.children[q.a].classList.add('correct');
+          else { qScore++; $('q-score').textContent = String(qScore); Sound.chime(); }
+          if (!ok) Sound.error();
+          $('q-feedback').className = 'quiz-feedback show ' + (ok ? 'good' : 'bad');
+          $('q-feedback').style.border = `1px solid ${ok ? 'var(--accent-2)' : 'var(--danger)'}`;
+          $('q-feedback').style.background = ok ? 'rgba(52,211,153,0.1)' : 'rgba(251,113,133,0.1)';
+          $('q-feedback').textContent = (ok ? 'Correct! ' : 'Incorrect. ') + q.exp;
+          $('btn-q-next').disabled = false;
+        };
+        box.appendChild(b);
+      });
+    }
+
+    /* ───────────────────── Fullscreen & Event Bindings ───────────────────── */
+    function toggleFullscreen() {
+      const card = $('canvas-card');
+      const isFs = !card.classList.contains('fullscreen');
+      card.classList.toggle('fullscreen', isFs);
+      document.body.classList.toggle('is-canvas-fullscreen', isFs);
+      $('fs-label').textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+      if (isFs && card.requestFullscreen) card.requestFullscreen().catch(() => {});
+      else if (!isFs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      drawBoardSheet(); requestAnimationFrame(drawBoardSheet); setTimeout(drawBoardSheet, 80); Sound.clampClick();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const card = $('canvas-card');
+      if (!document.fullscreenElement && card.classList.contains('fullscreen')) {
+        card.classList.remove('fullscreen');
+        document.body.classList.remove('is-canvas-fullscreen');
+        $('fs-label').textContent = 'Fullscreen';
+        drawBoardSheet();
+      }
+    });
+
+    function bindEvents() {
+      document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
+        btn.onclick = () => {
+          const m = btn.dataset.mode; S.mode = m;
+          document.querySelectorAll('#mode-tabs .pill').forEach(p => { p.classList.toggle('active', p === btn); p.setAttribute('aria-selected', String(p === btn)); });
+          ['sim', '3d', 'theory', 'quiz'].forEach(k => $('section-' + k).classList.toggle('show', k === m));
+          Sound.clampClick();
+          if (m === 'sim') setTimeout(() => { drawBoardSheet(); drawFieldAndOptics(); }, 40);
+          else if (m === '3d') {
+            setTimeout(() => {
+              init3D();
+              if (threeSt.ren) {
+                const wrap = $('sim3d-canvas').parentElement;
+                threeSt.cam.aspect = wrap.clientWidth / wrap.clientHeight;
+                threeSt.cam.updateProjectionMatrix();
+                threeSt.ren.setSize(wrap.clientWidth, wrap.clientHeight);
+              }
+            }, 40);
+          }
+        };
+      });
+
+      document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.onclick = () => { Sound.clampClick(); switchPillar(b.dataset.pillar); });
+      document.querySelectorAll('.chip-btn[data-scale]').forEach(b => b.onclick = () => { Sound.clampClick(); setScale(parseInt(b.dataset.scale, 10)); });
+      document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-rtab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.rtab = b.dataset.rtab; Sound.clampClick(); drawFieldAndOptics();
+      });
+      document.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-ftab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.ftab = b.dataset.ftab; Sound.clampClick(); renderLedger();
+      });
+
+      $('btn-audio').onclick = () => {
+        Sound.enabled = !Sound.enabled;
+        $('audio-label').textContent = Sound.enabled ? 'Sound: ON' : 'Sound: OFF';
+        $('btn-audio').setAttribute('aria-pressed', String(Sound.enabled));
+      };
+      $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+      $('btn-fullscreen').onclick = toggleFullscreen;
+
+      $('btn-run-benchmark').onclick = () => {
+        if (S.pillar === 'radiation') runRadiationBenchmark();
+        else if (S.pillar === 'intersection') runIntersectionBenchmark();
+        else { S.travAdjusted = false; S.boardTwistDeg = 0; $('board-twist-rng').value = '0'; updateAllUI(); log('Loaded Traverse & Resection benchmark.'); }
+      };
+      $('btn-reset-sheet').onclick = () => {
+        S.radRays = []; S.radPoints = []; S.radClosed = false; S.radAreaCm2 = 0; S.radAreaM2 = 0;
+        S.intRaysA = []; S.intRaysB = []; S.intSolvedP = null; S.intSolvedQ = null;
+        Sound.clampClick(); log('Drawing sheet cleared.'); updateAllUI();
+      };
+
+      // Setup actions
+      $('btn-level-board').onclick = () => { S.levelErr = 0; Sound.clampClick(); log('Spirit vial centered on both axes.', 'good'); updateAllUI(); };
+      $('btn-center-fork').onclick = () => { S.eccGroundCm = 0.8; Sound.clampClick(); log('U-Frame Plumbing Fork centered (< 0.25mm paper).', 'good'); updateAllUI(); };
+      $('btn-orient-compass').onclick = () => { S.boardTwistDeg = 0; $('board-twist-rng').value = '0'; S.orientedCompass = true; S.boardClamped = true; Sound.clampClick(); log('Trough Compass Magnetic North locked.', 'good'); updateAllUI(); };
+      $('btn-orient-bs').onclick = () => { S.boardTwistDeg = 0; $('board-twist-rng').value = '0'; S.backSightedB = true; S.boardClamped = true; Sound.clampClick(); log('Back-Sighting orientation along ba locked.', 'good'); updateAllUI(); };
+      $('board-twist-rng').oninput = function () { S.boardTwistDeg = parseFloat(this.value); S.boardClamped = Math.abs(S.boardTwistDeg) < 0.3; updateAllUI(); };
+
+      $('target-select').onchange = function () { S.activeTargetIdx = parseInt(this.value, 10); updateAllUI(); };
+      $('btn-snap-vane').onclick = () => { const cur = activeTargets()[S.activeTargetIdx]; S.alidadeAz = cur.brg; $('alidade-az-rng').value = String(cur.brg); Sound.clampClick(); updateAllUI(); };
+      $('alidade-az-rng').oninput = function () { S.alidadeAz = parseFloat(this.value); updateAllUI(); };
+
+      $('btn-draw-ray').onclick = () => {
+        const cur = activeTargets()[S.activeTargetIdx];
+        const rayBrg = norm360(S.alidadeAz - S.boardTwistDeg);
+        if (S.pillar === 'radiation') {
+          if (!S.radRays.some(r => r.label === cur.label)) S.radRays.push({ label: cur.label, brg: rayBrg, distM: cur.dist });
+        } else if (S.pillar === 'intersection') {
+          const list = S.intStation === 'A' ? S.intRaysA : S.intRaysB;
+          const prev = list.findIndex(r => r.label === cur.label);
+          if (prev >= 0) list[prev].brg = rayBrg;
+          else list.push({ label: cur.label, brg: rayBrg });
+          solveIntersections();
+        }
+        Sound.pencil(); log(`Drew 2H pencil ray toward ${cur.label} (${rayBrg.toFixed(1)}°).`);
+        updateAllUI();
+      };
+
+      $('btn-plot-pt').onclick = () => {
+        const cur = activeTargets()[S.activeTargetIdx];
+        const rayBrg = norm360(S.alidadeAz - S.boardTwistDeg);
+        if (S.pillar === 'radiation') {
+          if (!S.radRays.some(r => r.label === cur.label)) S.radRays.push({ label: cur.label, brg: rayBrg, distM: cur.dist });
+          if (!S.radPoints.some(p => p.full === cur.label)) {
+            const dCm = mToPaperCm(cur.dist), v = bearingVec(rayBrg);
+            S.radPoints.push({ label: cur.label.replace('Peg ','').toLowerCase(), full: cur.label, brg: rayBrg, distM: cur.dist, dCm, xCm: dCm * v.x, yCm: dCm * v.y });
+          }
+          recomputeRadiationArea();
+        } else if (S.pillar === 'intersection') {
+          $('btn-draw-ray').click();
+        }
+        Sound.pencil(); log(`Pricked point for ${cur.label} at ${mToPaperCm(cur.dist).toFixed(2)} cm.`);
+        updateAllUI();
+      };
+
+      $('btn-close-poly').onclick = () => {
+        if (S.pillar === 'radiation') { S.radClosed = true; recomputeRadiationArea(); Sound.chime(); log(`Boundary polygon closed. Area = ${S.radAreaM2.toFixed(1)} m².`, 'good'); }
+        updateAllUI();
+      };
+      $('btn-undo-ray').onclick = () => {
+        if (S.pillar === 'radiation') { S.radPoints.pop(); S.radRays.pop(); recomputeRadiationArea(); }
+        else if (S.pillar === 'intersection') { (S.intStation === 'A' ? S.intRaysA : S.intRaysB).pop(); solveIntersections(); }
+        Sound.clampClick(); updateAllUI();
+      };
+
+      document.querySelectorAll('.chip-btn[data-site]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('.chip-btn[data-site]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.siteKey = b.dataset.site; S.radRays = []; S.radPoints = []; S.radClosed = false; updateAllUI();
+      });
+
+      $('baseline-rng').oninput = function () {
+        S.baselineM = parseFloat(this.value); $('lbl-baseline-val').textContent = `${S.baselineM} m`;
+        solveIntersections(); updateAllUI();
+      };
+      $('btn-occ-A').onclick = () => { S.intStation = 'A'; $('btn-occ-A').classList.add('active'); $('btn-occ-B').classList.remove('active'); updateAllUI(); };
+      $('btn-occ-B').onclick = () => { S.intStation = 'B'; $('btn-occ-B').classList.add('active'); $('btn-occ-A').classList.remove('active'); updateAllUI(); };
+
+      $('btn-sub-traverse').onclick = () => selectResSubmode('traverse');
+      $('btn-sub-lehmann').onclick = () => selectResSubmode('lehmann');
+      $('btn-apply-bowditch').onclick = () => { S.travAdjusted = true; Sound.chime(); log('Graphical Bowditch closing shifts applied.', 'good'); updateAllUI(); };
+      $('btn-step-lehmann').onclick = () => { S.boardTwistDeg = +(S.boardTwistDeg * 0.2).toFixed(2); if (Math.abs(S.boardTwistDeg) < 0.4) S.boardTwistDeg = 0; $('board-twist-rng').value = String(S.boardTwistDeg); Sound.clampClick(); updateAllUI(); };
+
+      // Challenge HUD
+      $('lab-select').onchange = function () { S.labIndex = parseInt(this.value, 10); renderChallengeHUD(); $('lab-proof-text').classList.remove('show'); };
+      $('btn-lab-load').onclick = () => { LABS[S.labIndex].setup(); updateAllUI(); log(`Loaded: ${LABS[S.labIndex].title}`); Sound.clampClick(); };
+      $('btn-lab-fix').onclick = () => { if (LABS[S.labIndex].fix) LABS[S.labIndex].fix.fn(); };
+      $('btn-lab-proof').onclick = () => { const p = $('lab-proof-text'); p.textContent = LABS[S.labIndex].proof(); p.classList.toggle('show'); };
+      $('btn-lab-verify').onclick = () => {
+        const lab = LABS[S.labIndex];
+        const fails = lab.checks.filter(c => { try { return !c.test(); } catch (e) { return true; } });
+        const box = $('lab-proof-text');
+        if (fails.length) { box.textContent = 'Pending:\n• ' + fails.map(f => f.label).join('\n• '); box.classList.add('show'); Sound.error(); return; }
+        S.completed[lab.title] = true; Sound.chime();
+        box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof(); box.classList.add('show');
+        renderChallengeHUD();
+      };
+      $('btn-lab-next').onclick = () => { S.labIndex = (S.labIndex + 1) % LABS.length; renderChallengeHUD(); $('lab-proof-text').classList.remove('show'); };
+
+      // Export Buttons
+      $('btn-export-csv').onclick = () => {
+        const rows = [['Point','Bearing_deg','GroundDist_m','PaperLen_cm','X_cm','Y_cm']];
+        S.radPoints.forEach(p => rows.push([p.label, p.brg.toFixed(1), p.distM.toFixed(2), p.dCm.toFixed(2), p.xCm.toFixed(2), p.yCm.toFixed(2)]));
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a'); a.href = url; a.download = 'plane_table_survey.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 800); Sound.clampClick();
+      };
+      $('btn-export-md').onclick = () => {
+        let md = `| Ray | Bearing | Ground (m) | Sheet (cm) |\n|---|---|---:|---:|\n`;
+        S.radPoints.forEach(p => { md += `| O-${p.label} | ${p.brg.toFixed(1)}° | ${p.distM.toFixed(2)} | ${p.dCm.toFixed(2)} |\n`; });
+        navigator.clipboard?.writeText(md).then(() => log('Copied Markdown survey book.', 'good')).catch(() => {});
+      };
+      $('btn-export-svg').onclick = () => {
+        const lines = S.radRays.map(r => { const v = bearingVec(r.brg); return `<line x1="300" y1="220" x2="${300 + v.x*160}" y2="${220 - v.y*160}" stroke="#334155" stroke-width="1"/>`; }).join('');
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="440" viewBox="0 0 600 440"><rect width="600" height="440" fill="#f2eee2"/>${lines}<circle cx="300" cy="220" r="4" fill="#d97706"/></svg>`;
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const a = document.createElement('a'); a.href = url; a.download = 'plane_table_sheet.svg'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 800); Sound.pencil();
+      };
+
+      // Canvas Pan & Zoom
+      boardCanvas.addEventListener('pointerdown', e => {
+        boardCanvas.setPointerCapture(e.pointerId);
+        S.dragBoard = { x: e.clientX, y: e.clientY };
+        boardCanvas.classList.add('grabbing');
+      });
+      boardCanvas.addEventListener('pointermove', e => {
+        if (!S.dragBoard) return;
+        S.panX += e.clientX - S.dragBoard.x; S.panY += e.clientY - S.dragBoard.y;
+        S.dragBoard.x = e.clientX; S.dragBoard.y = e.clientY;
+        drawBoardSheet();
+      });
+      const stopB = () => { S.dragBoard = null; boardCanvas.classList.remove('grabbing'); };
+      boardCanvas.addEventListener('pointerup', stopB); boardCanvas.addEventListener('pointercancel', stopB);
+      boardCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const prev = S.zoom; S.zoom = clamp(S.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.4, 3.0);
+        const r = boardCanvas.getBoundingClientRect();
+        const lx = e.clientX - r.left - r.width / 2, ly = e.clientY - r.top - r.height / 2;
+        const f = S.zoom / prev; S.panX = lx - (lx - S.panX) * f; S.panY = ly - (ly - S.panY) * f;
+        $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`;
+        drawBoardSheet();
+      }, { passive: false });
+
+      $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawBoardSheet(); };
+      $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawBoardSheet(); };
+      $('btn-zoom-reset').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawBoardSheet(); };
+      $('btn-zoom-fit').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawBoardSheet(); };
+      $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawBoardSheet(); };
+
+      // Interactive Top-Down Field Map Click to Select Target
+      rightCanvas.addEventListener('click', e => {
+        if (S.rtab === 'optics') return;
+        const r = rightCanvas.getBoundingClientRect();
+        const regionW = S.rtab === 'combined' ? Math.round(r.width * 0.54) : r.width;
+        const mx = e.clientX - r.left, my = e.clientY - r.top;
+        if (mx > regionW) return;
+        const cx = regionW / 2, cy = r.height / 2 + 14, scaleM = Math.min(regionW, r.height) / 210;
+        const gx = (mx - cx) / scaleM, gy = (cy - my) / scaleM;
+        const tgs = activeTargets();
+        let best = -1, bd = 28;
+        tgs.forEach((t, i) => { const d = Math.hypot(t.x - gx, t.y - gy); if (d < bd) { bd = d; best = i; } });
+        if (best >= 0) {
+          S.activeTargetIdx = best;
+          S.alidadeAz = tgs[best].brg; $('alidade-az-rng').value = String(S.alidadeAz);
+          Sound.clampClick(); log(`Sighted ${tgs[best].label} from Field Map (${tgs[best].brg.toFixed(1)}°).`);
+          updateAllUI();
+        }
+      });
+
+      // 3D Buttons
+      $('btn-3d-explode').onclick = () => { threeSt.explode = !threeSt.explode; $('btn-3d-explode').textContent = threeSt.explode ? 'Assemble View' : 'Explode Assembly'; Sound.clampClick(); };
+      $('btn-3d-autorot').onclick = () => { threeSt.autoRot = !threeSt.autoRot; $('btn-3d-autorot').textContent = `Auto-Rotate: ${threeSt.autoRot ? 'ON' : 'OFF'}`; $('btn-3d-autorot').classList.toggle('active', threeSt.autoRot); };
+      $('btn-3d-reset').onclick = () => { threeSt.theta = 0.72; threeSt.phi = 1.0; threeSt.rad = 6.4; threeSt.explode = false; $('btn-3d-explode').textContent = 'Explode Assembly'; };
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.onclick = () => { highlight3DPart(c.dataset.part); Sound.clampClick(); });
+
+      // Quiz
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else {
+          const pct = Math.round((qScore / QUIZ.length) * 100);
+          $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${pct}%)`;
+          $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+          $('cert-modal').classList.add('active');
+          if (pct >= 70 && window.confetti) try { confetti({ particleCount: 90, spread: 70 }); } catch (e) {}
+        }
+      };
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+      $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', e => {
+        if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+        else if (e.key === '0') $('btn-zoom-reset').click();
+        else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+        else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      });
+      window.addEventListener('resize', () => { drawBoardSheet(); drawFieldAndOptics(); });
+    }
+
+    function renderStaticKaTeX() {
+      if (window.renderMathInElement) {
+        window.renderMathInElement(document.body, {
+          delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+          throwOnError: false
+        });
+        updateAllUI();
+        return true;
+      }
+      return false;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      updateSim();
+      bindEvents();
+      runRadiationBenchmark();
+      renderQuiz();
+      updateAllUI();
+      if (!renderStaticKaTeX()) {
+        let tries = 0;
+        const iv = setInterval(() => { if (renderStaticKaTeX() || ++tries > 30) clearInterval(iv); }, 150);
+      }
     });
+  })();
   </script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 </body>
 </html>
