@@ -1,318 +1,2043 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vicat Cement Setting & Soundness Lab — NHIT VisualLab</title>
-  <meta name="description" content="Cement quality testing: Vicat apparatus standard consistency P, initial setting time (>30 min), final setting time (<600 min) & Le-Chatelier soundness expansion (<10mm).">
-  <link rel="stylesheet" href="../../shared/sidebar/sidebar.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vicat Cement Setting &amp; Soundness Virtual Lab (CE/BMC/S3) — NHIT VisualLab</title>
+  <meta name="description" content="IS 4031 Parts 3, 4 &amp; 5 cement physical testing virtual laboratory: Standard Consistency P% (10mm plunger), Initial &amp; Final Setting Times (1mm needle &amp; 5mm annular collar), Le-Chatelier Soundness Expansion, Bogue hydration kinetics, and 9 QC labs." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 108%, rgba(52, 211, 153, 0.06), transparent 55%),
+        linear-gradient(rgba(125, 211, 220, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 220, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      padding: 20px 24px 56px 64px;
+    }
+    @media (max-width: 1180px) { body { padding: 18px 16px 48px; } }
+
+    .skip-link {
+      position: absolute; top: -120px; left: 16px; z-index: 99999;
+      padding: 10px 18px; background: var(--accent); color: var(--bg-deep);
+      font-weight: 700; font-size: 0.85rem; border-radius: 0 0 8px 8px;
+      text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* Fixed Home Logo & Overlay Sidebar Fullscreen Compatibility */
+    .logo-fixed {
+      position: fixed; top: 14px; left: 14px; z-index: 1200;
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border-hi);
+      box-shadow: 0 4px 18px rgba(0, 12, 16, 0.55); transition: transform 0.18s, border-color 0.18s;
+      text-decoration: none;
+    }
+    .logo-fixed:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .logo-fixed img { width: 32px; height: 32px; object-fit: contain; }
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop,
+    body.is-canvas-fullscreen .logo-fixed {
+      display: none !important;
+    }
+
+    #app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Breadcrumb */
+    .site-nav {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(5, 42, 53, 0.85); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.78rem; color: var(--dim);
+      flex-wrap: wrap; backdrop-filter: blur(8px); margin-bottom: 0;
+    }
+    .site-nav-back {
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+      color: var(--accent); text-decoration: none; padding: 4px 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08); transition: background 0.15s;
+    }
+    .site-nav-back:hover { background: rgba(34, 211, 238, 0.18); }
+    .nav-sep { color: var(--muted); }
+
+    /* Hero Header */
+    .tool-header {
+      background: linear-gradient(135deg, rgba(5, 42, 53, 0.96), rgba(4, 36, 46, 0.92));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 22px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(0, 12, 16, 0.45);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font: 700 0.69rem var(--mono); letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 5px;
+    }
+    .badge-code { background: rgba(34, 211, 238, 0.14); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.32); }
+    .badge-topic { background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-wbscte { background: rgba(251, 191, 36, 0.12); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.28); }
+    h1 { font-size: clamp(1.32rem, 2.2vw, 1.85rem); font-weight: 800; letter-spacing: -0.02em; color: #f0fdfa; line-height: 1.2; }
+    .subtitle { margin-top: 6px; font-size: 0.86rem; color: var(--dim); max-width: 78ch; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn.primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: var(--accent); color: #00171f; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #00171f; }
+    .btn.amber { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .btn.amber:hover { background: rgba(251, 191, 36, 0.24); }
+    .btn.success { background: rgba(52, 211, 153, 0.16); border-color: var(--accent-2); color: var(--accent-2); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: var(--danger); }
+    .btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    /* Mode & Pillar Bars */
+    .mode-bar, .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 7px 12px;
+    }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .bar-label {
+      font: 700 0.68rem var(--mono); text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); padding: 0 6px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--dim); font-size: 0.81rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { background: var(--surface-2); color: var(--text); }
+    .pill.active {
+      background: linear-gradient(135deg, #22d3ee, #06b6d4); color: #00171f; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.28);
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .pill .num { font: 700 0.7rem var(--mono); padding: 1px 5px; border-radius: 4px; background: rgba(0, 23, 31, 0.28); }
+
+    .chip-btn {
+      padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--dim); font: 600 0.72rem var(--mono);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--text); }
+    .chip-btn.active { background: var(--accent); color: #00171f; border-color: var(--accent); font-weight: 700; }
+
+    .ov-badge {
+      padding: 4px 9px; border-radius: 6px; font: 700 0.69rem var(--mono);
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border-hi); color: var(--accent);
+      backdrop-filter: blur(6px);
+    }
+    .ov-badge.good { border-color: rgba(52, 211, 153, 0.45); color: var(--accent-2); }
+    .ov-badge.warn { border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .ov-badge.danger { border-color: rgba(251, 113, 133, 0.45); color: var(--danger); }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.show { display: flex; }
+
+    /* MANDATORY STRICT 3:2 DUAL-VIEWPORT RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0, 12, 16, 0.35);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+    /* Left Interactive Apparatus Canvas + Fullscreen Card */
+    .canvas-card { position: relative; }
+    .canvas-card.fullscreen {
+      position: fixed !important; inset: 0 !important; z-index: 9500 !important;
+      width: 100vw !important; height: 100vh !important; border-radius: 0 !important;
+      background: var(--bg-deep) !important;
+    }
+    .canvas-viewport {
+      position: relative; width: 100%; height: 515px;
+      background: #00151d; overflow: hidden; user-select: none;
+    }
+    .canvas-card.fullscreen .canvas-viewport { flex: 1 1 auto; height: auto !important; min-height: 0; }
+    #apparatus-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #apparatus-canvas.grabbing { cursor: grabbing !important; }
+    #apparatus-canvas.pointer { cursor: pointer !important; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; z-index: 6;
+      display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none;
+      max-width: calc(100% - 140px); transition: opacity 0.2s;
+    }
+    .hud-chip {
+      padding: 4px 8px; border-radius: 5px; font: 600 0.69rem var(--mono);
+      background: rgba(1, 22, 29, 0.86); border: 1px solid var(--border);
+      color: var(--dim); backdrop-filter: blur(5px);
+    }
+    .hud-chip b { color: var(--amber); font-weight: 700; }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.good b { color: var(--accent-2); }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 12px; left: 12px; z-index: 7;
+      display: flex; align-items: center; gap: 4px; padding: 4px;
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border-hi);
+      border-radius: 9px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 28px; padding: 0 7px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      font: 700 0.74rem var(--mono); cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; transition: all 0.14s;
+    }
+    .zoom-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(34, 211, 238, 0.2); border-color: var(--accent); color: var(--accent); }
+    .zoom-pct { font: 700 0.69rem var(--mono); color: var(--accent); padding: 0 7px; min-width: 44px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 12px; right: 12px; z-index: 7;
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font: 500 0.69rem var(--mono);
+      color: var(--dim); backdrop-filter: blur(8px); line-height: 1.5; max-width: 280px;
+    }
+    .canvas-readout b { color: var(--text); }
+
+    /* Contextual Parameter Tray inside Canvas Card */
+    .tray {
+      padding: 10px 14px; background: var(--surface-3);
+      border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.66rem var(--mono); text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--accent);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tray-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-box select, .tray-box input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 6px; padding: 4px 7px; font: 600 0.74rem var(--mono); min-height: 30px;
+    }
+    .tray-box input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* Right Pane: Magnified Surface + Penetration Curves + 6 DMM Tiles + KaTeX */
+    .subtabs { display: flex; gap: 4px; background: var(--bg-deep); padding: 3px; border-radius: 7px; border: 1px solid var(--border); }
+    .subtab {
+      padding: 4px 9px; border-radius: 5px; border: none; background: transparent;
+      color: var(--dim); font-size: 0.71rem; font-weight: 600; cursor: pointer; transition: all 0.14s;
+    }
+    .subtab.active { background: var(--accent); color: #00171f; font-weight: 700; }
+
+    .right-canvas-wrap { position: relative; width: 100%; height: 315px; background: #00131a; border-bottom: 1px solid var(--border); }
+    #plot-canvas { width: 100%; height: 100%; display: block; }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 12px; }
+    .dmm {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; position: relative; overflow: hidden;
+    }
+    .dmm::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+    .dmm.good::before { background: var(--accent-2); }
+    .dmm.warn::before { background: var(--amber); }
+    .dmm.bad::before { background: var(--danger); }
+    .dmm-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .dmm-val { font: 700 1.02rem var(--mono); color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .dmm-sub { font: 500 0.65rem var(--mono); color: var(--dim); margin-top: 2px; }
+    .dmm.good .dmm-sub { color: var(--accent-2); }
+    .dmm.warn .dmm-sub { color: var(--amber); }
+    .dmm.bad .dmm-sub { color: var(--danger); }
+
+    .proof-box {
+      padding: 11px 14px; background: var(--surface-3); border-top: 1px solid var(--border);
+      font-size: 0.78rem; color: var(--dim); overflow-x: auto;
+    }
+    .proof-box h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); margin-bottom: 5px; }
+    .katex-display { margin: 0.3em 0 !important; }
+
+    /* Bottom Deck (Strict 3:2) */
+    .bottom-deck {
+      display: grid; grid-template-columns: 3fr 2fr; gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 1080px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-scroll { overflow-x: auto; max-height: 295px; border-top: 1px solid var(--border); }
+    .ledger-table {
+      width: 100%; border-collapse: collapse; font: 500 0.73rem var(--mono);
+      font-variant-numeric: tabular-nums; min-width: 680px;
+    }
+    .ledger-table th {
+      position: sticky; top: 0; z-index: 4; background: var(--surface-2); color: var(--accent);
+      text-align: right; padding: 8px 9px; font-size: 0.66rem; text-transform: uppercase;
+      letter-spacing: 0.05em; border-bottom: 1px solid var(--border-hi); white-space: nowrap;
+    }
+    .ledger-table th:first-child, .ledger-table th:last-child { text-align: left; }
+    .ledger-table td {
+      padding: 6px 9px; text-align: right; border-bottom: 1px solid rgba(125, 211, 220, 0.1);
+      color: var(--text); white-space: nowrap;
+    }
+    .ledger-table td:first-child, .ledger-table td:last-child { text-align: left; }
+    .ledger-table tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    .audit-strip {
+      max-height: 85px; overflow-y: auto; padding: 8px 12px; background: var(--bg-deep);
+      border-top: 1px solid var(--border); font: 500 0.71rem var(--mono); color: var(--dim);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+
+    /* Challenge HUD */
+    .challenge-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    .challenge-scenario {
+      background: var(--surface-3); border-left: 3px solid var(--accent);
+      padding: 8px 11px; border-radius: 0 7px 7px 0; font-size: 0.79rem;
+      line-height: 1.5; color: var(--dim);
+    }
+    .pred-list { display: flex; flex-direction: column; gap: 5px; }
+    .pred-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-deep); font-size: 0.74rem; color: var(--dim);
+    }
+    .pred-row.pass { border-color: rgba(52, 211, 153, 0.4); color: var(--text); }
+    .pred-tag { font: 700 0.65rem var(--mono); padding: 2px 7px; border-radius: 4px; background: var(--surface-2); color: var(--muted); }
+    .pred-row.pass .pred-tag { background: rgba(52, 211, 153, 0.16); color: var(--accent-2); }
+    .diag-row {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 9px;
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 6px;
+    }
+    .console-out {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 11px; font: 600 0.72rem/1.55 var(--mono); color: var(--dim);
+      white-space: pre-wrap; max-height: 112px; overflow-y: auto; display: none;
+    }
+    .console-out.show { display: block; }
+
+    /* 3D Apparatus Mode */
+    .sim3d-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .sim3d-layout { grid-template-columns: 1fr; } }
+    .sim3d-wrap {
+      position: relative; height: 530px; background: var(--bg-deep);
+      border: 1px solid var(--border); border-radius: var(--r); overflow: hidden;
+    }
+    #sim3d-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #sim3d-canvas:active { cursor: grabbing; }
+    .sim3d-hint {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(4, 36, 46, 0.9); border: 1px solid var(--border);
+      padding: 4px 12px; border-radius: 20px; font: 600 0.7rem var(--mono);
+      color: var(--dim); pointer-events: none;
+    }
+    .comp-list { display: flex; flex-direction: column; gap: 8px; max-height: 530px; overflow-y: auto; }
+    .comp-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; cursor: pointer; text-align: left; transition: all 0.16s;
+    }
+    .comp-card:hover, .comp-card.active { border-color: var(--accent); background: var(--surface-2); }
+    .comp-card h4 { font-size: 0.84rem; color: var(--text); margin-bottom: 3px; }
+    .comp-card p { font-size: 0.74rem; color: var(--dim); line-height: 1.45; }
+
+    /* Theory Section */
+    .theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 14px; }
+    @media (max-width: 520px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p { font-size: 0.82rem; color: var(--dim); line-height: 1.65; }
+    .theory-math {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; overflow-x: auto; font-size: 0.91rem;
+    }
+
+    /* Quiz & Certificate */
+    .quiz-shell { max-width: 900px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .quiz-qcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-opt {
+      display: flex; gap: 10px; align-items: flex-start; padding: 10px 13px;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 0.84rem; text-align: left; cursor: pointer; transition: all 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: var(--surface-2); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); }
+    .quiz-opt.incorrect { border-color: var(--danger); background: rgba(251, 113, 133, 0.16); }
+    .quiz-feedback { padding: 10px 13px; border-radius: 8px; font-size: 0.82rem; display: none; }
+    .quiz-feedback.show { display: block; }
+
+    .cert-modal {
+      position: fixed; inset: 0; background: rgba(0, 14, 19, 0.86); display: none;
+      align-items: center; justify-content: center; z-index: 100000; backdrop-filter: blur(6px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: var(--surface); border: 2px solid var(--amber); border-radius: 14px;
+      padding: 26px; max-width: 540px; width: 92%; text-align: center;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .user-guide { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 20px; }
+    .user-guide h3 { font-size: 0.94rem; color: var(--accent); margin-bottom: 8px; }
+    .user-guide ol { padding-left: 20px; color: var(--dim); font-size: 0.82rem; line-height: 1.7; }
+
+    .site-footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding: 12px 0; border-top: 1px solid var(--border); }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      .canvas-viewport { height: 390px; }
+      .dmm-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div id="sidebar-mount"></div>
+  <a href="#app" class="skip-link">Skip to Vicat cement laboratory</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home" title="Return to NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
+  </a>
 
-  <main id="main-content">
+  <main id="app">
     <nav class="site-nav" aria-label="Breadcrumb">
-      <a href="../../index.html" class="nav-brand-link">
-        <img src="../../brand/no_background_logo.png" alt="NHIT Logo" class="brand-logo" width="32" height="32" />
-        <span class="brand-title">NHIT VisualLab</span>
-      </a>
+      <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Building Material & Construction (CE/BMC/S3)</span>
+      <span>Civil Engineering</span>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Vicat Cement Setting & Soundness Lab</span>
+      <span>Building Material &amp; Construction (CE/BMC/S3)</span>
+      <span class="nav-sep">/</span>
+      <span style="color:var(--accent);font-weight:600;" aria-current="page">Vicat Cement Setting &amp; Soundness Lab</span>
     </nav>
 
-    <div class="controls-bar">
-      <div class="pill-tabs" role="tablist">
-        <button class="pill-tab active" id="tab-sim" role="tab" aria-selected="true" onclick="switchMode('sim')">Interactive Simulation</button>
-        <button class="pill-tab" id="tab-3d" role="tab" aria-selected="false" onclick="switchMode('3d')">3D Apparatus Model</button>
-        <button class="pill-tab" id="tab-explore" role="tab" aria-selected="false" onclick="switchMode('explore')">Explore & Theory</button>
-        <button class="pill-tab" id="tab-quiz" role="tab" aria-selected="false" onclick="switchMode('quiz')">Quiz & Assessment</button>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">CE/BMC/S3</span>
+          <span class="badge-topic">IS 4031 Parts 3, 4 &amp; 5</span>
+          <span class="badge-wbscte">WBSCTE 3rd Semester · VisualLab V2</span>
+        </div>
+        <h1>Vicat Cement Setting &amp; Soundness Virtual Lab</h1>
+        <p class="subtitle">Physical cement quality-control bench: determine Standard Consistency ($P\%$, $10\text{ mm}$ plunger), track Initial &amp; Final Setting Times ($0.85\,P$, $1\text{ mm}$ needle &amp; $5\text{ mm}$ annular collar), test Le-Chatelier Free-Lime Soundness ($0.78\,P$, $\Delta L = L_2 - L_1$), and audit Bogue hydration defects.</p>
       </div>
-      <a href="#user-guide" class="btn-guide-anchor" style="color:var(--accent,#4f8ef7);text-decoration:none;font-size:0.85rem;font-weight:600;display:flex;align-items:center;gap:6px;">📖 User Guide</a>
-    </div>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle pin release, boiling bath, and chord sounds">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          IS 4031 Manual
+        </button>
+      </div>
+    </header>
 
-    <!-- ── Mode 1: 3D Model Explorer ── -->
-    <div id="model3d-wrapper" style="display:none;">
-      <div class="model3d-grid">
-        <div class="model3d-canvas-card">
-          <div id="sim3d-canvas" style="width:100%;height:480px;background:#0f172a;border-radius:12px;"></div>
+    <!-- Canonical 4-Mode Navigation Bar -->
+    <nav class="mode-bar" id="mode-tabs" role="tablist" aria-label="Laboratory Modes">
+      <div class="pill-group">
+        <span class="bar-label">Mode</span>
+        <button class="pill active" data-mode="sim" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-group">
+        <span class="ov-badge good" id="badge-lab-progress">Completed QC Tests: 0 / 9</span>
+        <span class="ov-badge warn" id="badge-rank">Rank: Lab Trainee</span>
+      </div>
+    </nav>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 1: INTERACTIVE SIMULATION WORKBENCH
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-sim" class="view-section show" aria-label="Vicat Cement Testing Workbench">
+      <div class="pillar-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist">
+          <span class="bar-label">IS Test</span>
+          <button class="pill active" data-pillar="consistency" id="tab-p-cons"><span class="num">01</span> Consistency (IS 4031-4)</button>
+          <button class="pill" data-pillar="setting" id="tab-p-set"><span class="num">02</span> Setting Time (IS 4031-5)</button>
+          <button class="pill" data-pillar="soundness" id="tab-p-sound"><span class="num">03</span> Soundness (IS 4031-3)</button>
         </div>
-        <div class="model3d-info-card">
-          <h3>Laboratory Apparatus Components</h3>
-          <p class="text-sm text-dim">Click any component to inspect its structural and testing role.</p>
-          <div class="component-list" id="sim3d-components">
-            
-              <button class="comp-btn" id="btn-comp-VicatApparatusIronFrame" onclick="selectComp('VicatApparatusIronFrame')">
-                <strong>VicatApparatusIronFrame</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Vicat Cast-Iron Frame: Sturdy frame carrying a movable 300g rod with indicator scale graduated in millimeters.</div>
-              </button>
-            
+        <div class="pill-group">
+          <label for="cement-sel" style="font:700 0.7rem var(--mono);color:var(--muted);">SAMPLE</label>
+          <select id="cement-sel" style="background:var(--bg-deep);color:var(--text);border:1px solid var(--border-hi);border-radius:7px;padding:5px 9px;font-size:0.74rem;font-weight:600;">
+            <option value="opc43" selected>OPC 43 Grade (IS 8112 · P=29.5%)</option>
+            <option value="opc33">OPC 33 Grade (IS 269 · P=27.5%)</option>
+            <option value="opc53">OPC 53 Grade (IS 12269 · P=31.0%)</option>
+            <option value="ppc">PPC Pozzolana (IS 1489 · P=33.0%)</option>
+            <option value="lowheat">Low-Heat Cement (IS 12600 · P=28.5%)</option>
+            <option value="flash">Defective Batch B-19 (Flash Set)</option>
+            <option value="unsound">Unsound Batch U-07 (Free Lime)</option>
+          </select>
+          <button class="btn primary" id="btn-run-benchmark" style="min-height:30px;padding:4px 10px;font-size:0.73rem;">Run Benchmark Trials</button>
+        </div>
+      </div>
 
-              <button class="comp-btn" id="btn-comp-InitialSettingNeedlePlunger" onclick="selectComp('InitialSettingNeedlePlunger')">
-                <strong>InitialSettingNeedlePlunger</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">1mm Square Setting Needle: Hardened steel needle penetrating cement paste for initial setting time determination.</div>
-              </button>
-            
+      <!-- STRICT 3:2 DUAL-VIEWPORT WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr = 60%): Cutaway Vicat & Le-Chatelier Rig + Parameter Controls -->
+        <div class="pane workbench-left">
+          <div class="card canvas-card" id="canvas-card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot"></span> <span id="main-title">Cutaway Vicat Apparatus &amp; Paste Gauging Rig</span></div>
+              <div class="pill-group">
+                <span class="ov-badge good" id="badge-gaug-window">Gauging: 04:10 (Valid 3–5 min)</span>
+                <span class="ov-badge" id="badge-batch-qc">IS 8112 Compliant</span>
+                <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen Workbench (F)" style="min-height:28px;padding:4px 10px;font-size:0.74rem;">
+                  <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <span id="fs-label">Fullscreen</span>
+                </button>
+              </div>
+            </div>
 
-              <button class="comp-btn" id="btn-comp-SplitLeChatelierMoldCylinder" onclick="selectComp('SplitLeChatelierMoldCylinder')">
-                <strong>SplitLeChatelierMoldCylinder</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Le-Chatelier Split Brass Mold: 30mm diameter spring brass cylinder with 165mm indicator needles for soundness testing.</div>
-              </button>
-            
+            <div class="canvas-viewport" id="canvas-viewport">
+              <div class="canvas-hud">
+                <span class="hud-chip">HEAD <b id="hud-head">10mm Plunger</b></span>
+                <span class="hud-chip cyan">d_bottom <b id="hud-dbot">6.0</b> mm</span>
+                <span class="hud-chip">WATER <b id="hud-water">29.5%</b></span>
+                <span class="hud-chip good">TEMP <b id="hud-temp">27°C</b></span>
+                <span class="hud-chip">TIME <b id="hud-time">0 min</b></span>
+              </div>
 
-              <button class="comp-btn" id="btn-comp-VicatConicalCementPasteMold" onclick="selectComp('VicatConicalCementPasteMold')">
-                <strong>VicatConicalCementPasteMold</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Vicat Conical Mold: Non-porous brass conical ring resting on a non-absorbent glass base plate.</div>
-              </button>
-            
+              <canvas id="apparatus-canvas" aria-label="Interactive Cutaway Vicat Apparatus and Le-Chatelier Soundness Mold"></canvas>
+
+              <div class="canvas-zoom-bar">
+                <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+                <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+                <button class="zoom-btn" id="btn-zoom-reset" title="Reset Zoom 1:1 (0)">1:1</button>
+                <button class="zoom-btn" id="btn-zoom-fit" title="Fit Rig">Fit</button>
+                <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle Measurement Grid (G)">Grid</button>
+                <span class="zoom-pct" id="zoom-pct">100%</span>
+              </div>
+
+              <div class="canvas-readout" id="canvas-readout">
+                Mould Height: <b>40.0 mm</b> · Mass: <b>300 g</b><br/>
+                Top Scale z: <b id="ov-ztop">34.0 mm</b> · Bottom d: <b id="ov-dbot">6.0 mm</b><br/>
+                Target Consistency Band: <b>5.0 – 7.0 mm</b>
+              </div>
+            </div>
+
+            <!-- Contextual Parameter Trays inside Canvas Card -->
+            <div class="tray">
+              <div class="tray-grid" id="tray-vicat">
+                <div class="tray-box">
+                  <div class="tray-label"><span>1. Paste Batching (W_c = 400 g)</span><span id="lbl-water-ml" style="color:var(--accent);">118.0 mL</span></div>
+                  <div class="tray-row">
+                    <span style="font-size:0.7rem;color:var(--dim);">Water %:</span>
+                    <input type="range" id="water-pct-rng" min="24.0" max="36.0" step="0.5" value="29.5" style="flex:1;" aria-label="Water percentage" />
+                    <b id="lbl-water-pct" style="font:700 0.74rem var(--mono);color:var(--amber);min-width:44px;text-align:right;">29.5%</b>
+                  </div>
+                  <div class="tray-row" style="font-size:0.69rem;color:var(--dim);">
+                    <span>Ambient Temp: <b id="lbl-temp-val" style="color:var(--text);">27°C</b></span>
+                    <input type="range" id="temp-rng" min="15" max="45" step="1" value="27" style="flex:1;" aria-label="Curing temperature" />
+                  </div>
+                </div>
+
+                <div class="tray-box">
+                  <div class="tray-label"><span>2. Vicat Tool Head &amp; Release Pin</span><span id="lbl-rod-mass">300 g Rod</span></div>
+                  <div class="tray-row">
+                    <button class="chip-btn active" data-head="plunger">10mm Plunger</button>
+                    <button class="chip-btn" data-head="needle1">1mm Square</button>
+                    <button class="chip-btn" data-head="collar5">5mm Collar</button>
+                  </div>
+                  <div class="tray-row">
+                    <button class="btn primary" id="btn-release-pin" style="flex:1;min-height:30px;padding:4px 8px;font-size:0.72rem;">Release Locking Pin</button>
+                    <button class="btn success" id="btn-log-trial" style="min-height:30px;padding:4px 9px;font-size:0.71rem;">Log Trial</button>
+                  </div>
+                </div>
+
+                <div class="tray-box">
+                  <div class="tray-label"><span>3. Gauging Timer &amp; Hydration Clock</span><span id="lbl-gauge-sec">04:10</span></div>
+                  <div class="tray-row">
+                    <select id="gauge-time-sel" aria-label="Gauging time window" style="flex:1;">
+                      <option value="220">03:40 (Valid 3–5 min)</option>
+                      <option value="250" selected>04:10 (Optimal IS 4031)</option>
+                      <option value="130">02:10 (Too Short Violation)</option>
+                      <option value="375">06:15 (Over 5 min Violation)</option>
+                    </select>
+                  </div>
+                  <div class="tray-row">
+                    <button class="btn" id="btn-t-plus15" style="flex:1;min-height:27px;padding:2px 6px;font-size:0.69rem;">+15 min</button>
+                    <button class="btn" id="btn-t-plus30" style="flex:1;min-height:27px;padding:2px 6px;font-size:0.69rem;">+30 min</button>
+                    <button class="btn amber" id="btn-t-fast" style="flex:1.2;min-height:27px;padding:2px 6px;font-size:0.69rem;">Seek IST / FST</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Le-Chatelier Soundness Tray (shown when Pillar 03 active) -->
+              <div class="tray-grid hidden" id="tray-soundness">
+                <div class="tray-box">
+                  <div class="tray-label"><span>1. Le-Chatelier Paste (0.78P)</span><span id="lbl-lc-water" style="color:var(--accent);">92.0 mL</span></div>
+                  <div class="tray-row">
+                    <button class="btn primary" id="btn-lc-fill" style="flex:1;min-height:29px;font-size:0.71rem;">1. Fill Mould (0.78P)</button>
+                    <button class="btn" id="btn-lc-cure" style="flex:1;min-height:29px;font-size:0.71rem;">2. Cure 24h @ 27°C</button>
+                  </div>
+                </div>
+                <div class="tray-box">
+                  <div class="tray-label"><span>2. Accelerated Boiling Bath (3h)</span><span id="lbl-lc-stage" style="color:var(--amber);">Ready</span></div>
+                  <div class="tray-row">
+                    <button class="btn amber" id="btn-lc-boil" style="flex:1;min-height:29px;font-size:0.71rem;">3. Boil 3h (CaO Exp)</button>
+                    <button class="btn success" id="btn-lc-cool" style="flex:1;min-height:29px;font-size:0.71rem;">4. Cool &amp; Measure L2</button>
+                  </div>
+                </div>
+                <div class="tray-box">
+                  <div class="tray-label"><span>3. Vernier Reading &amp; Aeration Fix</span><span id="lbl-lc-exp">ΔL = 3.0 mm</span></div>
+                  <div class="tray-row">
+                    <button class="btn success" id="btn-lc-aerate" style="flex:1;min-height:29px;font-size:0.71rem;">Apply 7-Day Aeration Treatment</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANE (2fr = 40%): Surface Impression Inspector + Hydration Plots + 6 DMMs + KaTeX -->
+        <div class="pane workbench-right">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot" style="background:var(--amber);"></span> <span id="right-panel-title">10x Paste Impression &amp; Penetration Curves</span></div>
+              <div class="subtabs">
+                <button class="subtab active" data-rtab="split">Surface + Curve</button>
+                <button class="subtab" data-rtab="bogue">Bogue Heat</button>
+                <button class="subtab" data-rtab="vernier">10x Scale</button>
+              </div>
+            </div>
+            <div class="right-canvas-wrap">
+              <canvas id="plot-canvas" aria-label="Top-down 10x paste surface inspector and penetration curves"></canvas>
+            </div>
+
+            <!-- 6 IS 4031 Telemetry Panel Meters -->
+            <div class="dmm-grid">
+              <div class="dmm good" id="dmm-consistency">
+                <div class="dmm-lbl">Standard Consistency P%</div>
+                <div class="dmm-val" id="m-p-val">29.5%</div>
+                <div class="dmm-sub" id="m-p-sub">Target 5–7 mm @ 118.0 mL</div>
+              </div>
+              <div class="dmm" id="dmm-mixwater">
+                <div class="dmm-lbl">Derived Gauging Waters (400g)</div>
+                <div class="dmm-val" id="m-mix-val">100.3 / 92.0 mL</div>
+                <div class="dmm-sub" id="m-mix-sub">0.85P Set · 0.78P Soundness</div>
+              </div>
+              <div class="dmm" id="dmm-ist">
+                <div class="dmm-lbl">Initial Setting Time (IST)</div>
+                <div class="dmm-val" id="m-ist-val">115 min</div>
+                <div class="dmm-sub" id="m-ist-sub">IS Min ≥ 30 min (PASS)</div>
+              </div>
+              <div class="dmm" id="dmm-fst">
+                <div class="dmm-lbl">Final Setting Time (FST)</div>
+                <div class="dmm-val" id="m-fst-val">285 min</div>
+                <div class="dmm-sub" id="m-fst-sub">IS Max ≤ 600 min (PASS)</div>
+              </div>
+              <div class="dmm good" id="dmm-lc">
+                <div class="dmm-lbl">Le-Chatelier Expansion ΔL</div>
+                <div class="dmm-val" id="m-lc-val">3.0 mm</div>
+                <div class="dmm-sub" id="m-lc-sub">L1=11.5 → L2=14.5mm (≤10)</div>
+              </div>
+              <div class="dmm" id="dmm-mortar">
+                <div class="dmm-lbl">Cube Mortar Water (P/4+3)%</div>
+                <div class="dmm-val" id="m-mortar-val">10.38%</div>
+                <div class="dmm-sub" id="m-mortar-sub">IS 4031-6 (200g C + 600g Sand)</div>
+              </div>
+            </div>
+
+            <!-- Live KaTeX Equation Box -->
+            <div class="proof-box">
+              <h4>Live IS 4031 Consistency, Penetration &amp; Soundness Law</h4>
+              <div id="proof-math"></div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ── Mode 2: Interactive Simulation ── -->
-    <div id="sim-wrapper">
-      <div class="sim-grid">
-        <div class="sim-controls-card">
-          <h3>Engineering Parameters</h3>
-          
-          <div class="control-group">
-            <label for="cons-p-input">Standard Consistency P (%):</label>
-            <input type="number" id="cons-p-input" class="ctrl-input" value="30.0" min="24" max="36" step="0.5" />
+      <!-- BOTTOM DECK (Strict 3:2): Concordant IS 4031 Observation Table (60%) + 9-Lab QC Challenge Engine (40%) -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--accent-2);"></span> Concordant IS 4031 Observation Log</div>
+            <div class="pill-group">
+              <div class="subtabs">
+                <button class="subtab active" id="ftab-trials" data-ftab="trials">Consistency Trials</button>
+                <button class="subtab" id="ftab-grade" data-ftab="grade">IS Grade Matrix</button>
+              </div>
+              <button class="btn danger" id="btn-clear-trials" style="min-height:28px;padding:3px 8px;font-size:0.69rem;">Clear</button>
+              <button class="btn" id="btn-export-csv" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">CSV</button>
+              <button class="btn" id="btn-export-md" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">Copy MD</button>
+            </div>
           </div>
-          <div class="control-group">
-            <label for="needle-pen-input">Needle Penetration from Bottom (mm):</label>
-            <input type="number" id="needle-pen-input" class="ctrl-input" value="5.0" min="0" max="40" step="0.5" />
-          </div>
-          <div class="control-group">
-            <label for="el-time-input">Elapsed Setting Time (min):</label>
-            <input type="number" id="el-time-input" class="ctrl-input" value="45" min="5" max="650" step="5" />
-          </div>
-          <div class="control-group">
-            <label for="exp-le-input">Le-Chatelier Expansion (mm):</label>
-            <input type="number" id="exp-le-input" class="ctrl-input" value="2.5" min="0.5" max="15" step="0.5" />
-          </div>
-        
-          <div style="margin-top:16px;">
-            <button class="btn-primary" onclick="updateSim()" style="width:100%;padding:10px;background:var(--accent,#4f8ef7);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Calculate &amp; Analyze</button>
-          </div>
-        </div>
-        <div class="sim-display-card">
-          <canvas id="sim-canvas" width="580" height="320" style="width:100%;background:#1e293b;border-radius:8px;"></canvas>
-          <div class="telemetry-box" style="margin-top:16px;">
-            <h4>Engineering Diagnostics &amp; Telemetry</h4>
-            <table class="telemetry-table">
-              
-          <tr><td>Initial Setting Water Requirement (0.85 P):</td><td id="val-winit">25.50 %</td></tr>
-          <tr><td>Soundness Water Requirement (0.78 P):</td><td id="val-wsound">23.40 %</td></tr>
-          <tr><td>Setting Time Test Evaluation:</td><td id="val-set-status">INITIAL SETTING ATTAINED</td></tr>
-          <tr><td>Le-Chatelier Soundness Compliance:</td><td id="val-sound-status">SOUND CEMENT (IS 269 Passed)</td></tr>
-        
+          <div class="table-scroll">
+            <table class="ledger-table" aria-label="IS 4031 Laboratory Trials Ledger">
+              <thead id="ledger-thead"></thead>
+              <tbody id="ledger-tbody"></tbody>
             </table>
           </div>
+          <div class="audit-strip" id="audit-log" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--amber);"></span> Cement Quality-Control Challenge Engine</div>
+            <div class="pill-group">
+              <select id="lab-select" aria-label="Select QC Lab" style="background:var(--bg-deep);color:var(--text);border:1px solid var(--border-hi);border-radius:6px;padding:3px 8px;font-size:0.72rem;font-weight:600;max-width:215px;"></select>
+            </div>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-scenario" id="lab-objective"></div>
+            <div class="pred-list" id="lab-checks"></div>
+            <div class="diag-row hidden" id="diag-box">
+              <span style="font:700 0.7rem var(--mono);color:var(--amber);">Defect Audit:</span>
+              <select id="diag-select" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border-hi);border-radius:5px;padding:4px 7px;font-size:0.73rem;">
+                <option value="none">-- Select Root Cause --</option>
+                <option value="aged">Over-aged cement absorbed moisture</option>
+                <option value="gypsum">Insufficient Gypsum (CaSO4·2H2O) -> Rapid C3A Flash Set</option>
+                <option value="gauging">Gauging outside 3–5 min window / dropped plunger</option>
+                <option value="freelime">excess uncombined CaO Free Lime -> Aeration Fix</option>
+              </select>
+            </div>
+            <div class="tray-row" style="justify-content:space-between;margin-top:auto;">
+              <div class="tray-row">
+                <button class="btn amber" id="btn-lab-load" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Load Batch</button>
+                <button class="btn hidden" id="btn-lab-fix" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Auto-Run Test</button>
+              </div>
+              <div class="tray-row">
+                <button class="btn" id="btn-lab-proof" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">IS Proof</button>
+                <button class="btn success" id="btn-lab-verify" style="min-height:30px;padding:4px 10px;font-size:0.72rem;">Submit QC Audit</button>
+                <button class="btn primary" id="btn-lab-next" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Next</button>
+              </div>
+            </div>
+            <div class="console-out" id="lab-proof-text"></div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <!-- ── Mode 3: Explore & Theory ── -->
-    <div id="explore-wrapper" style="display:none;">
-      <div class="theory-card">
-        <h2>Vicat Cement Setting & Soundness Lab &mdash; Theory &amp; Governing Equations</h2>
-        <p>Cement physical testing verifies compliance with Indian Standard IS 269 / IS 4031. Vicat standard consistency ($P \approx 30\%$) determines the baseline water requirement to gauge initial setting time ($0.85P, \ge 30\text{ min}$), final setting time ($< 600\text{ min}$), and Le-Chatelier unburnt free-lime soundness expansion ($0.78P, \le 10\text{ mm}$).</p>
-      </div>
-    </div>
-
-    <!-- ── Mode 4: Quiz & Assessment ── -->
-    <div id="quiz-wrapper" style="display:none;">
-      <div class="quiz-card">
-        <h2>Self-Assessment Quiz: Vicat Cement Setting & Soundness Lab</h2>
-        <p class="text-dim">Test your civil engineering conceptual understanding of Building Material & Construction.</p>
-        <div class="quiz-question" style="margin-top:20px;">
-          <p><strong>Q1: What is the primary objective of this civil engineering simulator?</strong></p>
-          <button class="quiz-opt" onclick="alert('Correct! Well done.')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">A) Compute field survey reductions, material properties, and structural mechanics reactions.</button>
-          <button class="quiz-opt" onclick="alert('Incorrect, try again!')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">B) Only display decorative graphics without real state equations.</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── User Guide Section (UTM Model) ── -->
-    <section class="user-guide" id="user-guide" style="margin-top:40px;">
-      <h2>📖 User Guide &amp; Operating Manual</h2>
-      <details open>
-        <summary>1. Overview</summary>
-        <div class="guide-body">
-          <p>Cement physical testing verifies compliance with Indian Standard IS 269 / IS 4031. Vicat standard consistency ($P \approx 30\%$) determines the baseline water requirement to gauge initial setting time ($0.85P, \ge 30\text{ min}$), final setting time ($< 600\text{ min}$), and Le-Chatelier unburnt free-lime soundness expansion ($0.78P, \le 10\text{ mm}$).</p>
-        </div>
-      </details>
-      <details>
-        <summary>2. Setting Up the Load Case &amp; Parameters</summary>
-        <div class="guide-body">
-          <p>Use the control sliders on the left to configure survey readings, batch weights, or beam load configurations. Click <strong>Calculate &amp; Analyze</strong> to run the solvers.</p>
-        </div>
-      </details>
-      <details>
-        <summary>3. Building the Diagrams &amp; Diagnostic Telemetry</summary>
-        <div class="guide-body">
-          <p>The interactive canvas dynamically plots real-time survey profiles, SFD/BMD diagrams, or material stress distributions corresponding to the exact state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>4. Reading the Theory</summary>
-        <div class="guide-body">
-          <p>Switch to the <em>Explore &amp; Theory</em> tab to review formal WBSCTE curriculum formulas, derivations, and state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>5. Try a Problem</summary>
-        <div class="guide-body">
-          <p>Verify laboratory workshop measurements against simulator predictions to test understanding.</p>
-        </div>
-      </details>
-      <details>
-        <summary>6. Design Notes &amp; Standards</summary>
-        <div class="guide-body">
-          <p>All calculations conform to standard Indian Standard codes (IS 456, IS 10262, IS 3495, IS 269, IS 383, IS 1077).</p>
-        </div>
-      </details>
     </section>
 
-    <!-- ── SEO Article Section ── -->
-    <section class="seo-article" style="margin-top:40px;padding:24px;background:var(--surface,#1e293b);border-radius:12px;">
-      <h2>Technical Reference: Vicat Cement Setting & Soundness Lab (Building Material & Construction)</h2>
-      <p>Cement quality testing: Vicat apparatus standard consistency P, initial setting time (>30 min), final setting time (<600 min) & Le-Chatelier soundness expansion (<10mm).</p>
-      <p>Cement physical testing verifies compliance with Indian Standard IS 269 / IS 4031. Vicat standard consistency ($P \approx 30\%$) determines the baseline water requirement to gauge initial setting time ($0.85P, \ge 30\text{ min}$), final setting time ($< 600\text{ min}$), and Le-Chatelier unburnt free-lime soundness expansion ($0.78P, \le 10\text{ mm}$).</p>
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 2: INTERACTIVE 3D WEBGL APPARATUS (Three.js)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-3d" class="view-section" aria-label="3D Vicat and Le-Chatelier Apparatus">
+      <div class="card" style="padding:14px 18px;">
+        <div class="card-head" style="background:transparent;border:none;padding:0;">
+          <div>
+            <h2 style="font-size:1.15rem;color:#f0fdfa;">3D Vicat Apparatus &amp; Split Le-Chatelier Soundness Assembly</h2>
+            <p style="font-size:0.8rem;color:var(--dim);">Interactive WebGL apparatus viewer modeling the Vicat frame, 1 mm square needle, conical brass mould, and split Le-Chatelier cylinder.</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn primary" id="btn-3d-explode">Explode Assembly</button>
+            <button class="btn active" id="btn-3d-autorot">Auto-Rotate: ON</button>
+            <button class="btn" id="btn-3d-reset">Reset Camera</button>
+          </div>
+        </div>
+
+        <div class="sim3d-layout" style="margin-top:12px;">
+          <div class="sim3d-wrap">
+            <canvas id="sim3d-canvas"></canvas>
+            <div class="sim3d-hint">Drag to Orbit · Scroll to Zoom · Click component card to highlight</div>
+          </div>
+          <aside class="comp-list" id="comp-list">
+            <button class="comp-card active" data-part="frame">
+              <h4>1. VicatApparatusIronFrame (300 g Rod)</h4>
+              <p>Cast-iron stand carrying a vertical 300 g movable plunger rod with locking release pin and 0–40 mm millimeter index scale.</p>
+            </button>
+            <button class="comp-card" data-part="needle">
+              <h4>2. InitialSettingNeedlePlunger &amp; Collar</h4>
+              <p>Interchangeable 10 mm brass consistency plunger, 1.0 mm hardened square needle (IST), and 5.0 mm recessed annular collar (FST).</p>
+            </button>
+            <button class="comp-card" data-part="mould">
+              <h4>3. VicatConicalCementPasteMold</h4>
+              <p>40 mm high non-porous split brass truncated ring (80 mm base / 70 mm top) resting flat upon a non-absorbent glass baseplate.</p>
+            </button>
+            <button class="comp-card" data-part="lechatelier">
+              <h4>4. SplitLeChatelierMoldCylinder</h4>
+              <p>30 mm × 30 mm spring-brass cylinder with a 0.5 mm split and two 165 mm pointed indicator arms quantifying free-lime boiling expansion.</p>
+            </button>
+          </aside>
+        </div>
+      </div>
     </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 3: THEOREMS, FORMULAS & PROOFS (KaTeX)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-theory" class="view-section" aria-label="IS 4031 Equations and Hydration Kinetics">
+      <div class="card" style="padding:16px 18px;">
+        <h2 style="font-size:1.22rem;color:#f0fdfa;">IS 4031 Cement Physical Testing &amp; Hydration Kinetics — Formulations</h2>
+        <p style="font-size:0.82rem;color:var(--dim);margin-top:4px;">Aligned with WBSCTE Diploma in Civil Engineering Syllabus (Building Material &amp; Construction — CE/BMC/S3) &amp; IS 4031 Parts 3–6.</p>
+      </div>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. Standard Consistency (IS 4031-4)</h3>
+          <p>Water mass $W_w$ mixed with dry cement $W_c = 400\text{ g}$ yielding $5\text{–}7\text{ mm}$ penetration from bottom ($33\text{–}35\text{ mm}$ top):</p>
+          <div class="theory-math">
+            $$P = \left(\frac{W_w}{W_c}\right) \times 100\%$$
+            $$z_{\text{top}} + d_{\text{bottom}} = 40.0\;\text{mm}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>2. Derived Water Ratios (Setting, Soundness, Cube)</h3>
+          <p>Once $P\%$ is measured, subsequent IS 4031 tests use standardized percentages of $P$:</p>
+          <div class="theory-math">
+            $$W_{\text{set}} = 0.85\,P \cdot W_c, \qquad W_{\text{sound}} = 0.78\,P \cdot W_c$$
+            $$W_{\text{cube}} = \left(\frac{P}{4} + 3.0\right)\% \cdot (W_c + W_{\text{sand}})$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>3. Setting Times &amp; Annular Collar Physics (IS 4031-5)</h3>
+          <p>Hydration yield stress $\tau_y(t, w/c)$ governs plunger deceleration of $M = 300\text{ g}$:</p>
+          <div class="theory-math">
+            $$d_{\text{bottom}}(t_{\text{IST}}) = 5.0\;\text{mm} \pm 0.5\;\text{mm}\quad (\ge 30\;\text{min})$$
+            $$d_{\text{bottom}}(t_{\text{FST}}) \ge 39.5\;\text{mm}\quad (\le 600\;\text{min})$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>4. Le-Chatelier Soundness Expansion (IS 4031-3)</h3>
+          <p>Boiling accelerates delayed free-lime ($\text{CaO} + \text{H}_2\text{O} \to \text{Ca(OH)}_2$) volume expansion after 24 h curing:</p>
+          <div class="theory-math">
+            $$\Delta L = L_2 - L_1 \le 10.0\;\text{mm}\;(\text{IS 269 / 8112 / 1489})$$
+            $$\Delta L \le 5.0\;\text{mm}\;(\text{Unaerated Cement})$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>5. Bogue Compounds &amp; Flash vs. False Set</h3>
+          <p>Tricalcium aluminate ($C_3A$) drives instant heat release unless retarded by gypsum ($\text{CaSO}_4 \cdot 2\text{H}_2\text{O}$):</p>
+          <div class="theory-math">
+            $$\text{Flash Set: } C_3A + \text{H}_2\text{O} \to \text{Ca-Aluminate Hydrate}$$
+            $$\text{Ettringite Retarding Layer stabilizes } C_3A$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Benchmark OPC 43 Worked Summary</h3>
+          <p>For $W_c = 400\text{ g}$, $P = 29.5\%$ ($118.0\text{ mL}$ gives $d = 6.0\text{ mm}$ from bottom):</p>
+          <div class="theory-math">
+            $$W_{\text{set}} = 100.3\;\text{mL}, \quad \text{IST} = 115\;\text{min}, \quad \text{FST} = 285\;\text{min}$$
+            $$W_{\text{sound}} = 92.0\;\text{mL}, \quad \Delta L = 14.5 - 11.5 = 3.0\;\text{mm}$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 4: CERTIFICATION QUIZ & EXAM
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-quiz" class="view-section" aria-label="IS 4031 Cement Certification Exam">
+      <div class="quiz-shell">
+        <div class="card" style="padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="font-size:1.1rem;color:#f0fdfa;">IS 4031 Cement Testing Certification Exam</h2>
+            <p style="font-size:0.78rem;color:var(--dim);">10 civil engineering materials testing questions covering Standard Consistency, IST/FST, Le-Chatelier expansion, and Bogue hydration.</p>
+          </div>
+          <div class="pill-group">
+            <span class="ov-badge">Question <b id="q-idx">1</b> / 10</span>
+            <span class="ov-badge good">Score: <b id="q-score">0</b> / 10</span>
+          </div>
+        </div>
+
+        <div class="quiz-qcard">
+          <div style="font-size:0.95rem;font-weight:700;color:var(--text);" id="q-text"></div>
+          <div style="display:grid;gap:8px;" id="q-opts"></div>
+          <div class="quiz-feedback" id="q-feedback"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px;">
+            <button class="btn" id="btn-q-restart">Restart Exam</button>
+            <button class="btn primary" id="btn-q-next" disabled>Next Question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="user-guide" id="user-guide">
+      <h3>Standard IS 4031 Testing Procedure &amp; Controls</h3>
+      <ol>
+        <li><strong>Consistency ($P\%$):</strong> Keep gauging time inside $3\text{–}5\text{ minutes}$ with the $10\text{ mm}$ brass plunger resting on $400\text{ g}$ cement paste. Adjust water % until releasing the pin stops at $5.0\text{–}7.0\text{ mm}$ from bottom ($33\text{–}35\text{ mm}$ top reading).</li>
+        <li><strong>Initial &amp; Final Setting Time:</strong> Gauge with $0.85\,P$ water ($400\text{ g}$). Track with the $1.0\text{ mm}$ square needle until bottom penetration reaches $5.0\text{ mm}$ (`IST`), then switch to the $5.0\text{ mm}$ annular collar to verify `FST` (pinpoint center mark, zero outer ring mark).</li>
+        <li><strong>Le-Chatelier Soundness:</strong> Prepare paste with $0.78\,P$ water, cure $24\text{ h}$ at $27^\circ\text{C}$ ($L_1$), boil for $3\text{ h}$, cool, and check $\Delta L = L_2 - L_1 \le 10.0\text{ mm}$. Spread unsound batches for 7-day aeration to convert free $\text{CaO}$ harmlessly.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">NHIT VisualLab &middot; Civil Engineering Building Material Lab (CE/BMC/S3) &middot; #00212b VisualLab V2 Standard</footer>
   </main>
 
-  <script src="../../shared/sidebar/sidebar.js"></script>
-  <script>
-    function switchMode(mode) {
-      document.querySelectorAll('.pill-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('sim-wrapper').style.display = 'none';
-      document.getElementById('model3d-wrapper').style.display = 'none';
-      document.getElementById('explore-wrapper').style.display = 'none';
-      document.getElementById('quiz-wrapper').style.display = 'none';
+  <div class="cert-modal" id="cert-modal">
+    <div class="cert-card">
+      <div style="font:800 0.8rem var(--mono);color:var(--accent);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 style="font-size:1.5rem;color:var(--amber);">Cement Quality Testing Specialist</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified competency in IS 4031 Parts 3, 4 &amp; 5 Physical Cement Testing (CE/BMC/S3)</p>
+      <div style="font:800 1.45rem var(--mono);color:var(--accent-2);" id="cert-score">10 / 10 (100%)</div>
+      <p style="font:600 0.75rem var(--mono);color:var(--muted);" id="cert-date"></p>
+      <div class="pill-group" style="justify-content:center;margin-top:8px;">
+        <button class="btn" id="btn-cert-close">Close</button>
+        <button class="btn success" onclick="window.print()">Print Certificate</button>
+      </div>
+    </div>
+  </div>
 
-      if (mode === 'sim') {
-        document.getElementById('tab-sim').classList.add('active');
-        document.getElementById('sim-wrapper').style.display = 'block';
-      } else if (mode === '3d') {
-        document.getElementById('tab-3d').classList.add('active');
-        document.getElementById('model3d-wrapper').style.display = 'block';
-        if (!window.threeInitialized) init3D();
-      } else if (mode === 'explore') {
-        document.getElementById('tab-explore').classList.add('active');
-        document.getElementById('explore-wrapper').style.display = 'block';
-      } else if (mode === 'quiz') {
-        document.getElementById('tab-quiz').classList.add('active');
-        document.getElementById('quiz-wrapper').style.display = 'block';
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    /* ───────────────────── Web Audio Synthesizer ───────────────────── */
+    const Sound = {
+      enabled: true, ctx: null,
+      ac() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      },
+      tone(freq, dur, type, gain, delay) {
+        try {
+          const ac = this.ac(); if (!ac) return;
+          const t = ac.currentTime + (delay || 0);
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(gain || 0.03, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (e) {}
+      },
+      pinDrop() { this.tone(1100, 0.035, 'square', 0.018); this.tone(320, 0.14, 'triangle', 0.014, 0.04); },
+      boilBubble() { [240, 390, 510].forEach((f, i) => Sound.tone(f, 0.06, 'sine', 0.014, i * 0.07)); },
+      chime() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => Sound.tone(f, 0.4, 'sine', 0.028, i * 0.08)); },
+      error() { this.tone(175, 0.2, 'sawtooth', 0.015); }
+    };
+
+    /* ───────────────────── IS Cement Batches & Hydration Physics ───────────────────── */
+    const CEMENTS = {
+      opc43: { name: 'OPC 43 Grade', code: 'IS 8112', pTrue: 29.5, ist27: 115, fst27: 285, l1: 11.5, l2: 14.5, minIst: 30, blaine: 295, c3a: 8.5, defect: 'none' },
+      opc33: { name: 'OPC 33 Grade', code: 'IS 269', pTrue: 27.5, ist27: 95, fst27: 250, l1: 11.0, l2: 13.8, minIst: 30, blaine: 265, c3a: 7.8, defect: 'none' },
+      opc53: { name: 'OPC 53 Grade', code: 'IS 12269', pTrue: 31.0, ist27: 105, fst27: 265, l1: 12.0, l2: 15.2, minIst: 30, blaine: 315, c3a: 9.2, defect: 'none' },
+      ppc: { name: 'PPC (Pozzolana)', code: 'IS 1489-1', pTrue: 33.0, ist27: 140, fst27: 330, l1: 12.5, l2: 16.0, minIst: 30, blaine: 345, c3a: 6.4, defect: 'none' },
+      lowheat: { name: 'Low-Heat Cement', code: 'IS 12600', pTrue: 28.5, ist27: 185, fst27: 420, l1: 11.0, l2: 13.0, minIst: 60, blaine: 325, c3a: 4.0, defect: 'none' },
+      flash: { name: 'Batch #B-19 (OPC 43)', code: 'IS 8112', pTrue: 30.0, ist27: 14.5, fst27: 48, l1: 12.0, l2: 15.5, minIst: 30, blaine: 305, c3a: 13.5, defect: 'gypsum' },
+      unsound: { name: 'Batch #U-07 (OPC 43)', code: 'IS 8112', pTrue: 29.0, ist27: 105, fst27: 270, l1: 12.5, l2: 27.3, minIst: 30, blaine: 290, c3a: 8.8, defect: 'freelime' }
+    };
+
+    const S = {
+      mode: 'sim', pillar: 'consistency', rtab: 'split', ftab: 'trials',
+      cementKey: 'opc43', waterPct: 29.5, wcMass: 400, tempC: 27,
+      head: 'plunger', gaugeSec: 250, elapsedMin: 0,
+      animZTop: 34.0, targetZTop: 34.0, dBottom: 6.0, dropping: false,
+
+      // Le-Chatelier stage: 0 = dry/filled, 1 = 24h cured (L1), 2 = boiled 3h, 3 = cooled & L2 measured
+      lcStage: 3, lcAerated: false, boilPhase: 0,
+
+      trials: [], logs: [], diagChoice: 'none',
+      zoom: 1, panX: 0, panY: 0, showGrid: true, drag: null,
+      labIndex: 0, completed: {}
+    };
+
+    const cm = () => CEMENTS[S.cementKey];
+
+    function calcConsistencyBottom(wPct) {
+      const c = cm();
+      const diff = wPct - c.pTrue;
+      // Calibrated piecewise response so OPC 43 gives Benchmark Case A exactly:
+      // 26% (-3.5) -> 17.5mm, 28% (-1.5) -> 11.0mm, 29.5% (0) -> 6.0mm, 31% (+1.5) -> 1.5mm
+      let raw;
+      if (diff <= -1.5) raw = 11.0 + (-diff - 1.5) * 3.25;
+      else if (diff <= 0) raw = 6.0 + (-diff / 1.5) * 5.0;
+      else raw = 6.0 - diff * 3.0;
+      if (S.gaugeSec < 180 || S.gaugeSec > 300) raw += 4.5; // Gauging time violation drift
+      return clamp(Math.round(raw * 10) / 10, 0.0, 40.0);
+    }
+
+    function effectiveIST() {
+      const c = cm();
+      const kT = Math.pow(2, (S.tempC - 27) / 14);
+      return +(c.ist27 / kT).toFixed(1);
+    }
+
+    function effectiveFST() {
+      const c = cm();
+      const kT = Math.pow(2, (S.tempC - 27) / 14);
+      return +(c.fst27 / kT).toFixed(1);
+    }
+
+    function calcSettingBottom(tMin) {
+      const ist = effectiveIST(), fst = effectiveFST();
+      if (tMin <= 0) return 0.5;
+      if (tMin <= ist) {
+        const u = Math.pow(tMin / Math.max(1, ist), 1.65);
+        return +(0.5 + u * 4.5).toFixed(1);
+      }
+      const u = clamp((tMin - ist) / Math.max(1, fst - ist), 0, 1.2);
+      return clamp(+(5.0 + Math.pow(Math.min(1, u), 0.92) * 34.5 + (u > 1 ? 0.5 : 0)).toFixed(1), 0, 40.0);
+    }
+
+    function calcLeChatelier() {
+      const c = cm();
+      const l1 = c.l1;
+      const exp = (S.cementKey === 'unsound' && S.lcAerated) ? 4.2 : +(c.l2 - c.l1).toFixed(1);
+      const l2 = +(l1 + exp).toFixed(1);
+      return { l1, l2, exp };
+    }
+
+    function log(msg, kind = '') {
+      S.logs.push({ msg, kind });
+      if (S.logs.length > 22) S.logs.shift();
+      const box = $('audit-log');
+      if (!box) return;
+      box.innerHTML = S.logs.map(l =>
+        `<div style="color:${l.kind === 'good' ? 'var(--accent-2)' : l.kind === 'warn' ? 'var(--amber)' : l.kind === 'bad' ? 'var(--danger)' : 'var(--dim)'}">${l.kind === 'good' ? '&#10003; ' : l.kind === 'bad' ? '&#10007; ' : l.kind === 'warn' ? '! ' : '&middot; '}${l.msg}</div>`
+      ).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updatePenetrationTarget(animateDrop) {
+      let dBot;
+      if (S.pillar === 'consistency' || S.head === 'plunger') {
+        dBot = calcConsistencyBottom(S.waterPct);
+      } else {
+        dBot = calcSettingBottom(S.elapsedMin);
+      }
+      S.dBottom = dBot;
+      S.targetZTop = +(40.0 - dBot).toFixed(1);
+      if (animateDrop) {
+        S.animZTop = 0.0;
+        S.dropping = true;
+        Sound.pinDrop();
+        const stepDrop = () => {
+          S.animZTop += (S.targetZTop - S.animZTop) * 0.22;
+          drawApparatus();
+          if (Math.abs(S.targetZTop - S.animZTop) > 0.15 && S.dropping) {
+            requestAnimationFrame(stepDrop);
+          } else {
+            S.animZTop = S.targetZTop; S.dropping = false; drawApparatus();
+          }
+        };
+        requestAnimationFrame(stepDrop);
+      } else {
+        S.animZTop = S.targetZTop;
       }
     }
 
-    
-          function updateSim() {
-            const p = parseFloat(document.getElementById('cons-p-input').value);
-            const pen = parseFloat(document.getElementById('needle-pen-input').value);
-            const t = parseFloat(document.getElementById('el-time-input').value);
-            const exp = parseFloat(document.getElementById('exp-le-input').value);
-
-            const w_init = 0.85 * p;
-            const w_sound = 0.78 * p;
-
-            let set_str = "HARDENING IN PROGRESS";
-            if (t >= 30 && pen >= 5 && pen <= 7) set_str = `INITIAL SETTING ATTAINED (${t} min > 30 min Standard)`;
-            else if (t < 30) set_str = "FLASH SETTING HAZARD (< 30 min Failure)";
-            else if (t > 600) set_str = "FINAL SETTING EXCEEDED (> 600 min Failure)";
-
-            const sound_str = exp <= 10.0 ? "SOUND CEMENT (Expansion <= 10mm IS 269)" : "UNSOUND CEMENT (> 10mm Free Lime Expansion)";
-
-            document.getElementById('val-winit').innerText = w_init.toFixed(2) + ' % Water (0.85 P)';
-            document.getElementById('val-wsound').innerText = w_sound.toFixed(2) + ' % Water (0.78 P)';
-            document.getElementById('val-set-status').innerText = set_str;
-            document.getElementById('val-sound-status').innerText = sound_str;
-
-            drawVicatApparatus(pen);
-          }
-
-          function drawVicatApparatus(pen) {
-            const ctx = document.getElementById('sim-canvas').getContext('2d');
-            const w = ctx.canvas.width, h = ctx.canvas.height;
-            ctx.clearRect(0, 0, w, h);
-
-            // Mold Base
-            ctx.fillStyle = '#64748b'; ctx.fillRect(w/2 - 70, h - 60, 140, 15);
-            // Cement Paste Mold
-            ctx.fillStyle = '#94a3b8'; ctx.fillRect(w/2 - 50, h - 140, 100, 80);
-
-            // Vicat Plunger Rod
-            const needleBottom = (h - 140) + (40 - pen) * 2;
-            ctx.fillStyle = '#ffd600'; ctx.fillRect(w/2 - 2, 50, 4, needleBottom - 50);
-
-            ctx.fillStyle = '#00e676'; ctx.font = '12px Inter, sans-serif';
-            ctx.fillText(`Vicat Needle Penetration: ${pen} mm from base | Paste Depth: 40 mm`, 40, 25);
-          }
-        
-
-    // 3D Model Viewer Initializer
-    function init3D() {
-      window.threeInitialized = true;
-      const container = document.getElementById('sim3d-canvas');
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
-
-      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(2.5, 1.8, 3.2);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(window.devicePixelRatio);
-      container.appendChild(renderer.domElement);
-
-      const controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-
-      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
-      scene.add(hemiLight);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      dirLight.position.set(5, 10, 7);
-      scene.add(dirLight);
-
-      const loader = new THREE.GLTFLoader();
-      loader.load('../../models/vicat_cement_setting_soundness.glb', function(gltf) {
-        window.model3d = gltf.scene;
-        scene.add(gltf.scene);
-      }, undefined, function(err) {
-        console.warn('Fallback: loading GLB from /frontend/models/');
-        loader.load('/frontend/models/vicat_cement_setting_soundness.glb', function(gltf) {
-          window.model3d = gltf.scene;
-          scene.add(gltf.scene);
+    function runBenchmarkTrials() {
+      if (S.pillar === 'consistency') {
+        S.cementKey = 'opc43'; $('cement-sel').value = 'opc43';
+        S.head = 'plunger'; S.gaugeSec = 250; $('gauge-time-sel').value = '250';
+        document.querySelectorAll('[data-head]').forEach(b => b.classList.toggle('active', b.dataset.head === 'plunger'));
+        const bench = [
+          { w: 26.0, tSec: 220 },
+          { w: 28.0, tSec: 235 },
+          { w: 29.5, tSec: 250 },
+          { w: 31.0, tSec: 245 }
+        ];
+        S.trials = bench.map((tr, i) => {
+          const prevW = S.waterPct;
+          const dBot = calcConsistencyBottom(tr.w);
+          const zTop = +(40.0 - dBot).toFixed(1);
+          const mm = String(Math.floor(tr.tSec / 60)).padStart(2, '0');
+          const ss = String(tr.tSec % 60).padStart(2, '0');
+          return {
+            num: i + 1, cement: 'OPC 43', wPct: tr.w, ml: +(tr.w * 4).toFixed(1),
+            timeStr: `${mm}:${ss}`, zTop, dBot,
+            ok: dBot >= 5.0 && dBot <= 7.0
+          };
         });
+        S.waterPct = 29.5; $('water-pct-rng').value = '29.5';
+        updatePenetrationTarget(true);
+        log('Benchmark Case A (OPC 43) loaded: 29.5% water yields d_bottom = 6.0 mm (P = 29.5%).', 'good');
+      } else if (S.pillar === 'setting') {
+        S.head = 'needle1';
+        document.querySelectorAll('[data-head]').forEach(b => b.classList.toggle('active', b.dataset.head === 'needle1'));
+        S.elapsedMin = effectiveIST();
+        updatePenetrationTarget(true);
+        log(`Benchmark Setting Time: IST = ${S.elapsedMin} min (d_bot = 5.0 mm). FST = ${effectiveFST()} min.`, 'good');
+      } else {
+        S.lcStage = 3;
+        const lc = calcLeChatelier();
+        Sound.boilBubble();
+        log(`Le-Chatelier Benchmark: L1=${lc.l1} mm -> L2=${lc.l2} mm, Expansion ΔL=${lc.exp} mm.`, lc.exp <= 10 ? 'good' : 'bad');
+      }
+      updateAllUI();
+    }
+
+    /* ───────────────────── Canvas Rendering ───────────────────── */
+    const appCanvas = $('apparatus-canvas');
+    const plotCanvas = $('plot-canvas');
+
+    function fitCanvas(cv) {
+      const rect = cv.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width)), h = Math.max(220, Math.round(rect.height));
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawApparatus() {
+      const { ctx, w, h } = fitCanvas(appCanvas);
+      ctx.fillStyle = '#00151d'; ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(S.panX + w / 2, S.panY + h / 2);
+      ctx.scale(S.zoom, S.zoom);
+
+      if (S.showGrid) {
+        ctx.strokeStyle = 'rgba(125, 211, 220, 0.08)'; ctx.lineWidth = 1;
+        for (let gx = -w / 2; gx <= w / 2; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, -h / 2); ctx.lineTo(gx, h / 2); ctx.stroke(); }
+        for (let gy = -h / 2; gy <= h / 2; gy += 32) { ctx.beginPath(); ctx.moveTo(-w / 2, gy); ctx.lineTo(w / 2, gy); ctx.stroke(); }
+      }
+
+      if (S.pillar === 'soundness') drawLeChatelierRig(ctx, w, h);
+      else drawVicatRig(ctx, w, h);
+
+      ctx.restore();
+    }
+
+    function drawVicatRig(ctx, w, h) {
+      const baseY = 165;
+      // Glass Baseplate + Bench
+      ctx.fillStyle = '#073542'; ctx.fillRect(-200, baseY + 12, 400, 18);
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.25)'; ctx.fillRect(-100, baseY, 200, 12);
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.4; ctx.strokeRect(-100, baseY, 200, 12);
+
+      // Gooseneck Cast-Iron Frame
+      ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-165, baseY); ctx.lineTo(-165, -185); ctx.lineTo(35, -185); ctx.lineTo(35, -120);
+      ctx.lineTo(5, -120); ctx.lineTo(5, -155); ctx.lineTo(-132, -155); ctx.lineTo(-132, baseY);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Conical Vicat Mould (40mm tall = 120px -> 3px/mm! 80mm base=240px? Let 2.4px/mm -> 40mm=96px height, base=170px, top=148px)
+      const pxPerMm = 2.6;
+      const mH = 40 * pxPerMm;
+      const mouldTopY = baseY - mH;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-88, baseY); ctx.lineTo(-74, mouldTopY); ctx.lineTo(74, mouldTopY); ctx.lineTo(88, baseY);
+      ctx.closePath();
+      ctx.fillStyle = '#64748b'; ctx.fill();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.stroke();
+      // Cutaway Paste interior
+      ctx.beginPath();
+      ctx.moveTo(-78, baseY); ctx.lineTo(-66, mouldTopY + 1); ctx.lineTo(66, mouldTopY + 1); ctx.lineTo(78, baseY);
+      ctx.closePath();
+      ctx.fillStyle = '#94a3b8'; ctx.fill();
+      ctx.restore();
+
+      // Movable 300g Brass Rod & Attached Tool Head
+      const tipY = mouldTopY + S.animZTop * pxPerMm;
+      const headLen = 50 * pxPerMm * 0.65;
+      const rodTopY = tipY - headLen - 160;
+
+      // Vertical 0-40 mm Graduated Scale on Left Frame
+      const scX = -112;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(scX - 6, mouldTopY - 6, 22, mH + 8);
+      ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(scX - 6, mouldTopY - 6, 22, mH + 8);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1;
+      for (let mm = 0; mm <= 40; mm += 5) {
+        const y = baseY - mm * pxPerMm;
+        ctx.beginPath(); ctx.moveTo(scX + 6, y); ctx.lineTo(scX + (mm % 10 === 0 ? 16 : 11), y); ctx.stroke();
+        if (mm % 10 === 0) {
+          ctx.fillStyle = '#e4f4f6'; ctx.font = '600 9px JetBrains Mono, monospace';
+          ctx.fillText(String(mm), scX - 24, y + 3);
+        }
+      }
+
+      // Draw Movable Brass Rod (mass 300g cap + pointer at base)
+      ctx.fillStyle = '#d97706'; ctx.fillRect(10, rodTopY, 20, headLen + 160 - 40);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(-4, rodTopY - 14, 48, 16); // Top 300g cap
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 8.5px JetBrains Mono, monospace'; ctx.fillText('300g', 8, rodTopY - 3);
+
+      // Indicator pointer pointing to scale
+      const ptrY = baseY - S.dBottom * pxPerMm;
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(10, ptrY); ctx.lineTo(scX + 16, ptrY); ctx.stroke();
+
+      // Attachment Head at bottom of rod (10mm plunger / 1mm square / 5mm collar)
+      ctx.fillStyle = '#fbbf24';
+      if (S.head === 'plunger') {
+        ctx.fillRect(7, tipY - headLen, 26, headLen);
+      } else if (S.head === 'needle1') {
+        ctx.fillRect(18, tipY - headLen, 4, headLen);
+      } else {
+        ctx.fillRect(18.5, tipY - headLen, 3, headLen);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(12, tipY - 12, 16, 10); // recessed 0.5mm collar ring
+      }
+
+      // Dimension callout for d_bottom clearly outside right wall of mould
+      if (S.dBottom > 0.2) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.5)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(24, tipY); ctx.lineTo(106, tipY); ctx.moveTo(88, baseY); ctx.lineTo(106, baseY); ctx.stroke();
+        ctx.setLineDash([]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(104, tipY); ctx.lineTo(104, baseY); ctx.stroke();
+        ctx.fillStyle = '#34d399'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText(`d_bot = ${S.dBottom.toFixed(1)} mm`, 112, (tipY + baseY) / 2 + 3);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#92b6bf'; ctx.font = '600 9.5px JetBrains Mono, monospace';
+      ctx.fillText('GLASS BASEPLATE', -54, baseY + 24);
+    }
+
+    function drawLeChatelierRig(ctx, w, h) {
+      const lc = calcLeChatelier();
+      const stage = S.lcStage;
+      const curGap = stage === 0 ? 10.0 : stage === 1 ? lc.l1 : stage === 2 ? lc.l1 + lc.exp * 0.85 : lc.l2;
+
+      // Boiling Water Bath Tank when Stage >= 2
+      if (stage >= 1) {
+        ctx.fillStyle = stage === 2 ? 'rgba(251, 113, 133, 0.14)' : 'rgba(34, 211, 238, 0.12)';
+        ctx.strokeStyle = stage === 2 ? '#fb7185' : '#22d3ee'; ctx.lineWidth = 1.8;
+        ctx.fillRect(-190, -45, 380, 190); ctx.strokeRect(-190, -45, 380, 190);
+        ctx.fillStyle = stage === 2 ? '#fb7185' : '#22d3ee'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText(stage === 2 ? 'BOILING WATER BATH (100°C · 3 HOURS)' : 'CURING WATER BATH (27°C ± 2°C)', -176, -54);
+
+        if (stage === 2) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
+          for (let b = 0; b < 14; b++) {
+            const bx = -160 + (b * 26) % 320;
+            const by = 135 - ((S.boilPhase * 40 + b * 23) % 165);
+            ctx.beginPath(); ctx.arc(bx, by, 3 + (b % 3), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // Split Brass Le-Chatelier Cylinder + Twin 165mm Arms
+      const cylX = -70, cylY = 55;
+      ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cylX, cylY, 44, 0.12, Math.PI * 2 - 0.12); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(cylX, cylY, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 9px JetBrains Mono, monospace'; ctx.fillText('0.78P Paste', cylX - 30, cylY + 3);
+
+      // Diverging Twin 165mm Pointer Arms proportional to curGap
+      const halfPx = clamp(curGap * 3.0, 10, 88);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cylX + 42, cylY - 4); ctx.lineTo(145, cylY - halfPx); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cylX + 42, cylY + 4); ctx.lineTo(145, cylY + halfPx); ctx.stroke();
+
+      // Vernier Caliper Gap Reader at Tips (x = 145)
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(155, cylY - halfPx); ctx.lineTo(155, cylY + halfPx); ctx.stroke();
+      ctx.fillStyle = '#34d399'; ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText(`Gap = ${curGap.toFixed(1)} mm`, 164, cylY + 4);
+      if (stage >= 2) {
+        ctx.fillStyle = lc.exp <= 10 ? '#34d399' : '#fb7185';
+        ctx.fillText(`ΔL = ${lc.exp.toFixed(1)} mm (${lc.exp <= 10 ? 'SOUND ≤10mm' : 'UNSOUND!'})`, -40, 178);
+      }
+    }
+
+    function drawRightPlots() {
+      const { ctx, w, h } = fitCanvas(plotCanvas);
+      ctx.fillStyle = '#00131a'; ctx.fillRect(0, 0, w, h);
+
+      if (S.rtab === 'split') {
+        const splitX = Math.round(w * 0.42);
+        drawPasteSurfaceZoom(ctx, 0, 0, splitX - 1, h);
+        ctx.strokeStyle = 'rgba(125, 211, 220, 0.28)'; ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
+        drawPenetrationCurve(ctx, splitX + 1, 0, w - splitX - 1, h);
+      } else if (S.rtab === 'bogue') {
+        drawBogueHydration(ctx, w, h);
+      } else {
+        drawScaleVernierZoom(ctx, w, h);
+      }
+    }
+
+    function drawPasteSurfaceZoom(ctx, ox, oy, w, h) {
+      ctx.save(); ctx.translate(ox, oy);
+      ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+      const cx = w / 2, cy = h / 2 + 10, R = Math.min(w, h) * 0.35;
+
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 9.5px JetBrains Mono, monospace';
+      ctx.fillText('10x PASTE TOP SURFACE', 10, 18);
+
+      ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Impression depends on Head & Penetration!
+      if (S.head === 'plunger') {
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e4f4f6'; ctx.font = '600 9.5px JetBrains Mono, monospace';
+        ctx.fillText(`10mm Plunger (d=${S.dBottom}mm)`, 10, h - 10);
+      } else if (S.head === 'needle1') {
+        const sz = clamp(10 - (S.dBottom / 40) * 6, 3, 10);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(cx - sz / 2, cy - sz / 2, sz, sz);
+        ctx.fillStyle = '#e4f4f6'; ctx.font = '600 9.5px JetBrains Mono, monospace';
+        ctx.fillText(`1mm Needle (${S.dBottom <= 5.5 ? 'IST REACHED' : 'Plastic'})`, 10, h - 10);
+      } else {
+        // 5mm Annular Collar: pre-FST leaves outer ring + center dot; FST leaves ONLY pinpoint!
+        const isFST = S.dBottom >= 39.2;
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+        if (!isFST) {
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = isFST ? '#34d399' : '#fbbf24'; ctx.font = '700 9.5px JetBrains Mono, monospace';
+        ctx.fillText(isFST ? 'FST: NO OUTER RING MARK!' : 'Pre-Final: Ring Visible', 10, h - 10);
+      }
+      ctx.restore();
+    }
+
+    function drawPenetrationCurve(ctx, ox, oy, w, h) {
+      ctx.save(); ctx.translate(ox, oy);
+      ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+      const pL = 44, pR = 16, pT = 32, pB = 34;
+
+      if (S.pillar === 'consistency') {
+        const X = wp => pL + ((wp - 25) / 11) * (w - pL - pR);
+        const Y = d => h - pB - (d / 40) * (h - pT - pB);
+        ctx.fillStyle = '#22d3ee'; ctx.font = '700 9.5px JetBrains Mono, monospace';
+        ctx.fillText('PENETRATION vs. WATER %', 10, 18);
+
+        // Target 5-7 mm Band
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.2)';
+        ctx.fillRect(pL, Y(7), w - pL - pR, Y(5) - Y(7));
+
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let wp = 25; wp <= 35; wp += 0.25) {
+          const d = calcConsistencyBottom(wp);
+          wp === 25 ? ctx.moveTo(X(wp), Y(d)) : ctx.lineTo(X(wp), Y(d));
+        }
+        ctx.stroke();
+
+        // Trial dots
+        S.trials.forEach(tr => {
+          ctx.fillStyle = tr.ok ? '#34d399' : '#22d3ee';
+          ctx.beginPath(); ctx.arc(X(tr.wPct), Y(tr.dBot), 4, 0, Math.PI * 2); ctx.fill();
+        });
+        // Current marker
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath(); ctx.arc(X(S.waterPct), Y(S.dBottom), 4.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#92b6bf'; ctx.font = '600 9px JetBrains Mono, monospace';
+        ctx.fillText('25%', pL, h - 10); ctx.fillText('35%', w - pR - 20, h - 10);
+        ctx.fillText('5-7mm Target', pL + 4, Y(7) - 4);
+      } else {
+        // Setting Time Penetration Curve vs Elapsed Time
+        const maxT = Math.max(400, effectiveFST() * 1.15);
+        const X = t => pL + (t / maxT) * (w - pL - pR);
+        const Y = d => h - pB - (d / 40) * (h - pT - pB);
+        ctx.fillStyle = '#22d3ee'; ctx.font = '700 9.5px JetBrains Mono, monospace';
+        ctx.fillText('SETTING TIME CURVE (IST / FST)', 10, 18);
+
+        const ist = effectiveIST(), fst = effectiveFST();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)'; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(X(ist), pT); ctx.lineTo(X(ist), h - pB); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(X(fst), pT); ctx.lineTo(X(fst), h - pB); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let t = 0; t <= maxT; t += maxT / 60) {
+          const d = calcSettingBottom(t);
+          t === 0 ? ctx.moveTo(X(t), Y(d)) : ctx.lineTo(X(t), Y(d));
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(X(S.elapsedMin), Y(calcSettingBottom(S.elapsedMin)), 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.font = '600 9px JetBrains Mono, monospace';
+        ctx.fillText(`IST:${ist}m`, X(ist) + 3, pT + 10);
+        ctx.fillText(`FST:${fst}m`, X(fst) - 44, h - pB - 8);
+      }
+      ctx.restore();
+    }
+
+    function drawBogueHydration(ctx, w, h) {
+      const c = cm();
+      ctx.fillStyle = '#22d3ee'; ctx.font = '700 10.5px JetBrains Mono, monospace';
+      ctx.fillText(`BOGUE COMPOUND HEAT OF HYDRATION (${c.name})`, 16, 22);
+      const pL = 44, pB = 40;
+      ctx.strokeStyle = 'rgba(125,211,220,0.2)'; ctx.beginPath(); ctx.moveTo(pL, 38); ctx.lineTo(pL, h - pB); ctx.lineTo(w - 20, h - pB); ctx.stroke();
+
+      // C3A initial spike curve
+      ctx.strokeStyle = c.defect === 'gypsum' ? '#fb7185' : '#fbbf24'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let t = 0; t <= 100; t++) {
+        const x = pL + (t / 100) * (w - pL - 25);
+        const c3aSpike = (c.c3a / 13) * Math.exp(-Math.pow((t - (c.defect === 'gypsum' ? 8 : 15)) / 7, 2));
+        const c3sMain = 0.72 * Math.exp(-Math.pow((t - 58) / 22, 2));
+        const y = h - pB - (c3aSpike + c3sMain) * (h - 95);
+        t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#92b6bf'; ctx.font = '600 10px JetBrains Mono, monospace';
+      ctx.fillText(`C3A = ${c.c3a}% · Blaine = ${c.blaine} m²/kg · Peak C3A (${c.defect==='gypsum'?'UNRETARDED FLASH SET':'Gypsum Ettringite Peak'})`, 16, h - 12);
+    }
+
+    function drawScaleVernierZoom(ctx, w, h) {
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText('10x MAGNIFIED VICAT SCALE & LE-CHATELIER GAP', 16, 24);
+      const lc = calcLeChatelier();
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 22px JetBrains Mono, monospace';
+      ctx.fillText(`Bottom d = ${S.dBottom.toFixed(1)} mm`, 24, 90);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillText(`Top Scale z = ${(40 - S.dBottom).toFixed(1)} mm`, 24, 130);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(`Soundness ΔL = ${lc.l2} - ${lc.l1} = ${lc.exp} mm`, 24, 180);
+    }
+
+    /* ───────────────────── Ledger & UI Sync ───────────────────── */
+    function renderLedger() {
+      const thead = $('ledger-thead'), tbody = $('ledger-tbody');
+      if (S.ftab === 'trials') {
+        thead.innerHTML = '<tr><th>Trial #</th><th>Cement</th><th>Water %</th><th>Vol (mL)</th><th>Gauging</th><th>Top z (mm)</th><th>Bottom d (mm)</th><th>IS 4031-4 Status</th></tr>';
+        if (!S.trials.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">Click Run Benchmark Trials or Log Trial to record trials.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = S.trials.map(tr => `<tr>
+          <td>${tr.num}</td><td>${tr.cement}</td><td>${tr.wPct.toFixed(1)}%</td><td>${tr.ml.toFixed(1)}</td><td>${tr.timeStr}</td><td>${tr.zTop.toFixed(1)}</td>
+          <td style="color:${tr.ok ? 'var(--accent-2)' : 'var(--amber)'};font-weight:700;">${tr.dBot.toFixed(1)} mm</td>
+          <td style="color:${tr.ok ? 'var(--accent-2)' : 'var(--dim)'};">${tr.ok ? 'CONSISTENCY P ATTAINED' : (tr.dBot > 7 ? 'Too Stiff (+Water)' : 'Too Wet (-Water)')}</td>
+        </tr>`).join('');
+      } else {
+        thead.innerHTML = '<tr><th>Cement Grade</th><th>Spec</th><th>Typ. P%</th><th>Min IST</th><th>Max FST</th><th>Max ΔL</th></tr>';
+        tbody.innerHTML = `
+          <tr><td>OPC 33 Grade</td><td>IS 269</td><td>26–30%</td><td>≥ 30 min</td><td>≤ 600 min</td><td>≤ 10.0 mm</td></tr>
+          <tr><td>OPC 43 Grade</td><td>IS 8112</td><td>27–31%</td><td>≥ 30 min</td><td>≤ 600 min</td><td>≤ 10.0 mm</td></tr>
+          <tr><td>OPC 53 Grade</td><td>IS 12269</td><td>28–33%</td><td>≥ 30 min</td><td>≤ 600 min</td><td>≤ 10.0 mm</td></tr>
+          <tr><td>PPC (Pozzolana)</td><td>IS 1489-1</td><td>30–35%</td><td>≥ 30 min</td><td>≤ 600 min</td><td>≤ 10.0 mm</td></tr>
+          <tr><td>Low-Heat Cement</td><td>IS 12600</td><td>27–31%</td><td>≥ 60 min</td><td>≤ 600 min</td><td>≤ 10.0 mm</td></tr>
+        `;
+      }
+    }
+
+    function updateAllUI() {
+      const c = cm();
+      const ist = effectiveIST(), fst = effectiveFST();
+      const lc = calcLeChatelier();
+      const pCons = c.pTrue;
+      const wSetMl = +(0.85 * (pCons / 100) * S.wcMass).toFixed(1);
+      const wSoundMl = +(0.78 * (pCons / 100) * S.wcMass).toFixed(1);
+      const wCubePct = +(pCons / 4 + 3.0).toFixed(2);
+
+      // Gauging window 3-5 min
+      const mm = String(Math.floor(S.gaugeSec / 60)).padStart(2, '0');
+      const ss = String(S.gaugeSec % 60).padStart(2, '0');
+      const gOk = S.gaugeSec >= 180 && S.gaugeSec <= 300;
+      $('lbl-gauge-sec').textContent = `${mm}:${ss}`;
+      $('badge-gaug-window').textContent = gOk ? `Gauging: ${mm}:${ss} (Valid 3–5m)` : `VIOLATION: ${mm}:${ss} Outside 3–5m!`;
+      $('badge-gaug-window').className = 'ov-badge ' + (gOk ? 'good' : 'danger');
+
+      const qcOk = ist >= c.minIst && fst <= 600 && lc.exp <= 10.0;
+      $('badge-batch-qc').textContent = qcOk ? `${c.code} COMPLIANT` : `REJECT (${ist < c.minIst ? 'FLASH SET' : 'UNSOUND'})`;
+      $('badge-batch-qc').className = 'ov-badge ' + (qcOk ? 'good' : 'danger');
+
+      $('lbl-water-pct').textContent = `${S.waterPct.toFixed(1)}%`;
+      $('lbl-water-ml').textContent = `${(S.waterPct * 4).toFixed(1)} mL`;
+      $('lbl-temp-val').textContent = `${S.tempC}°C`;
+      $('lbl-lc-water').textContent = `${wSoundMl.toFixed(1)} mL`;
+      $('lbl-lc-exp').textContent = `ΔL = ${lc.exp.toFixed(1)} mm`;
+      $('lbl-lc-stage').textContent = ['Mould Filled', '24h Cured (L1)', 'Boiling 3h', 'Cooled (L2 Ready)'][S.lcStage];
+
+      $('hud-head').textContent = S.head === 'plunger' ? '10mm Plunger' : (S.head === 'needle1' ? '1mm Square' : '5mm Collar');
+      $('hud-dbot').textContent = S.dBottom.toFixed(1);
+      $('hud-water').textContent = `${S.waterPct.toFixed(1)}%`;
+      $('hud-temp').textContent = `${S.tempC}°C`;
+      $('hud-time').textContent = `${S.elapsedMin} min`;
+      $('ov-ztop').textContent = `${(40 - S.dBottom).toFixed(1)} mm`;
+      $('ov-dbot').textContent = `${S.dBottom.toFixed(1)} mm`;
+
+      // Right 6 Digital Panel Meters
+      $('m-p-val').textContent = `${pCons.toFixed(1)}%`;
+      $('m-p-sub').textContent = `Target 5–7 mm @ ${(pCons * 4).toFixed(1)} mL`;
+      $('m-mix-val').textContent = `${wSetMl} / ${wSoundMl} mL`;
+      $('m-mix-sub').textContent = `0.85P (${(0.85*pCons).toFixed(2)}%) · 0.78P (${(0.78*pCons).toFixed(2)}%)`;
+
+      $('m-ist-val').textContent = `${ist} min`;
+      $('dmm-ist').className = 'dmm ' + (ist >= c.minIst ? 'good' : 'bad');
+      $('m-ist-sub').textContent = `IS Min ≥ ${c.minIst} min (${ist >= c.minIst ? 'PASS' : 'FLASH SET!'})`;
+
+      $('m-fst-val').textContent = `${fst} min`;
+      $('dmm-fst').className = 'dmm ' + (fst <= 600 ? 'good' : 'bad');
+      $('m-fst-sub').textContent = `IS Max ≤ 600 min (${fst <= 600 ? 'PASS' : 'FAIL'})`;
+
+      $('m-lc-val').textContent = `${lc.exp.toFixed(1)} mm`;
+      $('dmm-lc').className = 'dmm ' + (lc.exp <= 10 ? 'good' : 'bad');
+      $('m-lc-sub').textContent = `L1=${lc.l1} → L2=${lc.l2}mm (${lc.exp <= 10 ? '≤10 PASS' : '>10 UNSOUND'})`;
+
+      $('m-mortar-val').textContent = `${wCubePct}%`;
+      $('m-mortar-sub').textContent = `IS 4031-6 Cube: ${(wCubePct * 8).toFixed(1)} mL (800g)`;
+
+      if (window.katex) {
+        let tex = '';
+        if (S.pillar === 'consistency') {
+          tex = `P = \\frac{${(pCons * 4).toFixed(1)}}{400} \\times 100 = \\mathbf{${pCons.toFixed(1)}\\%}, \\quad z_{\\text{top}} + d_{\\text{bot}} = ${(40 - S.dBottom).toFixed(1)} + ${S.dBottom.toFixed(1)} = 40.0\\text{ mm}`;
+        } else if (S.pillar === 'setting') {
+          tex = `W_{\\text{set}} = 0.85(${pCons.toFixed(1)}\\%)\\times 400 = ${wSetMl}\\text{ mL}, \\quad \\text{IST} = ${ist}\\text{ min}, \\quad \\text{FST} = ${fst}\\text{ min}`;
+        } else {
+          tex = `\\Delta L = L_2 - L_1 = ${lc.l2.toFixed(1)} - ${lc.l1.toFixed(1)} = \\mathbf{${lc.exp.toFixed(1)}\\text{ mm}}\\quad (\\le 10.0\\text{ mm})`;
+        }
+        katex.render(tex, $('proof-math'), { displayMode: true, throwOnError: false });
+      }
+
+      renderLedger();
+      renderChallengeHUD();
+      drawApparatus();
+      drawRightPlots();
+    }
+
+    /* ───────────────────── 9 Progressive IS 4031 QC Labs ───────────────────── */
+    const LABS = [
+      {
+        title: '1 · Bracketing Trial Paste Ratios (OPC 43)',
+        objective: 'Run 4 systematic trials within 3–5 min gauging window on OPC 43 until 10mm plunger rests inside 5.0–7.0 mm from bottom.',
+        setup() { switchPillar('consistency'); runBenchmarkTrials(); },
+        checks: [
+          { label: 'At least 4 trial mixes logged', test: () => S.trials.length >= 4 },
+          { label: 'Gauging time inside 3–5 min window', test: () => S.gaugeSec >= 180 && S.gaugeSec <= 300 },
+          { label: 'Penetration within 5.0–7.0 mm (P = 29.5%)', test: () => S.dBottom >= 5.0 && S.dBottom <= 7.0 }
+        ],
+        proof: () => 'OPC 43 trials: 26% (17.5mm), 28% (11.0mm), 29.5% (6.0mm = Consistency P!), 31% (1.5mm).',
+        fix: { label: 'Run Benchmark A', fn: runBenchmarkTrials }
+      },
+      {
+        title: '2 · PPC Fineness vs. Water Demand',
+        objective: 'Switch to finer PPC Pozzolana cement (Blaine 345 m²/kg) and observe increased water demand P = 33.0% vs. OPC 33 (27.5%).',
+        setup() { switchPillar('consistency'); S.cementKey = 'ppc'; $('cement-sel').value = 'ppc'; S.waterPct = 33.0; $('water-pct-rng').value = '33.0'; updatePenetrationTarget(true); },
+        checks: [
+          { label: 'PPC cement sample active', test: () => S.cementKey === 'ppc' },
+          { label: 'Standard Consistency P = 33.0% confirmed', test: () => Math.abs(S.dBottom - 6.0) <= 1.0 && Math.abs(S.waterPct - 33.0) < 0.2 }
+        ],
+        proof: () => 'Higher specific surface area (PPC Blaine 345 vs OPC 33 Blaine 265) requires extra surface-wetting water (+5.5%).'
+      },
+      {
+        title: '3 · Procedural Gauging Blunder Audit',
+        objective: 'Diagnose why readings shifted unexpectedly when gauging took 06:15 (>5 min rule). Restore 04:10 valid gauging time.',
+        setup() { switchPillar('consistency'); S.cementKey = 'opc43'; $('cement-sel').value = 'opc43'; S.waterPct = 29.5; S.gaugeSec = 375; $('gauge-time-sel').value = '375'; $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; updatePenetrationTarget(true); },
+        checks: [
+          { label: 'Root cause selected: Gauging outside 3–5 min', test: () => S.diagChoice === 'gauging' },
+          { label: 'Gauging restored to valid 3–5 min window', test: () => S.gaugeSec >= 180 && S.gaugeSec <= 300 }
+        ],
+        proof: () => 'Premature partial hydration during mixing beyond 5 minutes falsely stiffens the paste, breaking IS 4031-4 validity.',
+        fix: { label: 'Fix Gauging & Diagnose', fn: () => { S.gaugeSec = 250; $('gauge-time-sel').value = '250'; S.diagChoice = 'gauging'; $('diag-select').value = 'gauging'; updatePenetrationTarget(true); updateAllUI(); } }
+      },
+      {
+        title: '4 · Full IST & FST Characterization',
+        objective: 'Using 0.85P water on OPC 43, measure IST = 115 min (1mm needle) and verify FST = 285 min (5mm collar, zero ring mark).',
+        setup() { switchPillar('setting'); S.cementKey = 'opc43'; $('cement-sel').value = 'opc43'; S.tempC = 27; $('temp-rng').value = '27'; S.head = 'collar5'; document.querySelectorAll('[data-head]').forEach(b=>b.classList.toggle('active', b.dataset.head==='collar5')); S.elapsedMin = effectiveFST(); updatePenetrationTarget(true); },
+        checks: [
+          { label: 'IST ≥ 30 min (OPC 43 = 115 min)', test: () => effectiveIST() >= 30 },
+          { label: 'FST ≤ 600 min & annular collar at FST', test: () => effectiveFST() <= 600 && S.dBottom >= 39.2 }
+        ],
+        proof: () => `W_set = 100.3 mL (0.85×29.5%). IST = ${effectiveIST()} min; FST = ${effectiveFST()} min.`
+      },
+      {
+        title: '5 · Flash Set Batch Rejection (#B-19)',
+        objective: 'Test Defective Batch B-19 (IST = 14.5 min < 30 min IS 8112 limit!), diagnose missing Gypsum retarder, and issue rejection.',
+        setup() { switchPillar('setting'); S.cementKey = 'flash'; $('cement-sel').value = 'flash'; S.tempC = 27; $('temp-rng').value = '27'; S.elapsedMin = 14.5; $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; updatePenetrationTarget(true); },
+        checks: [
+          { label: 'Flash Set defect detected (IST < 30 min)', test: () => effectiveIST() < 30 },
+          { label: 'Root cause: Insufficient Gypsum (Rapid C3A)', test: () => S.diagChoice === 'gypsum' }
+        ],
+        proof: () => 'Without adequate gypsum (CaSO4·2H2O), C3A hydrates instantaneously (14.5 min < 30 min mandatory) — REJECT Batch #B-19!',
+        fix: { label: 'Confirm Flash Set Audit', fn: () => { S.diagChoice = 'gypsum'; $('diag-select').value = 'gypsum'; updateAllUI(); } }
+      },
+      {
+        title: '6 · Hot-Weather Ambient Acceleration (42°C)',
+        objective: 'Raise curing temperature on OPC 43 from 27°C to 42°C and observe IST compressing below 60 min due to Arrhenius hydration.',
+        setup() { switchPillar('setting'); S.cementKey = 'opc43'; $('cement-sel').value = 'opc43'; S.tempC = 27; $('temp-rng').value = '27'; },
+        checks: [
+          { label: 'Lab ambient temperature ≥ 40°C', test: () => S.tempC >= 40 },
+          { label: 'Accelerated IST < 60 min observed', test: () => effectiveIST() < 60 }
+        ],
+        proof: () => `At ${S.tempC}°C, hydration doubles roughly every 14°C, compressing OPC 43 IST from 115 min to ${effectiveIST()} min.`,
+        fix: { label: 'Set Temp to 42°C', fn: () => { S.tempC = 42; $('temp-rng').value = '42'; S.elapsedMin = effectiveIST(); updatePenetrationTarget(true); updateAllUI(); } }
+      },
+      {
+        title: '7 · Standard OPC Le-Chatelier Soundness',
+        objective: 'Gauge OPC 43 with 0.78P water (92.0 mL), cure 24h, boil 3h, and verify ΔL = 3.0 mm ≤ 10.0 mm (IS 8112 PASS).',
+        setup() { switchPillar('soundness'); S.cementKey = 'opc43'; $('cement-sel').value = 'opc43'; S.lcStage = 0; },
+        checks: [
+          { label: 'Boiling & cooling completed (Stage 3)', test: () => S.lcStage === 3 },
+          { label: 'Expansion ΔL ≤ 10.0 mm (3.0 mm PASS)', test: () => calcLeChatelier().exp <= 10.0 }
+        ],
+        proof: () => 'L1 = 11.5 mm, L2 = 14.5 mm -> Expansion ΔL = 3.0 mm ≤ 10.0 mm IS limit (Sound Cement).',
+        fix: { label: 'Complete Boil & Measure', fn: () => { S.lcStage = 3; Sound.boilBubble(); updateAllUI(); } }
+      },
+      {
+        title: '8 · Unsound Free-Lime Cement Rejection (#U-07)',
+        objective: 'Boil Unsound Batch U-07 and catch severe ΔL = 14.8 mm (> 10.0 mm failure) driven by uncombined CaO hydration.',
+        setup() { switchPillar('soundness'); S.cementKey = 'unsound'; $('cement-sel').value = 'unsound'; S.lcAerated = false; S.lcStage = 3; $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; },
+        checks: [
+          { label: 'Excess expansion ΔL > 10.0 mm detected', test: () => calcLeChatelier().exp > 10.0 },
+          { label: 'Root cause: Excess free CaO lime selected', test: () => S.diagChoice === 'freelime' }
+        ],
+        proof: () => 'Uncombined CaO hydrates slowly inside hardened concrete, causing expansion cracking (ΔL = 14.8 mm > 10 mm).',
+        fix: { label: 'Flag Free-Lime Unsound', fn: () => { S.diagChoice = 'freelime'; $('diag-select').value = 'freelime'; updateAllUI(); } }
+      },
+      {
+        title: '9 · 7-Day Aeration Remediation Experiment',
+        objective: 'Apply 7-day thin-layer aeration treatment to Batch U-07 (converting free CaO -> Ca(OH)2) and verify ΔL drops to 4.2 mm (PASS).',
+        setup() { switchPillar('soundness'); S.cementKey = 'unsound'; $('cement-sel').value = 'unsound'; S.lcAerated = false; S.lcStage = 3; },
+        checks: [
+          { label: '7-Day Aeration Treatment applied', test: () => S.lcAerated },
+          { label: 'Post-aeration expansion ΔL ≤ 5.0 mm (4.2 mm)', test: () => calcLeChatelier().exp <= 5.0 }
+        ],
+        proof: () => 'Aeration converts unstable free lime CaO to Ca(OH)2 prior to mixing, dropping ΔL from 14.8 mm to 4.2 mm (IS 4031-3 PASS).',
+        fix: { label: 'Apply 7-Day Aeration', fn: () => { S.lcAerated = true; Sound.chime(); updateAllUI(); } }
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const sel = $('lab-select');
+      if (!sel.options.length) LABS.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = l.title; sel.appendChild(o); });
+      sel.value = String(S.labIndex);
+      const lab = LABS[S.labIndex];
+      $('lab-objective').innerHTML = `<strong>${lab.title}:</strong> ${lab.objective}`;
+      $('lab-checks').innerHTML = lab.checks.map(ch => {
+        let pass = false; try { pass = !!ch.test(); } catch (e) {}
+        return `<div class="pred-row ${pass ? 'pass' : ''}"><span>${ch.label}</span><span class="pred-tag">${pass ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      const fixBtn = $('btn-lab-fix');
+      if (lab.fix) { fixBtn.classList.remove('hidden'); fixBtn.textContent = lab.fix.label; }
+      else fixBtn.classList.add('hidden');
+
+      const done = Object.keys(S.completed).length;
+      $('badge-lab-progress').textContent = `Completed QC Tests: ${done} / 9`;
+      $('badge-rank').textContent = `Rank: ${done >= 8 ? 'Materials Director' : done >= 5 ? 'Senior QC Engineer' : done >= 2 ? 'Lab Technician' : 'Lab Trainee'}`;
+    }
+
+    function switchPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      $('tray-vicat').classList.toggle('hidden', p === 'soundness');
+      $('tray-soundness').classList.toggle('hidden', p !== 'soundness');
+      $('main-title').textContent = p === 'soundness'
+        ? 'Le-Chatelier Split Cylinder & Boiling Water Bath Rig'
+        : 'Cutaway Vicat Apparatus & Paste Gauging Rig';
+      if (p === 'consistency') { S.head = 'plunger'; S.elapsedMin = 0; }
+      else if (p === 'setting') { S.head = 'needle1'; S.elapsedMin = effectiveIST(); }
+      document.querySelectorAll('[data-head]').forEach(b => b.classList.toggle('active', b.dataset.head === S.head));
+      updatePenetrationTarget(false);
+      updateAllUI();
+    }
+
+    /* ───────────────────── Three.js 3D Apparatus Viewer ───────────────────── */
+    const threeSt = { init: false, ren: null, scene: null, cam: null, parts: {}, explode: false, autoRot: true, theta: 0.72, phi: 1.0, rad: 6.4, drag: false, lx: 0, ly: 0 };
+
+    function init3D() {
+      if (threeSt.init || !window.THREE) return;
+      threeSt.init = true;
+      const cv = $('sim3d-canvas'), wrap = cv.parentElement;
+      const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.setSize(wrap.clientWidth, wrap.clientHeight);
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(44, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.78));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(5, 8, 6); scene.add(dl);
+      const grid = new THREE.GridHelper(10, 16, 0x22d3ee, 0x0a4252); grid.position.y = -2.0; scene.add(grid);
+
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.4 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.78, roughness: 0.25 });
+      const cementMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+
+      const frame = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 1.8), ironMat); base.position.y = -1.6;
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.2, 0.26), ironMat); col.position.set(-0.9, 0.0, 0);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 0.35), ironMat); arm.position.set(-0.25, 1.5, 0);
+      frame.add(base, col, arm); scene.add(frame);
+
+      const needle = new THREE.Group();
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 16), brassMat);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.25, 20), brassMat); cap.position.y = 1.1;
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.65, 16), brassMat); tip.position.y = -1.35;
+      needle.add(rod, cap, tip); needle.position.set(0.25, 0.8, 0); scene.add(needle);
+
+      const mould = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 0.72, 24), brassMat);
+      const paste = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.72, 0.74, 24), cementMat);
+      mould.add(cone, paste); mould.position.set(0.25, -1.14, 0); scene.add(mould);
+
+      const lechatelier = new THREE.Group();
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.55, 24, 1, true, 0.15, Math.PI * 1.9), brassMat);
+      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 8), brassMat); arm1.rotation.z = Math.PI / 2; arm1.position.set(1.1, 0, 0.1);
+      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 8), brassMat); arm2.rotation.z = Math.PI / 2; arm2.position.set(1.1, 0, -0.1);
+      lechatelier.add(cyl, arm1, arm2); lechatelier.position.set(-2.3, -1.2, 0.9); scene.add(lechatelier);
+
+      threeSt.ren = ren; threeSt.scene = scene; threeSt.cam = cam;
+      threeSt.parts = { frame, needle, mould, lechatelier };
+
+      cv.addEventListener('pointerdown', e => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => {
+        if (!threeSt.drag) return;
+        threeSt.theta -= (e.clientX - threeSt.lx) * 0.01;
+        threeSt.phi = clamp(threeSt.phi - (e.clientY - threeSt.ly) * 0.01, 0.35, 2.25);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
       });
+      const stop3 = () => { threeSt.drag = false; };
+      cv.addEventListener('pointerup', stop3); cv.addEventListener('pointercancel', stop3);
+      cv.addEventListener('wheel', e => { e.preventDefault(); threeSt.rad = clamp(threeSt.rad * (e.deltaY > 0 ? 1.1 : 0.9), 3.0, 12.0); }, { passive: false });
 
       function animate() {
         requestAnimationFrame(animate);
-        controls.update();
-        if (window.model3d) window.model3d.rotation.y += 0.003;
-        renderer.render(scene, camera);
+        if (threeSt.autoRot && !threeSt.drag) threeSt.theta += 0.004;
+        cam.position.set(threeSt.rad * Math.sin(threeSt.phi) * Math.sin(threeSt.theta), threeSt.rad * Math.cos(threeSt.phi), threeSt.rad * Math.sin(threeSt.phi) * Math.cos(threeSt.theta));
+        cam.lookAt(-0.2, -0.3, 0);
+        const ex = threeSt.explode ? 1 : 0;
+        needle.position.y += ((0.8 + ex * 0.8) - needle.position.y) * 0.1;
+        mould.position.x += ((0.25 + ex * 0.7) - mould.position.x) * 0.1;
+        lechatelier.position.x += ((-2.3 - ex * 0.6) - lechatelier.position.x) * 0.1;
+        ren.render(scene, cam);
       }
       animate();
     }
 
-    function selectComp(name) {
-      document.querySelectorAll('.comp-btn').forEach(b => b.classList.remove('active'));
-      const btn = document.getElementById('btn-comp-' + name);
-      if (btn) btn.classList.add('active');
+    function highlight3DPart(key) {
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.classList.toggle('active', c.dataset.part === key));
+      Object.entries(threeSt.parts).forEach(([k, obj]) => {
+        obj.traverse(ch => { if (ch.material && ch.material.emissive) ch.material.emissive.setHex(k === key ? 0x164e63 : 0x000000); });
+      });
+    }
+
+    /* ───────────────────── 10-Question Certification Quiz ───────────────────── */
+    const QUIZ = [
+      { q: 'What dimensions characterize the brass Vicat plunger used for Standard Consistency (IS 4031-4)?', opts: ['5 mm dia, 40 mm long', '10 mm dia, 50 mm long', '1.0 mm square needle', '30 mm split cylinder'], a: 1, exp: 'IS 4031 Part 4 specifies a 10 mm diameter, 50 mm long cylindrical plunger.' },
+      { q: 'Standard Consistency P% is achieved when the 10 mm plunger settles at what distance from the bottom of the 40 mm mould?', opts: ['5 mm to 7 mm from bottom (33–35 mm from top)', '0 mm to 2 mm from bottom', '20 mm from bottom', '39.5 mm from bottom'], a: 0, exp: 'Target penetration is 5.0–7.0 mm above the glass baseplate (33–35 mm below top).' },
+      { q: 'If 400 g OPC 43 achieves standard consistency with 118.0 mL of water, what is P%?', opts: ['28.0%', '30.5%', '29.5%', '25.5%'], a: 2, exp: 'P = (118.0 / 400) × 100 = 29.5%.' },
+      { q: 'What fraction of consistency water P is required for Initial & Final Setting Time pastes (IS 4031-5)?', opts: ['0.78 P', '1.00 P', '(P/4 + 3.0)%', '0.85 P'], a: 3, exp: 'Setting time test uses 0.85 P; Le-Chatelier soundness uses 0.78 P.' },
+      { q: 'What is the mandatory gauging time window under IS 4031 to mix cement paste and fill the Vicat mould?', opts: ['1 to 2 minutes', '3 to 5 minutes', '8 to 10 minutes', 'Exactly 15 minutes'], a: 1, exp: 'IS 4031 requires gauging strictly between 3 and 5 minutes to avoid premature hydration stiffening.' },
+      { q: 'What are the IS 8112 / IS 269 limits for Initial Setting Time (IST) and Final Setting Time (FST) of OPC?', opts: ['IST ≥ 30 min, FST ≤ 600 min', 'IST ≥ 15 min, FST ≤ 300 min', 'IST ≥ 60 min, FST ≤ 480 min', 'IST ≥ 90 min, FST ≤ 900 min'], a: 0, exp: 'OPC grades require IST >= 30 minutes and FST <= 600 minutes (10 hours).' },
+      { q: 'How is Final Setting Time (FST) visually identified using the 5.0 mm annular collar attachment?', opts: ['Outer annular collar sinks 10 mm', 'No mark at all', 'Center needle makes an impression while the recessed outer circular collar fails to leave an impression', 'Paste cracks radially'], a: 2, exp: 'The collar rim is recessed 0.5 mm behind the needle tip; when only the center point makes an impression, FST is reached.' },
+      { q: 'Which cement chemical compound causes Flash Set when insufficient Gypsum (CaSO4·2H2O) is ground with clinker?', opts: ['C2S (Belite)', 'C3A (Tricalcium Aluminate)', 'C4AF', 'Silica Fume'], a: 1, exp: 'Rapid C3A hydration causes sudden stiffening unless controlled by gypsum forming ettringite.' },
+      { q: 'What is the maximum permissible Le-Chatelier expansion ΔL = L2 − L1 for standard OPC / PPC cements?', opts: ['≤ 2.0 mm', '≤ 20.0 mm', '≤ 0.5 mm', '≤ 10.0 mm'], a: 3, exp: 'IS 269 / IS 8112 / IS 1489 specify expansion ΔL <= 10.0 mm after 3h boiling.' },
+      { q: 'How does 7-day thin-layer aeration fix an unsound cement batch failing Le-Chatelier boiling?', opts: ['Hydrates uncombined free CaO lime harmlessly into Ca(OH)2 before mixing', 'Reduces Blaine fineness', 'Increases C3S content', 'Evaporates gypsum'], a: 0, exp: 'Aeration converts delayed-expanding free CaO into stable calcium hydroxide prior to casting.' }
+    ];
+    let qIdx = 0, qScore = 0, qDone = false;
+
+    function renderQuiz() {
+      const q = QUIZ[qIdx]; qDone = false;
+      $('q-idx').textContent = String(qIdx + 1);
+      $('q-score').textContent = String(qScore);
+      $('q-text').textContent = `${qIdx + 1}. ${q.q}`;
+      $('q-feedback').className = 'quiz-feedback'; $('q-feedback').textContent = '';
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question';
+      const box = $('q-opts'); box.innerHTML = '';
+      q.opts.forEach((opt, idx) => {
+        const b = document.createElement('button'); b.className = 'quiz-opt';
+        b.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+        b.onclick = () => {
+          if (qDone) return; qDone = true;
+          const ok = idx === q.a;
+          b.classList.add(ok ? 'correct' : 'incorrect');
+          if (!ok) box.children[q.a].classList.add('correct');
+          else { qScore++; $('q-score').textContent = String(qScore); Sound.chime(); }
+          if (!ok) Sound.error();
+          $('q-feedback').className = 'quiz-feedback show ' + (ok ? 'good' : 'bad');
+          $('q-feedback').style.border = `1px solid ${ok ? 'var(--accent-2)' : 'var(--danger)'}`;
+          $('q-feedback').style.background = ok ? 'rgba(52,211,153,0.1)' : 'rgba(251,113,133,0.1)';
+          $('q-feedback').textContent = (ok ? 'Correct! ' : 'Incorrect. ') + q.exp;
+          $('btn-q-next').disabled = false;
+        };
+        box.appendChild(b);
+      });
+    }
+
+    /* ───────────────────── Fullscreen & Event Bindings ───────────────────── */
+    function toggleFullscreen() {
+      const card = $('canvas-card');
+      const isFs = !card.classList.contains('fullscreen');
+      card.classList.toggle('fullscreen', isFs);
+      document.body.classList.toggle('is-canvas-fullscreen', isFs);
+      $('fs-label').textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+      if (isFs && card.requestFullscreen) card.requestFullscreen().catch(() => {});
+      else if (!isFs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      drawApparatus(); requestAnimationFrame(drawApparatus); setTimeout(drawApparatus, 80); Sound.pinDrop();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const card = $('canvas-card');
+      if (!document.fullscreenElement && card.classList.contains('fullscreen')) {
+        card.classList.remove('fullscreen');
+        document.body.classList.remove('is-canvas-fullscreen');
+        $('fs-label').textContent = 'Fullscreen';
+        drawApparatus();
+      }
+    });
+
+    function bindEvents() {
+      document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
+        btn.onclick = () => {
+          const m = btn.dataset.mode; S.mode = m;
+          document.querySelectorAll('#mode-tabs .pill').forEach(p => { p.classList.toggle('active', p === btn); p.setAttribute('aria-selected', String(p === btn)); });
+          ['sim', '3d', 'theory', 'quiz'].forEach(k => $('section-' + k).classList.toggle('show', k === m));
+          Sound.pinDrop();
+          if (m === 'sim') setTimeout(() => { drawApparatus(); drawRightPlots(); }, 40);
+          else if (m === '3d') {
+            setTimeout(() => {
+              init3D();
+              if (threeSt.ren) {
+                const wrap = $('sim3d-canvas').parentElement;
+                threeSt.cam.aspect = wrap.clientWidth / wrap.clientHeight;
+                threeSt.cam.updateProjectionMatrix();
+                threeSt.ren.setSize(wrap.clientWidth, wrap.clientHeight);
+              }
+            }, 40);
+          }
+        };
+      });
+
+      document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.onclick = () => switchPillar(b.dataset.pillar));
+      document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-rtab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.rtab = b.dataset.rtab; drawRightPlots();
+      });
+      document.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-ftab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.ftab = b.dataset.ftab; renderLedger();
+      });
+
+      $('btn-audio').onclick = () => {
+        Sound.enabled = !Sound.enabled;
+        $('audio-label').textContent = Sound.enabled ? 'Sound: ON' : 'Sound: OFF';
+        $('btn-audio').setAttribute('aria-pressed', String(Sound.enabled));
+      };
+      $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+      $('btn-fullscreen').onclick = toggleFullscreen;
+
+      $('cement-sel').onchange = function () {
+        S.cementKey = this.value; S.lcAerated = false;
+        S.waterPct = cm().pTrue; $('water-pct-rng').value = String(S.waterPct);
+        updatePenetrationTarget(true);
+        log(`Loaded sample: ${cm().name} (${cm().code}).`);
+        updateAllUI();
+      };
+      $('btn-run-benchmark').onclick = runBenchmarkTrials;
+
+      $('water-pct-rng').oninput = function () { S.waterPct = parseFloat(this.value); updatePenetrationTarget(false); updateAllUI(); };
+      $('temp-rng').oninput = function () { S.tempC = parseInt(this.value, 10); updatePenetrationTarget(false); updateAllUI(); };
+      $('gauge-time-sel').onchange = function () { S.gaugeSec = parseInt(this.value, 10); updatePenetrationTarget(false); updateAllUI(); };
+
+      document.querySelectorAll('.chip-btn[data-head]').forEach(b => b.onclick = () => {
+        S.head = b.dataset.head;
+        document.querySelectorAll('.chip-btn[data-head]').forEach(x => x.classList.toggle('active', x === b));
+        updatePenetrationTarget(false); updateAllUI();
+      });
+
+      $('btn-release-pin').onclick = () => { updatePenetrationTarget(true); updateAllUI(); };
+      $('btn-log-trial').onclick = () => {
+        const mm = String(Math.floor(S.gaugeSec / 60)).padStart(2, '0');
+        const ss = String(S.gaugeSec % 60).padStart(2, '0');
+        S.trials.push({
+          num: S.trials.length + 1, cement: cm().name, wPct: S.waterPct,
+          ml: +(S.waterPct * 4).toFixed(1), timeStr: `${mm}:${ss}`,
+          zTop: +(40 - S.dBottom).toFixed(1), dBot: S.dBottom,
+          ok: S.dBottom >= 5.0 && S.dBottom <= 7.0
+        });
+        Sound.pinDrop(); updateAllUI();
+      };
+
+      $('btn-t-plus15').onclick = () => { S.elapsedMin += 15; updatePenetrationTarget(false); updateAllUI(); };
+      $('btn-t-plus30').onclick = () => { S.elapsedMin += 30; updatePenetrationTarget(false); updateAllUI(); };
+      $('btn-t-fast').onclick = () => {
+        if (S.head === 'collar5') S.elapsedMin = effectiveFST();
+        else { S.head = 'needle1'; document.querySelectorAll('[data-head]').forEach(b => b.classList.toggle('active', b.dataset.head === 'needle1')); S.elapsedMin = effectiveIST(); }
+        updatePenetrationTarget(true); updateAllUI();
+      };
+
+      // Le-Chatelier Buttons
+      $('btn-lc-fill').onclick = () => { S.lcStage = 0; Sound.pinDrop(); updateAllUI(); };
+      $('btn-lc-cure').onclick = () => { S.lcStage = 1; Sound.pinDrop(); updateAllUI(); };
+      $('btn-lc-boil').onclick = () => {
+        S.lcStage = 2; Sound.boilBubble(); updateAllUI();
+        let ticks = 0;
+        const iv = setInterval(() => {
+          S.boilPhase += 0.35; drawApparatus();
+          if (++ticks > 12 || S.lcStage !== 2) clearInterval(iv);
+        }, 70);
+      };
+      $('btn-lc-cool').onclick = () => { S.lcStage = 3; Sound.chime(); updateAllUI(); };
+      $('btn-lc-aerate').onclick = () => { S.lcAerated = true; S.lcStage = 3; Sound.chime(); log('7-day aeration applied: Free CaO hydrated cleanly.', 'good'); updateAllUI(); };
+
+      // Challenge HUD & Exports
+      $('diag-select').onchange = function () { S.diagChoice = this.value; renderChallengeHUD(); };
+      $('lab-select').onchange = function () { S.labIndex = parseInt(this.value, 10); $('diag-box').classList.add('hidden'); renderChallengeHUD(); $('lab-proof-text').classList.remove('show'); };
+      $('btn-lab-load').onclick = () => { $('diag-box').classList.add('hidden'); LABS[S.labIndex].setup(); updateAllUI(); log(`Loaded Lab ${S.labIndex + 1}`); };
+      $('btn-lab-fix').onclick = () => { if (LABS[S.labIndex].fix) LABS[S.labIndex].fix.fn(); };
+      $('btn-lab-proof').onclick = () => { const p = $('lab-proof-text'); p.textContent = LABS[S.labIndex].proof(); p.classList.toggle('show'); };
+      $('btn-lab-verify').onclick = () => {
+        const lab = LABS[S.labIndex];
+        const fails = lab.checks.filter(c => { try { return !c.test(); } catch (e) { return true; } });
+        const box = $('lab-proof-text');
+        if (fails.length) { box.textContent = 'Pending checks:\n• ' + fails.map(f => f.label).join('\n• '); box.classList.add('show'); Sound.error(); return; }
+        S.completed[lab.title] = true; Sound.chime();
+        box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof(); box.classList.add('show'); renderChallengeHUD();
+      };
+      $('btn-lab-next').onclick = () => { S.labIndex = (S.labIndex + 1) % LABS.length; $('diag-box').classList.add('hidden'); renderChallengeHUD(); $('lab-proof-text').classList.remove('show'); };
+
+      $('btn-clear-trials').onclick = () => { S.trials = []; renderLedger(); };
+      $('btn-export-csv').onclick = () => {
+        const rows = [['Trial','Cement','WaterPct','Vol_mL','Gauging','TopZ_mm','BottomD_mm']];
+        S.trials.forEach(t => rows.push([t.num, t.cement, t.wPct, t.ml, t.timeStr, t.zTop, t.dBot]));
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a'); a.href = url; a.download = 'vicat_is4031_report.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 800);
+      };
+      $('btn-export-md').onclick = () => {
+        let md = '| Trial | Water% | mL | z_top | d_bot |\n|---:|---:|---:|---:|---:|\n';
+        S.trials.forEach(t => { md += `| ${t.num} | ${t.wPct}% | ${t.ml} | ${t.zTop} | ${t.dBot} |\n`; });
+        navigator.clipboard?.writeText(md).then(() => log('Copied Markdown IS 4031 report.', 'good')).catch(() => {});
+      };
+
+      // Canvas Pan & Zoom
+      appCanvas.addEventListener('pointerdown', e => { appCanvas.setPointerCapture(e.pointerId); S.drag = { x: e.clientX, y: e.clientY }; appCanvas.classList.add('grabbing'); });
+      appCanvas.addEventListener('pointermove', e => {
+        if (!S.drag) return;
+        S.panX += e.clientX - S.drag.x; S.panY += e.clientY - S.drag.y;
+        S.drag.x = e.clientX; S.drag.y = e.clientY; drawApparatus();
+      });
+      const stopD = () => { S.drag = null; appCanvas.classList.remove('grabbing'); };
+      appCanvas.addEventListener('pointerup', stopD); appCanvas.addEventListener('pointercancel', stopD);
+      appCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const prev = S.zoom; S.zoom = clamp(S.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.4, 3.0);
+        const r = appCanvas.getBoundingClientRect();
+        const lx = e.clientX - r.left - r.width / 2, ly = e.clientY - r.top - r.height / 2;
+        const f = S.zoom / prev; S.panX = lx - (lx - S.panX) * f; S.panY = ly - (ly - S.panY) * f;
+        $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawApparatus();
+      }, { passive: false });
+
+      $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawApparatus(); };
+      $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawApparatus(); };
+      $('btn-zoom-reset').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawApparatus(); };
+      $('btn-zoom-fit').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawApparatus(); };
+      $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawApparatus(); };
+
+      // 3D Controls
+      $('btn-3d-explode').onclick = () => { threeSt.explode = !threeSt.explode; $('btn-3d-explode').textContent = threeSt.explode ? 'Assemble View' : 'Explode Assembly'; };
+      $('btn-3d-autorot').onclick = () => { threeSt.autoRot = !threeSt.autoRot; $('btn-3d-autorot').textContent = `Auto-Rotate: ${threeSt.autoRot ? 'ON' : 'OFF'}`; $('btn-3d-autorot').classList.toggle('active', threeSt.autoRot); };
+      $('btn-3d-reset').onclick = () => { threeSt.theta = 0.72; threeSt.phi = 1.0; threeSt.rad = 6.4; threeSt.explode = false; $('btn-3d-explode').textContent = 'Explode Assembly'; };
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.onclick = () => highlight3DPart(c.dataset.part));
+
+      // Quiz
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else {
+          const pct = Math.round((qScore / QUIZ.length) * 100);
+          $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${pct}%)`;
+          $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+          $('cert-modal').classList.add('active');
+          if (pct >= 70 && window.confetti) try { confetti({ particleCount: 90, spread: 70 }); } catch (e) {}
+        }
+      };
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+      $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', e => {
+        if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+        else if (e.key === '0') $('btn-zoom-reset').click();
+        else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+        else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      });
+      window.addEventListener('resize', () => { drawApparatus(); drawRightPlots(); });
+    }
+
+    function renderStaticKaTeX() {
+      if (window.renderMathInElement) {
+        window.renderMathInElement(document.body, {
+          delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+          throwOnError: false
+        });
+        updateAllUI();
+        return true;
+      }
+      return false;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      updateSim();
+      bindEvents();
+      runBenchmarkTrials();
+      renderQuiz();
+      updateAllUI();
+      if (!renderStaticKaTeX()) {
+        let tries = 0;
+        const iv = setInterval(() => { if (renderStaticKaTeX() || ++tries > 30) clearInterval(iv); }, 150);
+      }
     });
+  })();
   </script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 </body>
 </html>
