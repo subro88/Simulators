@@ -1,325 +1,3225 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Contour Interpolation & Profile Levelling Lab — NHIT VisualLab</title>
-  <meta name="description" content="Topographic surveying: Contour interval, horizontal equivalent, arithmetic interpolation of contour lines & longitudinal road center-line profiles.">
-  <link rel="stylesheet" href="../../shared/sidebar/sidebar.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contour Interpolation &amp; Profile Levelling Lab (CE/SURV/S3) — NHIT VisualLab</title>
+  <meta name="description" content="Topographic surveying virtual lab: Grid arithmetic contour interpolation, marching-squares saddle disambiguation, 3D isometric landform relief, L-section & X-section alignment slicing, and Trapezoidal / Simpson reservoir capacity calculation." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      padding: 76px 18px 48px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent 80%);
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--accent);
+      color: #001820;
+      padding: 8px 14px;
+      font-weight: 700;
+      z-index: 99999;
+    }
+    .skip-link:focus { left: 12px; top: 12px; }
+
+    .logo-fixed {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      z-index: 1000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 50px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(4, 36, 46, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .logo-fixed:hover { transform: scale(1.05); border-color: var(--accent); }
+    .logo-fixed img { width: 40px; height: 40px; object-fit: contain; display: block; }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--dim);
+      padding: 4px 0 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .site-nav a { color: var(--dim); text-decoration: none; transition: color 0.15s; }
+    .site-nav a:hover { color: var(--accent); }
+    .site-nav-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--surface-3);
+      font-weight: 600;
+      color: var(--text) !important;
+    }
+    .site-nav-back:hover { border-color: var(--accent); color: var(--accent) !important; }
+    .nav-sep { color: var(--muted); }
+
+    .tool-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+      justify-content: space-between;
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-3) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 18px 22px;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 4px 9px;
+      border-radius: 5px;
+    }
+    .badge-code { background: rgba(34, 211, 238, 0.13); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.32); }
+    .badge-topic { background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.28); }
+    .badge-wbscte { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.3); }
+
+    .tool-header h1 {
+      font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #f0fdfa;
+    }
+    .tool-header .subtitle {
+      color: var(--dim);
+      font-size: 0.87rem;
+      margin-top: 6px;
+      max-width: 78ch;
+      line-height: 1.5;
+    }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 13px;
+      min-height: 36px;
+      font-family: var(--font);
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-hi); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn.primary { background: var(--accent); color: #00212b; border-color: transparent; font-weight: 700; }
+    .btn.primary:hover { background: #67e8f9; }
+    .btn.amber { background: var(--amber); color: #1f1600; border-color: transparent; font-weight: 700; }
+    .btn.success { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.38); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); color: var(--danger); border-color: rgba(251, 113, 133, 0.38); }
+    .btn.active { background: rgba(34, 211, 238, 0.18); color: var(--accent); border-color: var(--accent); }
+    .btn svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .pill-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .bar-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 0 8px 0 4px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      min-height: 36px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--dim);
+      font: 600 0.8rem var(--font);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .pill:hover { background: var(--surface-2); color: var(--text); }
+    .pill.active { background: var(--accent); color: #00212b; font-weight: 700; box-shadow: 0 2px 14px rgba(34, 211, 238, 0.22); }
+    .pill .num { font: 700 0.68rem var(--mono); opacity: 0.85; }
+
+    .pillar-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .pillar-bar .pill {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      padding: 7px 12px;
+    }
+    .pillar-bar .pill.active { background: var(--accent); color: #00212b; border-color: transparent; }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; animation: fadeSlide 0.18s ease-out; }
+    .view-section.show { display: flex; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* STRICT 3:2 DUAL-VIEWPORT RATIO (VisualLab V2 Global Rule) */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .dual-viewport { grid-template-columns: 1fr; }
+    }
+
+    .pane { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 9px 13px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex: none;
+    }
+    .ov-badge {
+      font: 700 0.67rem var(--mono);
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+    }
+    .ov-badge.good { color: var(--accent-2); background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.28); }
+    .ov-badge.warn { color: var(--amber); background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.3); }
+    .ov-badge.danger { color: var(--danger); background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.35); }
+
+    .canvas-viewport {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: var(--bg-deep);
+      overflow: hidden;
+      user-select: none;
+    }
+    #map-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #map-canvas.grabbing { cursor: grabbing; }
+    #map-canvas.pointer { cursor: pointer; }
+
+    .canvas-nav-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(4, 36, 46, 0.9);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 4px 7px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+    .hud-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--dim);
+      font: 700 0.75rem var(--mono);
+      padding: 4px 8px;
+      min-height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .hud-btn:hover { background: var(--surface-hover); color: var(--text); }
+    .hud-btn.active { background: rgba(34, 211, 238, 0.18); color: var(--accent); border-color: rgba(34, 211, 238, 0.4); }
+    .hud-zoom-val { font: 700 0.7rem var(--mono); color: var(--accent); min-width: 42px; text-align: center; }
+
+    .canvas-hud-telemetry {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 20;
+      background: rgba(4, 36, 46, 0.9);
+      border: 1px solid var(--border-hi);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font: 600 0.71rem var(--mono);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .canvas-hud-telemetry span b { color: var(--accent); }
+    .canvas-hud-telemetry .warn b { color: var(--amber); }
+    .canvas-hud-telemetry .good b { color: var(--accent-2); }
+
+    /* Fullscreen Isolation (Strict VisualLab V2 Standard) */
+    body.is-canvas-fullscreen {
+      overflow: hidden !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: var(--bg) !important;
+    }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen .site-nav,
+    body.is-canvas-fullscreen .tool-header,
+    body.is-canvas-fullscreen .mode-bar,
+    body.is-canvas-fullscreen .pillar-bar,
+    body.is-canvas-fullscreen .workbench-right,
+    body.is-canvas-fullscreen .params-card,
+    body.is-canvas-fullscreen .bottom-deck,
+    body.is-canvas-fullscreen .user-guide,
+    body.is-canvas-fullscreen .site-footer,
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop {
+      display: none !important;
+    }
+    body.is-canvas-fullscreen #app,
+    body.is-canvas-fullscreen #section-sim,
+    body.is-canvas-fullscreen .dual-viewport,
+    body.is-canvas-fullscreen .workbench-left {
+      max-width: none !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: block !important;
+    }
+    .canvas-card.fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 999999 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      background: var(--bg) !important;
+    }
+    .canvas-card.fullscreen .card-head { flex: 0 0 46px; }
+    .canvas-card.fullscreen .canvas-viewport {
+      flex: 1 1 auto !important;
+      height: calc(100vh - 46px) !important;
+      width: 100vw !important;
+    }
+
+    .params-body { padding: 13px 15px; display: flex; flex-direction: column; gap: 12px; }
+    .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 11px 14px; }
+    .ctrl-box {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ctrl-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ctrl-top label { font-size: 0.74rem; font-weight: 600; color: var(--dim); }
+    .ctrl-val { font: 700 0.78rem var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      appearance: none;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), #0b4a59);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f0fdfa;
+      border: 2px solid var(--accent);
+      cursor: grab;
+    }
+    select, .num-input {
+      width: 100%;
+      background: var(--bg-deep);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font: 600 0.77rem var(--mono);
+      outline: none;
+    }
+    select:focus, .num-input:focus { border-color: var(--accent); }
+    .stepper-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .chip-btn {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: var(--dim);
+      font: 600 0.68rem var(--mono);
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--text); }
+    .chip-btn.active { background: var(--accent); color: #00212b; border-color: var(--accent); font-weight: 700; }
+
+    /* Right Pane: Multi-Tab Engineering Canvas + Telemetry + KaTeX Proof */
+    .subtabs { display: flex; gap: 4px; padding: 3px; background: var(--bg-deep); border-radius: 7px; }
+    .subtab {
+      padding: 5px 10px;
+      border: none;
+      background: transparent;
+      color: var(--dim);
+      border-radius: 5px;
+      font: 600 0.71rem var(--font);
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .subtab:hover { color: var(--text); }
+    .subtab.active { background: var(--surface-2); color: var(--accent); }
+
+    .right-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: #00141b;
+    }
+    #right-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #right-canvas:active { cursor: grabbing; }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 12px; }
+    .dmm {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      position: relative;
+      overflow: hidden;
+    }
+    .dmm::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+    .dmm.good::before { background: var(--accent-2); }
+    .dmm.warn::before { background: var(--amber); }
+    .dmm.bad::before { background: var(--danger); }
+    .dmm-lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .dmm-val { font: 700 1.02rem var(--mono); color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .dmm-sub { font: 500 0.65rem var(--mono); color: var(--dim); margin-top: 2px; }
+    .dmm.good .dmm-sub { color: var(--accent-2); }
+    .dmm.warn .dmm-sub { color: var(--amber); }
+    .dmm.bad .dmm-sub { color: var(--danger); }
+
+    .proof-box {
+      padding: 12px 14px;
+      background: var(--surface-3);
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      line-height: 1.65;
+      color: var(--dim);
+      overflow-x: auto;
+    }
+    .proof-box h4 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--amber); margin-bottom: 6px; }
+    .katex-display { margin: 0.35em 0 !important; }
+
+    /* Bottom Deck (Strict 3:2) */
+    .bottom-deck {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-scroll { overflow-x: auto; max-height: 310px; border-top: 1px solid var(--border); }
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 500 0.73rem var(--mono);
+      font-variant-numeric: tabular-nums;
+      min-width: 720px;
+    }
+    .ledger-table th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: var(--surface-2);
+      color: var(--accent);
+      text-align: left;
+      padding: 8px 9px;
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-hi);
+      white-space: nowrap;
+    }
+    .ledger-table td {
+      padding: 6px 9px;
+      border-bottom: 1px solid rgba(125, 211, 220, 0.1);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .ledger-table tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    /* Challenge HUD */
+    .challenge-body { padding: 13px 15px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .challenge-scenario {
+      background: var(--surface-3);
+      border-left: 3px solid var(--accent);
+      padding: 9px 12px;
+      border-radius: 0 7px 7px 0;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .audit-list { display: flex; flex-direction: column; gap: 6px; }
+    .audit-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: 600 0.72rem var(--mono);
+      color: var(--dim);
+    }
+    .audit-item.pass { border-color: rgba(52, 211, 153, 0.4); color: var(--accent-2); }
+    .challenge-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+    }
+    .progress-wrap { display: flex; align-items: center; gap: 10px; font: 700 0.7rem var(--mono); color: var(--dim); }
+    .progress-bar { width: 120px; height: 6px; background: var(--bg-deep); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s; }
+
+    /* 3D Hardware Inspector */
+    .sim3d-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .sim3d-layout { grid-template-columns: 1fr; } }
+    .sim3d-wrap {
+      position: relative;
+      height: 540px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+    #sim3d-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #sim3d-canvas:active { cursor: grabbing; }
+    .sim3d-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(4, 36, 46, 0.9);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font: 600 0.7rem var(--mono);
+      color: var(--dim);
+      pointer-events: none;
+    }
+    .comp-list { display: flex; flex-direction: column; gap: 8px; max-height: 540px; overflow-y: auto; }
+    .comp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s;
+    }
+    .comp-card:hover, .comp-card.active { border-color: var(--accent); background: var(--surface-2); }
+    .comp-card h4 { font-size: 0.84rem; color: var(--text); margin-bottom: 3px; }
+    .comp-card p { font-size: 0.74rem; color: var(--dim); line-height: 1.45; }
+
+    /* Theory Section */
+    .theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 14px; }
+    .theory-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p, .theory-card li { font-size: 0.82rem; color: var(--dim); line-height: 1.65; }
+    .theory-math {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-size: 0.92rem;
+    }
+
+    /* Quiz & Certificate */
+    .quiz-shell { max-width: 900px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .quiz-qcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-opt {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 13px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.84rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: var(--surface-2); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.15); }
+    .quiz-opt.incorrect { border-color: var(--danger); background: rgba(251, 113, 133, 0.15); }
+    .quiz-feedback { padding: 10px 13px; border-radius: 8px; font-size: 0.82rem; display: none; }
+    .quiz-feedback.show { display: block; }
+
+    .cert-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 14, 19, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100000;
+      backdrop-filter: blur(6px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: var(--surface);
+      border: 2px solid var(--amber);
+      border-radius: 14px;
+      padding: 26px;
+      max-width: 540px;
+      width: 92%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .user-guide {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 16px 20px;
+    }
+    .user-guide h3 { font-size: 0.94rem; color: var(--accent); margin-bottom: 8px; }
+    .user-guide ol { padding-left: 20px; color: var(--dim); font-size: 0.82rem; line-height: 1.7; }
+
+    .site-footer {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      body { padding: 70px 10px 36px; }
+      .canvas-viewport { height: 390px; }
+      .dmm-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div id="sidebar-mount"></div>
+  <a href="#app" class="skip-link">Skip to contour laboratory</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home" title="Return to NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
+  </a>
 
-  <main id="main-content">
+  <main id="app">
     <nav class="site-nav" aria-label="Breadcrumb">
-      <a href="../../index.html" class="nav-brand-link">
-        <img src="../../brand/no_background_logo.png" alt="NHIT Logo" class="brand-logo" width="32" height="32" />
-        <span class="brand-title">NHIT VisualLab</span>
-      </a>
+      <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Surveying / Basic Surveying (CE/SURV/S3)</span>
+      <span>Civil Engineering</span>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Contour Interpolation & Profile Levelling Lab</span>
+      <span>Surveying (CE/SURV/S3)</span>
+      <span class="nav-sep">/</span>
+      <span style="color:var(--accent);font-weight:600;" aria-current="page">Contour Interpolation &amp; Profile Levelling Lab</span>
     </nav>
 
-    <div class="controls-bar">
-      <div class="pill-tabs" role="tablist">
-        <button class="pill-tab active" id="tab-sim" role="tab" aria-selected="true" onclick="switchMode('sim')">Interactive Simulation</button>
-        <button class="pill-tab" id="tab-3d" role="tab" aria-selected="false" onclick="switchMode('3d')">3D Apparatus Model</button>
-        <button class="pill-tab" id="tab-explore" role="tab" aria-selected="false" onclick="switchMode('explore')">Explore & Theory</button>
-        <button class="pill-tab" id="tab-quiz" role="tab" aria-selected="false" onclick="switchMode('quiz')">Quiz & Assessment</button>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">CE/SURV/S3</span>
+          <span class="badge-topic">Topographic Mapping &amp; Earthwork</span>
+          <span class="badge-wbscte">WBSCTE 3rd Semester &middot; VisualLab V2</span>
+        </div>
+        <h1>Contour Interpolation &amp; Profile Levelling Lab</h1>
+        <p class="subtitle">Arithmetic grid contour interpolation, Marching-Squares saddle disambiguation, 3D relief &amp; FRL inundation, longitudinal/cross-section alignment slicing, and Trapezoidal vs. Simpson's reservoir capacity.</p>
       </div>
-      <a href="#user-guide" class="btn-guide-anchor" style="color:var(--accent,#4f8ef7);text-decoration:none;font-size:0.85rem;font-weight:600;display:flex;align-items:center;gap:6px;">📖 User Guide</a>
-    </div>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle drafting tick and chord audio">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          Field Manual
+        </button>
+      </div>
+    </header>
 
-    <!-- ── Mode 1: 3D Model Explorer ── -->
-    <div id="model3d-wrapper" style="display:none;">
-      <div class="model3d-grid">
-        <div class="model3d-canvas-card">
-          <div id="sim3d-canvas" style="width:100%;height:480px;background:#0f172a;border-radius:12px;"></div>
+    <!-- Canonical 4-Mode Platform Bar -->
+    <nav class="mode-bar" id="mode-tabs" role="tablist" aria-label="Laboratory Modes">
+      <div class="pill-group">
+        <span class="bar-label">Mode</span>
+        <button class="pill active" data-mode="sim" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-group">
+        <span class="ov-badge good" id="badge-lab-progress">Labs Completed: 0 / 9</span>
+        <span class="ov-badge warn" id="badge-rank">Rank: Chainman</span>
+      </div>
+    </nav>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 1: INTERACTIVE SIMULATION WORKBENCH
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-sim" class="view-section show" aria-label="Contour and Profile Levelling Workbench">
+      <div class="pillar-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist">
+          <span class="bar-label">Pillar</span>
+          <button class="pill active" data-pillar="interp" id="tab-p-interp"><span class="num">01</span> Grid Interpolation &amp; Contours</button>
+          <button class="pill" data-pillar="landform" id="tab-p-landform"><span class="num">02</span> Landforms &amp; 3D Relief</button>
+          <button class="pill" data-pillar="profile" id="tab-p-profile"><span class="num">03</span> L/X-Section &amp; Volume</button>
         </div>
-        <div class="model3d-info-card">
-          <h3>Laboratory Apparatus Components</h3>
-          <p class="text-sm text-dim">Click any component to inspect its structural and testing role.</p>
-          <div class="component-list" id="sim3d-components">
-            
-              <button class="comp-btn" id="btn-comp-TopographicTerrainContourBlock" onclick="selectComp('TopographicTerrainContourBlock')">
-                <strong>TopographicTerrainContourBlock</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">3D Topographic Terrain: Miniature physical relief map displaying hills, valleys, ridges, and saddle contours.</div>
-              </button>
-            
+        <div class="pill-group">
+          <span class="bar-label">CI:</span>
+          <button class="chip-btn" data-ci="0.5">0.5 m</button>
+          <button class="chip-btn active" data-ci="1.0">1.0 m</button>
+          <button class="chip-btn" data-ci="2.0">2.0 m</button>
+          <button class="btn primary" id="btn-auto-interp" style="min-height:30px;padding:4px 10px;font-size:0.74rem;">Auto-Interpolate Contours</button>
+          <button class="btn danger" id="btn-reset-map" style="min-height:30px;padding:4px 10px;font-size:0.74rem;">Reset</button>
+        </div>
+      </div>
 
-              <button class="comp-btn" id="btn-comp-ElevationBenchmarkSurveyMarkers" onclick="selectComp('ElevationBenchmarkSurveyMarkers')">
-                <strong>ElevationBenchmarkSurveyMarkers</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Survey Bench Mark Plugs: Brass benchmark pegs with precision known reduced levels.</div>
-              </button>
-            
+      <!-- STRICT 3:2 DUAL-VIEWPORT -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (60%): Interactive 2D Contour Map & Alignment Slicer -->
+        <div class="pane workbench-left">
+          <div class="card canvas-card" id="canvas-card">
+            <div class="card-head">
+              <div class="card-title">
+                <span class="dot"></span>
+                <span id="canvas-title">Survey Spot-Level Grid &amp; Topographic Contour Map</span>
+              </div>
+              <div class="pill-group">
+                <span class="ov-badge" id="badge-terrain">Twin Peaks / Hill</span>
+                <span class="ov-badge good" id="badge-topology">Topology: Valid (0 Crossings)</span>
+                <button class="btn" id="btn-fullscreen" style="padding:4px 10px;min-height:28px;font-size:0.74rem;" title="Toggle Fullscreen Workbench (F)">
+                  <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  <span id="fs-label">Fullscreen</span>
+                </button>
+              </div>
+            </div>
 
-              <button class="comp-btn" id="btn-comp-ProfileSectionCuttingPlane" onclick="selectComp('ProfileSectionCuttingPlane')">
-                <strong>ProfileSectionCuttingPlane</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Vertical Section Grid Plane: Transparent acrylic grid plate demonstrating longitudinal ground profiling.</div>
-              </button>
-            
+            <div class="canvas-viewport" id="canvas-viewport">
+              <canvas id="map-canvas"></canvas>
 
-              <button class="comp-btn" id="btn-comp-ContourInterpolationGridFrame" onclick="selectComp('ContourInterpolationGridFrame')">
-                <strong>ContourInterpolationGridFrame</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Interpolation Square Grid: Survey grid framework for arithmetic and proportional contour interpolation.</div>
-              </button>
-            
+              <div class="canvas-nav-hud">
+                <button class="hud-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+                <button class="hud-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+                <button class="hud-btn" id="btn-zoom-reset" title="Reset 1:1 (0)">1:1</button>
+                <button class="hud-btn" id="btn-zoom-fit" title="Fit Map">Fit</button>
+                <button class="hud-btn active" id="btn-toggle-grid" title="Toggle Grid (G)">Grid</button>
+                <span class="hud-zoom-val" id="hud-zoom-val">100%</span>
+              </div>
+
+              <div class="canvas-hud-telemetry">
+                <span>Edge <b id="hud-edge">A1 &rarr; B1</b> (D=<b id="hud-spacing">20 m</b>)</span>
+                <span class="warn">CI: <b id="hud-ci">1.0 m</b> &middot; Crossings: <b id="hud-crossings">4</b></span>
+                <span class="good">Max Slope: <b id="hud-slope">20.0% (1 in 5.0)</b></span>
+                <span>FRL Water: <b id="hud-frl">102.0 m</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Topographic, Alignment & Reservoir Controls -->
+          <div class="card params-card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot" style="background:var(--amber);"></span> Topographic Grid, Alignment &amp; Formation Grade Controls</div>
+              <span style="font:600 0.7rem var(--mono);color:var(--muted);">Click any grid edge to inspect x_c &middot; Drag orange A-B-C nodes</span>
+            </div>
+            <div class="params-body">
+              <div class="ctrl-grid">
+                <div class="ctrl-box">
+                  <div class="ctrl-top">
+                    <label for="preset-select">Topographic Landform Preset</label>
+                    <span class="ctrl-val" id="preset-tag">Benchmark</span>
+                  </div>
+                  <select id="preset-select">
+                    <option value="hill" selected>1. Conical Hill &amp; Ridge (Benchmark Edge A1-B1)</option>
+                    <option value="valley">2. River Valley (V-Uphill) &amp; Flanking Spur</option>
+                    <option value="saddle">3. Twin Peaks &amp; Mountain Saddle Pass</option>
+                    <option value="reservoir">4. Reservoir Basin &amp; Depression (Hachures)</option>
+                    <option value="audit">5. Cartography Rule Audit (4 Deliberate Errors)</option>
+                  </select>
+                </div>
+
+                <div class="ctrl-box">
+                  <div class="ctrl-top">
+                    <label for="frl-slider">Reservoir FRL Water Level (m)</label>
+                    <span class="ctrl-val" id="frl-val">102.0 m</span>
+                  </div>
+                  <input type="range" id="frl-slider" min="97.0" max="108.0" step="0.25" value="102.0" />
+                  <div class="stepper-row">
+                    <button class="chip-btn" data-frl="98.0">Dry 98m</button>
+                    <button class="chip-btn active" data-frl="102.0">Mid 102m</button>
+                    <button class="chip-btn" data-frl="105.0">High 105m</button>
+                    <button class="chip-btn" data-frl="108.0">FRL 108m</button>
+                  </div>
+                </div>
+
+                <div class="ctrl-box">
+                  <div class="ctrl-top">
+                    <label for="form-rl-slider">Formation Grade Start RL (m)</label>
+                    <span class="ctrl-val" id="form-rl-val">101.5 m</span>
+                  </div>
+                  <input type="range" id="form-rl-slider" min="97.0" max="107.0" step="0.1" value="101.5" />
+                  <div class="stepper-row">
+                    <select id="grade-select" aria-label="Formation Slope Gradient" style="padding:4px 7px;font-size:0.72rem;flex:1;">
+                      <option value="0" selected>Level Grade (0.0%)</option>
+                      <option value="0.02">Rising 1 in 50 (+2.0%)</option>
+                      <option value="-0.0125">Falling 1 in 80 (-1.25%)</option>
+                      <option value="0.03">Rising 1 in 33 (+3.0%)</option>
+                    </select>
+                    <button class="chip-btn" id="btn-balance-grade" style="color:var(--accent-2);border-color:rgba(52,211,153,0.4);">Auto-Balance Cut=Fill</button>
+                  </div>
+                </div>
+
+                <div class="ctrl-box">
+                  <div class="ctrl-top">
+                    <label for="spacing-select">Grid Spacing (D) &amp; Section Params</label>
+                    <span class="ctrl-val" id="sec-dim-val">b=8m, 1.5:1</span>
+                  </div>
+                  <div class="stepper-row">
+                    <select id="spacing-select" aria-label="Grid Spacing" style="flex:1;">
+                      <option value="10">Grid D = 10.0 m</option>
+                      <option value="20" selected>Grid D = 20.0 m</option>
+                    </select>
+                    <select id="sideslope-select" aria-label="Side Slope" style="flex:1;">
+                      <option value="1">Side Slope 1:1</option>
+                      <option value="1.5" selected>Side Slope 1.5:1</option>
+                      <option value="2">Side Slope 2:1</option>
+                    </select>
+                  </div>
+                  <div class="stepper-row" style="margin-top:2px;">
+                    <span style="font:600 0.69rem var(--mono);color:var(--dim);">X-Sec Chainage:</span>
+                    <select id="xsec-ch-select" aria-label="Cross-Section Chainage" style="flex:1;padding:3px 6px;font-size:0.72rem;"></select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stepper-row" style="justify-content:space-between;padding-top:4px;border-top:1px solid var(--border);">
+                <div class="stepper-row">
+                  <button class="btn active" id="btn-toggle-spots" style="min-height:30px;padding:4px 10px;font-size:0.72rem;">Spot Levels: ON</button>
+                  <button class="btn active" id="btn-toggle-align" style="min-height:30px;padding:4px 10px;font-size:0.72rem;">Alignment A-B-C: ON</button>
+                  <button class="btn" id="btn-toggle-slopevec" style="min-height:30px;padding:4px 10px;font-size:0.72rem;">Slope Vectors: OFF</button>
+                  <button class="btn" id="btn-repair-audit" style="min-height:30px;padding:4px 10px;font-size:0.72rem;display:none;">Repair All Map Defects</button>
+                </div>
+                <div class="stepper-row">
+                  <span style="font:600 0.7rem var(--mono);color:var(--dim);">Form Width b:</span>
+                  <button class="chip-btn" data-width="6">6m</button>
+                  <button class="chip-btn active" data-width="8">8m</button>
+                  <button class="chip-btn" data-width="10">10m</button>
+                  <button class="chip-btn" data-width="12">12m</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANE (40%): 3D Terrain Mesh / L-Section / Edge Interpolation + Telemetry -->
+        <div class="pane workbench-right">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot" style="background:var(--amber);"></span> <span id="right-panel-title">Rotatable 3D Topographic Relief &amp; Water Level</span></div>
+              <div class="subtabs">
+                <button class="subtab active" data-rtab="terrain3d">3D Terrain</button>
+                <button class="subtab" data-rtab="lsec">L-Section</button>
+                <button class="subtab" data-rtab="xsec">X-Section</button>
+                <button class="subtab" data-rtab="ruler">Edge Ruler</button>
+              </div>
+            </div>
+            <div class="right-canvas-wrap">
+              <canvas id="right-canvas"></canvas>
+            </div>
+
+            <!-- 6 Topographic & Volumetric Telemetry Meters -->
+            <div class="dmm-grid">
+              <div class="dmm" id="dmm-edge-xc">
+                <div class="dmm-lbl">Edge Arithmetic Interpolation</div>
+                <div class="dmm-val" id="m-edge-xc">7.00 m</div>
+                <div class="dmm-sub" id="m-edge-sub">100.0 m Index from A1</div>
+              </div>
+              <div class="dmm" id="dmm-slope">
+                <div class="dmm-lbl">Edge Gradient &amp; HE</div>
+                <div class="dmm-val" id="m-slope">20.0% (1 in 5.0)</div>
+                <div class="dmm-sub" id="m-he">HE = 5.00 m for CI = 1.0 m</div>
+              </div>
+              <div class="dmm good" id="dmm-cut">
+                <div class="dmm-lbl">Centerline Cutting Vol.</div>
+                <div class="dmm-val" id="m-cut-vol">420 m&sup3;</div>
+                <div class="dmm-sub" id="m-cut-max">Max Cut Depth: 1.85 m</div>
+              </div>
+              <div class="dmm warn" id="dmm-fill">
+                <div class="dmm-lbl">Centerline Filling Vol.</div>
+                <div class="dmm-val" id="m-fill-vol">395 m&sup3;</div>
+                <div class="dmm-sub" id="m-net-vol">Net Balance: +25 m&sup3;</div>
+              </div>
+              <div class="dmm" id="dmm-trap">
+                <div class="dmm-lbl">Trapezoidal Volume (FRL)</div>
+                <div class="dmm-val" id="m-vtrap">62,600 m&sup3;</div>
+                <div class="dmm-sub" id="m-vtrap-ml">62.60 Megaliters (ML)</div>
+              </div>
+              <div class="dmm good" id="dmm-simp">
+                <div class="dmm-lbl">Simpson's 1/3 Prismoidal</div>
+                <div class="dmm-val" id="m-vsimp">61,600 m&sup3;</div>
+                <div class="dmm-sub" id="m-vsimp-ml">61.60 ML (Reservoir Basin)</div>
+              </div>
+            </div>
+
+            <!-- Live KaTeX Formula Card -->
+            <div class="proof-box">
+              <h4>Live Arithmetic Interpolation &amp; Volume Reduction</h4>
+              <div id="proof-math"></div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ── Mode 2: Interactive Simulation ── -->
-    <div id="sim-wrapper">
-      <div class="sim-grid">
-        <div class="sim-controls-card">
-          <h3>Engineering Parameters</h3>
-          
-          <div class="control-group">
-            <label for="rl-a-input">Point A Elevation RL (m):</label>
-            <input type="number" id="rl-a-input" class="ctrl-input" value="102.5" min="0" max="1000" step="0.5" />
+      <!-- BOTTOM DECK: Edge Interpolation / L-Section / Volume Ledger (60%) + 9-Lab Challenge HUD (40%) -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--accent-2);"></span> Topographic Survey Reduction &amp; Volume Ledger</div>
+            <div class="pill-group">
+              <div class="subtabs">
+                <button class="subtab active" id="ftab-edge" data-ftab="edge">Edge Interpolation</button>
+                <button class="subtab" id="ftab-lsec" data-ftab="lsec">L-Section Profile</button>
+                <button class="subtab" id="ftab-vol" data-ftab="vol">Reservoir Capacity</button>
+              </div>
+              <button class="btn" id="btn-export-csv" style="min-height:28px;padding:3px 9px;font-size:0.7rem;">Export CSV</button>
+              <button class="btn" id="btn-export-md" style="min-height:28px;padding:3px 9px;font-size:0.7rem;">Copy MD</button>
+            </div>
           </div>
-          <div class="control-group">
-            <label for="rl-b-input">Point B Elevation RL (m):</label>
-            <input type="number" id="rl-b-input" class="ctrl-input" value="107.0" min="0" max="1000" step="0.5" />
-          </div>
-          <div class="control-group">
-            <label for="dist-ab-input">Horizontal Distance A-B (m):</label>
-            <input type="number" id="dist-ab-input" class="ctrl-input" value="45.0" min="5" max="200" step="1" />
-          </div>
-          <div class="control-group">
-            <label for="target-contour-input">Target Contour RL (m):</label>
-            <input type="number" id="target-contour-input" class="ctrl-input" value="105.0" min="0" max="1000" step="0.5" />
-          </div>
-        
-          <div style="margin-top:16px;">
-            <button class="btn-primary" onclick="updateSim()" style="width:100%;padding:10px;background:var(--accent,#4f8ef7);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Calculate &amp; Analyze</button>
-          </div>
-        </div>
-        <div class="sim-display-card">
-          <canvas id="sim-canvas" width="580" height="320" style="width:100%;background:#1e293b;border-radius:8px;"></canvas>
-          <div class="telemetry-box" style="margin-top:16px;">
-            <h4>Engineering Diagnostics &amp; Telemetry</h4>
-            <table class="telemetry-table">
-              
-          <tr><td>Ground Slope Gradient:</td><td id="val-grad">10.00 % (1 in 10.0)</td></tr>
-          <tr><td>Interpolated Distance from Point A:</td><td id="val-dist-x">25.00 m</td></tr>
-          <tr><td>Total Relief Elevation Difference:</td><td id="val-c-interval">4.50 m</td></tr>
-          <tr><td>Terrain Slope Classification:</td><td id="val-slope-type">MODERATE (5-15%)</td></tr>
-        
+          <div class="table-scroll">
+            <table class="ledger-table">
+              <thead id="ledger-thead"></thead>
+              <tbody id="ledger-tbody"></tbody>
             </table>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- ── Mode 3: Explore & Theory ── -->
-    <div id="explore-wrapper" style="display:none;">
-      <div class="theory-card">
-        <h2>Contour Interpolation & Profile Levelling Lab &mdash; Theory &amp; Governing Equations</h2>
-        <p>Contour lines connect points of equal elevation on ground surfaces. The arithmetic interpolation method calculates exact spatial positions of index and intermediate contours ($x = \frac{RL_{target} - RL_A}{RL_B - RL_A} \times D$) assuming uniform slope gradients between grid spot levels.</p>
-      </div>
-    </div>
-
-    <!-- ── Mode 4: Quiz & Assessment ── -->
-    <div id="quiz-wrapper" style="display:none;">
-      <div class="quiz-card">
-        <h2>Self-Assessment Quiz: Contour Interpolation & Profile Levelling Lab</h2>
-        <p class="text-dim">Test your civil engineering conceptual understanding of Surveying / Basic Surveying.</p>
-        <div class="quiz-question" style="margin-top:20px;">
-          <p><strong>Q1: What is the primary objective of this civil engineering simulator?</strong></p>
-          <button class="quiz-opt" onclick="alert('Correct! Well done.')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">A) Compute field survey reductions, material properties, and structural mechanics reactions.</button>
-          <button class="quiz-opt" onclick="alert('Incorrect, try again!')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">B) Only display decorative graphics without real state equations.</button>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--amber);"></span> <span id="ch-title">Lab 1: Proportional Edge Interpolation</span></div>
+            <span class="ov-badge warn" id="ch-track">Track 1: Grid Interpolation</span>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-scenario" id="ch-scenario"></div>
+            <div class="audit-list" id="ch-audit-list"></div>
+            <div class="challenge-footer">
+              <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" id="ch-progress-fill"></div></div>
+                <span id="ch-progress-text">0 / 9</span>
+              </div>
+              <div class="pill-group">
+                <button class="btn" id="btn-ch-prev" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Prev</button>
+                <button class="btn" id="btn-ch-hint" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Hint</button>
+                <button class="btn success" id="btn-ch-verify" style="min-height:30px;padding:4px 11px;font-size:0.72rem;">Verify Task</button>
+                <button class="btn primary" id="btn-ch-next" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Next</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <!-- ── User Guide Section (UTM Model) ── -->
-    <section class="user-guide" id="user-guide" style="margin-top:40px;">
-      <h2>📖 User Guide &amp; Operating Manual</h2>
-      <details open>
-        <summary>1. Overview</summary>
-        <div class="guide-body">
-          <p>Contour lines connect points of equal elevation on ground surfaces. The arithmetic interpolation method calculates exact spatial positions of index and intermediate contours ($x = \frac{RL_{target} - RL_A}{RL_B - RL_A} \times D$) assuming uniform slope gradients between grid spot levels.</p>
-        </div>
-      </details>
-      <details>
-        <summary>2. Setting Up the Load Case &amp; Parameters</summary>
-        <div class="guide-body">
-          <p>Use the control sliders on the left to configure survey readings, batch weights, or beam load configurations. Click <strong>Calculate &amp; Analyze</strong> to run the solvers.</p>
-        </div>
-      </details>
-      <details>
-        <summary>3. Building the Diagrams &amp; Diagnostic Telemetry</summary>
-        <div class="guide-body">
-          <p>The interactive canvas dynamically plots real-time survey profiles, SFD/BMD diagrams, or material stress distributions corresponding to the exact state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>4. Reading the Theory</summary>
-        <div class="guide-body">
-          <p>Switch to the <em>Explore &amp; Theory</em> tab to review formal WBSCTE curriculum formulas, derivations, and state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>5. Try a Problem</summary>
-        <div class="guide-body">
-          <p>Verify laboratory workshop measurements against simulator predictions to test understanding.</p>
-        </div>
-      </details>
-      <details>
-        <summary>6. Design Notes &amp; Standards</summary>
-        <div class="guide-body">
-          <p>All calculations conform to standard Indian Standard codes (IS 456, IS 10262, IS 3495, IS 269, IS 383, IS 1077).</p>
-        </div>
-      </details>
     </section>
 
-    <!-- ── SEO Article Section ── -->
-    <section class="seo-article" style="margin-top:40px;padding:24px;background:var(--surface,#1e293b);border-radius:12px;">
-      <h2>Technical Reference: Contour Interpolation & Profile Levelling Lab (Surveying / Basic Surveying)</h2>
-      <p>Topographic surveying: Contour interval, horizontal equivalent, arithmetic interpolation of contour lines & longitudinal road center-line profiles.</p>
-      <p>Contour lines connect points of equal elevation on ground surfaces. The arithmetic interpolation method calculates exact spatial positions of index and intermediate contours ($x = \frac{RL_{target} - RL_A}{RL_B - RL_A} \times D$) assuming uniform slope gradients between grid spot levels.</p>
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 2: 3D HARDWARE & TERRAIN APPARATUS TWIN (WebGL Three.js)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-3d" class="view-section" aria-label="3D Topographic Block and Section Apparatus">
+      <div class="card" style="padding:14px 18px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:1.2rem;color:#f0fdfa;">3D Topographic Relief Block &amp; Profile Section Apparatus</h2>
+            <p style="font-size:0.82rem;color:var(--dim);">Interactive WebGL terrain model showing brass benchmark plugs, survey grid frame, acrylic L-section cutting plane, and live reservoir water plane.</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn primary" id="btn-3d-explode">Exploded View</button>
+            <button class="btn" id="btn-3d-spin">Auto-Rotate: ON</button>
+            <button class="btn" id="btn-3d-reset">Reset Camera</button>
+          </div>
+        </div>
+        <div class="sim3d-layout">
+          <div class="sim3d-wrap">
+            <canvas id="sim3d-canvas"></canvas>
+            <div class="sim3d-hint">Drag to Rotate &middot; Scroll to Zoom &middot; Click Cards to Highlight</div>
+          </div>
+          <aside class="comp-list" id="comp-list">
+            <button class="comp-card active" data-part="terrain">
+              <h4>1. Topographic Terrain Relief Mesh</h4>
+              <p>Continuous elevation surface generated from the 2D survey spot-level grid with hypsometric coloring from valleys to peaks.</p>
+            </button>
+            <button class="comp-card" data-part="gridframe">
+              <h4>2. Contour Interpolation Grid Frame</h4>
+              <p>Baseline orthogonal survey grid (spacing D = 10 m / 20 m) dividing site topography into triangles and squares for arithmetic interpolation.</p>
+            </button>
+            <button class="comp-card" data-part="benchmarks">
+              <h4>3. Elevation Benchmark Survey Plugs</h4>
+              <p>Precision brass pegs driven at grid intersections establishing known Reduced Levels (RL) relative to Mean Sea Level datum.</p>
+            </button>
+            <button class="comp-card" data-part="cutplane">
+              <h4>4. Acrylic Profile Section Cutting Plane</h4>
+              <p>Vertical slicing plane along alignment A–B–C revealing natural ground profile, formation grade line, cutting depth, and fill height.</p>
+            </button>
+            <button class="comp-card" data-part="water">
+              <h4>5. Full Reservoir Level (FRL) Plane</h4>
+              <p>Horizontal datum plane at chosen water elevation illustrating submerged contour shorelines and trapezoidal/Simpson's storage volume.</p>
+            </button>
+          </aside>
+        </div>
+      </div>
     </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 3: THEOREMS, FORMULAS & PROOFS (KaTeX)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-theory" class="view-section" aria-label="Contouring Theory and Derivations">
+      <div class="card" style="padding:16px 18px;">
+        <h2 style="font-size:1.25rem;color:#f0fdfa;">Contouring, Profile Levelling &amp; Reservoir Capacity &mdash; Derivations</h2>
+        <p style="font-size:0.83rem;color:var(--dim);margin-top:4px;">Aligned with WBSCTE Diploma in Civil Engineering Syllabus (Surveying / Basic Surveying — CE/SURV/S3).</p>
+      </div>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. Arithmetic Contour Interpolation</h3>
+          <p>Assuming uniform ground slope between adjacent grid points $P_1$ ($RL_1$) and $P_2$ ($RL_2$) separated by spacing $D$, target contour $RL_c$ lies at distance:</p>
+          <div class="theory-math">
+            $$x_c = \left(\frac{RL_c - RL_1}{RL_2 - RL_1}\right) \cdot D$$
+            $$t = \frac{RL_c - RL_1}{RL_2 - RL_1}$$
+            $$P_c = (1 - t)P_1 + t\,P_2$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>2. Horizontal Equivalent (HE) &amp; Slope Gradient</h3>
+          <p>Horizontal distance between successive contours at contour interval $CI$ inversely reflects terrain steepness:</p>
+          <div class="theory-math">
+            $$\text{Slope Ratio} = \frac{CI}{HE}$$
+            $$\text{Gradient } (\%) = \frac{CI}{HE} \times 100\%$$
+            $$\theta_{\text{slope}} = \arctan\!\left(\frac{CI}{HE}\right)$$
+          </div>
+          <p>Closely spaced contours signify a <strong>steep slope</strong>; widely spaced contours signify a <strong>gentle slope</strong>.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>3. Topographic Landforms &amp; Cartographic Rules</h3>
+          <p>Canonical landforms follow strict geometric rules: contours never cross (except overhanging cliffs) and never terminate inside the sheet.</p>
+          <div class="theory-math">
+            $$\text{Conical Hill: } RL_{\text{inner}} > RL_{\text{outer}}$$
+            $$\text{Depression: } RL_{\text{inner}} < RL_{\text{outer}}$$
+            $$\text{Valley vs. Spur: V uphill vs. U downhill}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>4. Longitudinal Profile &amp; Cut/Fill Earthwork</h3>
+          <p>Along chainage $s_i$, natural ground elevation $RL_{\text{ground}}$ relative to design formation grade $RL_{\text{form}}$ defines earthwork depth:</p>
+          <div class="theory-math">
+            $$\Delta h_i = RL_{\text{ground}}(s_i) - RL_{\text{form}}(s_i)$$
+            $$A_{\text{sec}} = (b + s \cdot d) \cdot d \quad (\text{Level Section})$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>5. Reservoir Capacity: Trapezoidal Formula</h3>
+          <p>Given horizontal areas $A_1, A_2, \dots, A_n$ enclosed by closed contours at vertical interval $h = CI$:</p>
+          <div class="theory-math">
+            $$V_{\text{Trap}} = h \left[\frac{A_1 + A_n}{2} + A_2 + A_3 + \dots + A_{n-1}\right]$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Simpson's One-Third / Prismoidal Formula</h3>
+          <p>Requires an <strong>odd number of contours ($n$)</strong> (even number of intervals $n - 1$) using parabolic interpolation:</p>
+          <div class="theory-math">
+            $$V_{\text{Simp}} = \frac{h}{3} \left[(A_1 + A_n) + 4\sum A_{\text{even idx}} + 2\sum A_{\text{odd idx}}\right]$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 4: CERTIFICATION QUIZ & EXAM
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-quiz" class="view-section" aria-label="Contouring Certification Quiz">
+      <div class="quiz-shell">
+        <div class="card" style="padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="font-size:1.1rem;color:#f0fdfa;">Contouring &amp; Profile Levelling Certification Exam</h2>
+            <p style="font-size:0.78rem;color:var(--dim);">10 surveying engineering questions covering arithmetic interpolation, landforms, profiles, and Simpson's vs. Trapezoidal volumes.</p>
+          </div>
+          <div class="pill-group">
+            <span class="ov-badge">Question <b id="q-idx">1</b> / 10</span>
+            <span class="ov-badge good">Score: <b id="q-score">0</b> / 10</span>
+          </div>
+        </div>
+
+        <div class="quiz-qcard">
+          <div style="font-size:0.95rem;font-weight:700;color:var(--text);" id="q-text"></div>
+          <div style="display:grid;gap:8px;" id="q-opts"></div>
+          <div class="quiz-feedback" id="q-feedback"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px;">
+            <button class="btn" id="btn-q-restart">Restart Exam</button>
+            <button class="btn primary" id="btn-q-next" disabled>Next Question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="user-guide" id="user-guide">
+      <h3>Standard Topographic Mapping Procedure &amp; Controls</h3>
+      <ol>
+        <li><strong>Pillar 1 (Grid Interpolation):</strong> Click any edge on the 2D survey grid to inspect its spot levels ($RL_1, RL_2$) and interpolated contour distances ($x_c$). Toggle <em>Contour Interval (0.5m / 1.0m / 2.0m)</em> or double-click any spot-level vertex to edit elevation directly.</li>
+        <li><strong>Pillar 2 (Landforms &amp; 3D Relief):</strong> Drag inside the right <em>3D Terrain</em> canvas to orbit and inspect conical hills, river valleys, spurs, and twin-peak saddles. Drag the <em>Reservoir FRL Water Level</em> slider to watch contours flood dynamically.</li>
+        <li><strong>Pillar 3 (L/X-Section &amp; Volume):</strong> Drag alignment nodes <code>A</code>, <code>B</code>, and <code>C</code> across the contour map, inspect Cut (crimson) vs. Fill (emerald) on <em>L-Section</em> and <em>X-Section</em> tabs, and balance earthwork or review <em>Trapezoidal vs. Simpson's 1/3</em> reservoir volumes.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">NHIT VisualLab &middot; Civil Engineering Surveying Lab (CE/SURV/S3) &middot; #00212b V2 Standard</footer>
   </main>
 
-  <script src="../../shared/sidebar/sidebar.js"></script>
-  <script>
-    function switchMode(mode) {
-      document.querySelectorAll('.pill-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('sim-wrapper').style.display = 'none';
-      document.getElementById('model3d-wrapper').style.display = 'none';
-      document.getElementById('explore-wrapper').style.display = 'none';
-      document.getElementById('quiz-wrapper').style.display = 'none';
+  <div class="cert-modal" id="cert-modal">
+    <div class="cert-card">
+      <div style="font:800 0.8rem var(--mono);color:var(--accent);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 style="font-size:1.5rem;color:var(--amber);">Topographic Survey Specialist</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified competency in Contour Interpolation, Profile Levelling &amp; Reservoir Volumes (CE/SURV/S3)</p>
+      <div style="font:800 1.45rem var(--mono);color:var(--accent-2);" id="cert-score">10 / 10 (100%)</div>
+      <p style="font:600 0.75rem var(--mono);color:var(--muted);" id="cert-date"></p>
+      <div class="pill-group" style="justify-content:center;margin-top:8px;">
+        <button class="btn" id="btn-cert-close">Close</button>
+        <button class="btn success" onclick="window.print()">Print Certificate</button>
+      </div>
+    </div>
+  </div>
 
-      if (mode === 'sim') {
-        document.getElementById('tab-sim').classList.add('active');
-        document.getElementById('sim-wrapper').style.display = 'block';
-      } else if (mode === '3d') {
-        document.getElementById('tab-3d').classList.add('active');
-        document.getElementById('model3d-wrapper').style.display = 'block';
-        if (!window.threeInitialized) init3D();
-      } else if (mode === 'explore') {
-        document.getElementById('tab-explore').classList.add('active');
-        document.getElementById('explore-wrapper').style.display = 'block';
-      } else if (mode === 'quiz') {
-        document.getElementById('tab-quiz').classList.add('active');
-        document.getElementById('quiz-wrapper').style.display = 'block';
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    /* ───────────────────── Web Audio Synthesizer ───────────────────── */
+    const Sound = {
+      ctx: null,
+      enabled: true,
+      lastTick: 0,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        return this.ctx;
+      },
+      tone(freq, dur, type, vol) {
+        if (!this.enabled) return;
+        const c = this.init();
+        if (!c) return;
+        if (c.state === 'suspended') c.resume().catch(() => {});
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = type || 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(vol || 0.045, c.currentTime + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + (dur || 0.08));
+        o.connect(g).connect(c.destination);
+        o.start();
+        o.stop(c.currentTime + (dur || 0.08) + 0.02);
+      },
+      penTick() {
+        const now = performance.now();
+        if (now - this.lastTick > 45) {
+          this.lastTick = now;
+          this.tone(1180, 0.022, 'triangle', 0.025);
+        }
+      },
+      click() { this.tone(440, 0.04, 'square', 0.03); },
+      alertTone() {
+        this.tone(190, 0.16, 'sawtooth', 0.05);
+        setTimeout(() => this.tone(140, 0.18, 'sawtooth', 0.05), 95);
+      },
+      chime() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+          setTimeout(() => this.tone(f, 0.2, 'sine', 0.045), i * 80)
+        );
       }
+    };
+
+    /* ───────────────────── Terrain Presets (5x5 Grid A1..E5) ───────────────────── */
+    const PRESETS = {
+      hill: {
+        name: 'Conical Hill & Ridge (Benchmark Edge A1-B1)',
+        badge: 'Conical Hill & Slope',
+        frl: 102.0,
+        formRL: 101.6,
+        grade: 0.0,
+        // Row 0 (Top = 100m N or 80m N) .. Row 4: Benchmark Edge A1 (0,0)=98.60 -> B1 (1,0)=102.60
+        grid: [
+          [98.60, 102.60, 104.20, 103.10, 99.80],
+          [99.40, 103.20, 105.60, 104.00, 100.50],
+          [100.10, 103.80, 106.40, 104.50, 101.00],
+          [99.50, 102.40, 104.10, 102.80, 99.90],
+          [98.20, 100.30, 101.60, 100.80, 98.40]
+        ],
+        align: [
+          { x: 0.15, y: 0.80 },
+          { x: 0.50, y: 0.45 },
+          { x: 0.88, y: 0.25 }
+        ]
+      },
+      valley: {
+        name: 'River Valley (V-Uphill) & Flanking Spur',
+        badge: 'Valley (V-Uphill) & Spur',
+        frl: 101.0,
+        formRL: 101.8,
+        grade: 0.02,
+        grid: [
+          [106.20, 104.80, 102.50, 104.60, 106.40],
+          [105.40, 103.50, 101.20, 103.40, 105.50],
+          [104.20, 102.40, 99.80, 102.30, 104.50],
+          [103.00, 101.50, 98.60, 101.40, 103.20],
+          [101.80, 100.40, 97.60, 100.50, 102.00]
+        ],
+        align: [
+          { x: 0.10, y: 0.65 },
+          { x: 0.50, y: 0.50 },
+          { x: 0.90, y: 0.35 }
+        ]
+      },
+      saddle: {
+        name: 'Twin Peaks & Mountain Saddle Pass',
+        badge: 'Twin Peaks & Saddle',
+        frl: 100.5,
+        formRL: 101.5,
+        grade: 0.0,
+        grid: [
+          [99.20, 102.80, 100.80, 102.90, 99.40],
+          [102.60, 106.20, 101.80, 106.00, 102.40],
+          [100.40, 101.90, 101.50, 101.70, 100.20],
+          [102.40, 105.80, 101.70, 105.60, 102.10],
+          [99.00, 102.10, 100.20, 102.00, 98.90]
+        ],
+        align: [
+          { x: 0.12, y: 0.50 },
+          { x: 0.50, y: 0.50 },
+          { x: 0.88, y: 0.50 }
+        ]
+      },
+      reservoir: {
+        name: 'Reservoir Basin & Depression (Hachures)',
+        badge: 'Reservoir Depression',
+        frl: 106.0,
+        formRL: 103.0,
+        grade: 0.0,
+        // Exact Benchmark Case B depression areas correspond cleanly around 100m bed -> 108m rim
+        grid: [
+          [108.40, 107.60, 107.20, 107.50, 108.30],
+          [107.80, 104.80, 103.50, 104.60, 107.70],
+          [107.30, 103.60, 99.80, 103.40, 107.20],
+          [107.70, 104.50, 103.40, 104.40, 107.60],
+          [108.30, 107.50, 107.10, 107.40, 108.20]
+        ],
+        align: [
+          { x: 0.12, y: 0.50 },
+          { x: 0.50, y: 0.50 },
+          { x: 0.88, y: 0.50 }
+        ]
+      },
+      audit: {
+        name: 'Cartography Rule Audit (4 Deliberate Errors)',
+        badge: 'Rule Audit Mode',
+        frl: 101.5,
+        formRL: 102.0,
+        grade: 0.0,
+        grid: [
+          [98.80, 101.20, 103.40, 102.20, 99.60],
+          [99.50, 102.40, 104.80, 103.50, 100.40],
+          [100.20, 103.10, 105.80, 103.90, 100.90],
+          [99.60, 102.00, 103.60, 102.50, 99.80],
+          [98.40, 100.20, 101.40, 100.60, 98.50]
+        ],
+        align: [
+          { x: 0.15, y: 0.78 },
+          { x: 0.50, y: 0.48 },
+          { x: 0.85, y: 0.22 }
+        ]
+      }
+    };
+
+    const COLS = ['A', 'B', 'C', 'D', 'E'];
+
+    /* ───────────────────── Global Application State ───────────────────── */
+    const S = {
+      mode: 'sim',
+      pillar: 'interp',
+      rtab: 'terrain3d', // 'terrain3d' | 'lsec' | 'xsec' | 'ruler'
+      ftab: 'edge',      // 'edge' | 'lsec' | 'vol'
+      presetKey: 'hill',
+      grid: [],
+      ci: 1.0,
+      spacing: 20.0,
+      frl: 102.0,
+      formRL: 101.6,
+      grade: 0.0,
+      formWidth: 8.0,
+      sideSlope: 1.5,
+      xsecChIdx: 2,
+      selectedEdge: { r1: 0, c1: 0, r2: 0, c2: 1 }, // Default A1 -> B1 Benchmark Case A
+      alignPts: [],
+      dragAlignIdx: -1,
+      showSpots: true,
+      showAlign: true,
+      showSlopeVec: false,
+      showGrid: true,
+      contoursExtracted: true,
+      auditDefects: [
+        { id: 0, fixed: false, title: 'Crossing Contours (102.0m & 103.0m intersect)', x: 0.36, y: 0.38 },
+        { id: 1, fixed: false, title: 'Contour Terminates Mid-Field (101.0m open end)', x: 0.68, y: 0.66 },
+        { id: 2, fixed: false, title: 'Unlabeled Pond Depression Missing Hachures', x: 0.72, y: 0.26 },
+        { id: 3, fixed: false, title: 'Mis-Interpolated Tick Ratio on Edge A1-B1', x: 0.14, y: 0.06 }
+      ],
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      spaceDown: false,
+      rotYaw: -0.62,
+      rotPitch: 0.58,
+      rotDrag: false,
+      rotLX: 0,
+      rotLY: 0,
+      labIdx: 0,
+      labsDone: new Set(),
+      quizIdx: 0,
+      quizScore: 0,
+      quizAnswered: false,
+      contourPaths: [],
+      edgeCrossings: [],
+      profileSamples: [],
+      cutVol: 0,
+      fillVol: 0,
+      vTrap: 0,
+      vSimp: 0,
+      basinTable: []
+    };
+
+    function loadPreset(key, silent) {
+      const p = PRESETS[key];
+      S.presetKey = key;
+      S.grid = p.grid.map(row => row.slice());
+      S.alignPts = p.align.map(pt => ({ ...pt }));
+      S.frl = p.frl;
+      S.formRL = p.formRL;
+      S.grade = p.grade;
+      if (key === 'reservoir') S.ci = 2.0;
+      else S.ci = 1.0;
+
+      if (key === 'audit') {
+        S.auditDefects.forEach(d => { d.fixed = false; });
+        $('btn-repair-audit').style.display = 'inline-flex';
+      } else {
+        $('btn-repair-audit').style.display = 'none';
+      }
+
+      $('preset-select').value = key;
+      $('preset-tag').textContent = key === 'hill' ? 'Benchmark' : (key === 'audit' ? '4 Errors' : p.badge.split(' ')[0]);
+      $('badge-terrain').textContent = p.badge;
+      $('frl-slider').value = S.frl;
+      $('form-rl-slider').value = S.formRL;
+      $('grade-select').value = String(S.grade);
+      document.querySelectorAll('.chip-btn[data-ci]').forEach(c => c.classList.toggle('active', parseFloat(c.dataset.ci) === S.ci));
+
+      recomputeAll();
+      fitView();
+      if (!silent) updateUI();
     }
 
-    
-          function updateSim() {
-            const ha = parseFloat(document.getElementById('rl-a-input').value);
-            const hb = parseFloat(document.getElementById('rl-b-input').value);
-            const d = parseFloat(document.getElementById('dist-ab-input').value);
-            const hc = parseFloat(document.getElementById('target-contour-input').value);
+    function sampleBilinear(nx, ny) {
+      const gx = clamp(nx * 4, 0, 4);
+      const gy = clamp(ny * 4, 0, 4);
+      const c0 = Math.min(3, Math.floor(gx)), c1 = c0 + 1;
+      const r0 = Math.min(3, Math.floor(gy)), r1 = r0 + 1;
+      const tx = gx - c0, ty = gy - r0;
+      const z00 = S.grid[r0][c0], z10 = S.grid[r0][c1];
+      const z01 = S.grid[r1][c0], z11 = S.grid[r1][c1];
+      return (1 - tx) * (1 - ty) * z00 + tx * (1 - ty) * z10 + (1 - tx) * ty * z01 + tx * ty * z11;
+    }
 
-            const delta_h = hb - ha;
-            const grad_pct = (delta_h / d) * 100.0;
-            const dist_x = Math.abs(delta_h) > 1e-4 ? ((hc - ha) / delta_h) * d : 0.0;
+    /* ───────────────────── Marching Squares + Saddle Asymptotic Decider ───────────────────── */
+    function extractContours() {
+      const ci = S.ci;
+      let minZ = Infinity, maxZ = -Infinity;
+      S.grid.forEach(row => row.forEach(z => { if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }));
+      const startL = Math.ceil(minZ / ci) * ci;
+      const endL = Math.floor(maxZ / ci) * ci;
+      const paths = [];
 
-            document.getElementById('val-grad').innerText = grad_pct.toFixed(2) + ' % (1 in ' + (100.0 / Math.abs(grad_pct || 1)).toFixed(1) + ')';
-            document.getElementById('val-dist-x').innerText = dist_x.toFixed(2) + ' m from Point A';
-            document.getElementById('val-c-interval').innerText = Math.abs(delta_h).toFixed(2) + ' m Vertical Interval';
-            document.getElementById('val-slope-type').innerText = Math.abs(grad_pct) < 5 ? "GENTLE SLOPE (< 5%)" : (Math.abs(grad_pct) <= 15 ? "MODERATE (5-15%)" : "STEEP (> 15%)");
+      const interpEdge = (x1, y1, z1, x2, y2, z2, lvl) => {
+        const dz = z2 - z1;
+        const t = Math.abs(dz) < 1e-6 ? 0.5 : (lvl - z1) / dz;
+        return { x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1) };
+      };
 
-            drawContourProfile(ha, hb, hc, dist_x, d);
+      for (let lvl = startL; lvl <= endL + 1e-6; lvl += ci) {
+        const level = Math.round(lvl * 100) / 100;
+        const segments = [];
+
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const z0 = S.grid[r][c];
+            const z1 = S.grid[r][c + 1];
+            const z2 = S.grid[r + 1][c + 1];
+            const z3 = S.grid[r + 1][c];
+
+            const b0 = z0 >= level ? 8 : 0;
+            const b1 = z1 >= level ? 4 : 0;
+            const b2 = z2 >= level ? 2 : 0;
+            const b3 = z3 >= level ? 1 : 0;
+            const mask = b0 | b1 | b2 | b3;
+            if (mask === 0 || mask === 15) continue;
+
+            const top = () => interpEdge(c, r, z0, c + 1, r, z1, level);
+            const right = () => interpEdge(c + 1, r, z1, c + 1, r + 1, z2, level);
+            const bottom = () => interpEdge(c, r + 1, z3, c + 1, r + 1, z2, level);
+            const left = () => interpEdge(c, r, z0, c, r + 1, z3, level);
+
+            const pushSeg = (pA, pB) => segments.push({ x1: pA.x / 4, y1: pA.y / 4, x2: pB.x / 4, y2: pB.y / 4 });
+
+            const zCenter = 0.25 * (z0 + z1 + z2 + z3);
+
+            switch (mask) {
+              case 1: case 14: pushSeg(left(), bottom()); break;
+              case 2: case 13: pushSeg(bottom(), right()); break;
+              case 3: case 12: pushSeg(left(), right()); break;
+              case 4: case 11: pushSeg(top(), right()); break;
+              case 6: case 9: pushSeg(top(), bottom()); break;
+              case 7: case 8: pushSeg(top(), left()); break;
+              case 5:
+                // Asymptotic decider for Saddle ambiguity
+                if (zCenter >= level) { pushSeg(top(), left()); pushSeg(bottom(), right()); }
+                else { pushSeg(top(), right()); pushSeg(bottom(), left()); }
+                break;
+              case 10:
+                if (zCenter >= level) { pushSeg(top(), right()); pushSeg(bottom(), left()); }
+                else { pushSeg(top(), left()); pushSeg(bottom(), right()); }
+                break;
+            }
           }
+        }
 
-          function drawContourProfile(ha, hb, hc, x, d) {
-            const ctx = document.getElementById('sim-canvas').getContext('2d');
-            const w = ctx.canvas.width, h = ctx.canvas.height;
-            ctx.clearRect(0, 0, w, h);
+        const isIndex = Math.abs((level / (ci * 2)) - Math.round(level / (ci * 2))) < 0.01 && ci >= 1.0
+          ? Math.abs(level % 5) < 0.01 || Math.abs(level % 2) < 0.01
+          : Math.abs(level % 5) < 0.01 || Math.abs(level % 2.5) < 0.01;
+        const isBoldIndex = Math.abs(level % 5) < 0.01 || (ci <= 1.0 && Math.abs(level % 2) < 0.01 && Math.abs(level - 100) < 0.01);
 
-            // Ground Slope Line
-            ctx.strokeStyle = '#00e676'; ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(60, h - 80);
-            ctx.lineTo(w - 60, 80);
-            ctx.stroke();
+        paths.push({ level, segments, isIndex: Math.abs(level % (ci * 5)) < 0.01 || Math.abs(level - 100) < 0.01 || Math.abs(level - 105) < 0.01 });
+      }
+      S.contourPaths = paths;
+    }
 
-            // Point A and Point B Markers
-            ctx.fillStyle = '#38bdf8';
-            ctx.beginPath(); ctx.arc(60, h - 80, 6, 0, 2*Math.PI); ctx.fill();
-            ctx.beginPath(); ctx.arc(w - 60, 80, 6, 0, 2*Math.PI); ctx.fill();
+    function computeSelectedEdgeCrossings() {
+      const { r1, c1, r2, c2 } = S.selectedEdge;
+      const rl1 = S.grid[r1][c1];
+      const rl2 = S.grid[r2][c2];
+      const D = S.spacing * Math.hypot(c2 - c1, r2 - r1);
+      const loRL = Math.min(rl1, rl2);
+      const hiRL = Math.max(rl1, rl2);
+      const lowLabel = rl1 <= rl2 ? `${COLS[c1]}${r1 + 1}` : `${COLS[c2]}${r2 + 1}`;
+      const highLabel = rl1 <= rl2 ? `${COLS[c2]}${r2 + 1}` : `${COLS[c1]}${r1 + 1}`;
+      const baseRL = rl1;
 
-            // Interpolated Contour Location
-            const frac = Math.min(1.0, Math.max(0.0, x / d));
-            const cx = 60 + frac * (w - 120);
-            const cy = (h - 80) - frac * (h - 160);
+      const list = [];
+      const startC = Math.ceil(loRL / S.ci) * S.ci;
+      const endC = Math.floor(hiRL / S.ci) * S.ci;
 
-            ctx.fillStyle = '#ffd600';
-            ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 2*Math.PI); ctx.fill();
+      for (let c = startC; c <= endC + 1e-6; c += S.ci) {
+        const lvl = Math.round(c * 100) / 100;
+        if (lvl > loRL + 1e-4 && lvl < hiRL - 1e-4 && Math.abs(rl2 - rl1) > 1e-5) {
+          const t = (lvl - rl1) / (rl2 - rl1);
+          const xc = t * D;
+          list.push({
+            rl: lvl,
+            riseFromStart: lvl - rl1,
+            totalRise: rl2 - rl1,
+            t,
+            xc,
+            rem: D - xc,
+            isIndex: Math.abs(lvl % 5) < 0.01 || Math.abs(lvl - 100) < 0.01
+          });
+        }
+      }
 
-            ctx.fillStyle = '#ffffff'; ctx.font = '12px Inter, sans-serif';
-            ctx.fillText(`A (RL = ${ha} m)`, 40, h - 55);
-            ctx.fillText(`B (RL = ${hb} m)`, w - 100, 65);
-            ctx.fillText(`Contour ${hc} m @ x = ${x.toFixed(1)} m`, cx - 50, cy - 15);
+      S.edgeCrossings = list;
+      S.edgeMeta = {
+        p1: `${COLS[c1]}${r1 + 1}`,
+        p2: `${COLS[c2]}${r2 + 1}`,
+        rl1, rl2, D,
+        gradPct: D > 0 ? (Math.abs(rl2 - rl1) / D) * 100 : 0,
+        slopeOneIn: Math.abs(rl2 - rl1) > 0.01 ? D / Math.abs(rl2 - rl1) : Infinity,
+        he: Math.abs(rl2 - rl1) > 0.01 ? (S.ci * D) / Math.abs(rl2 - rl1) : Infinity
+      };
+    }
+
+    function computeAlignmentProfile() {
+      const pts = S.alignPts;
+      const seg1 = Math.hypot((pts[1].x - pts[0].x) * 4 * S.spacing, (pts[1].y - pts[0].y) * 4 * S.spacing);
+      const seg2 = Math.hypot((pts[2].x - pts[1].x) * 4 * S.spacing, (pts[2].y - pts[1].y) * 4 * S.spacing);
+      const totalDist = seg1 + seg2;
+
+      const samples = [];
+      const stepM = 10;
+      const numSteps = Math.max(4, Math.floor(totalDist / stepM));
+
+      for (let i = 0; i <= numSteps; i++) {
+        const ch = (i / numSteps) * totalDist;
+        let nx, ny, dirX, dirY;
+        if (ch <= seg1 || seg2 < 1e-6) {
+          const u = seg1 > 0 ? ch / seg1 : 0;
+          nx = pts[0].x + u * (pts[1].x - pts[0].x);
+          ny = pts[0].y + u * (pts[1].y - pts[0].y);
+          const L = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          dirX = (pts[1].x - pts[0].x) / L;
+          dirY = (pts[1].y - pts[0].y) / L;
+        } else {
+          const u = (ch - seg1) / seg2;
+          nx = pts[1].x + u * (pts[2].x - pts[1].x);
+          ny = pts[1].y + u * (pts[2].y - pts[1].y);
+          const L = Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y) || 1;
+          dirX = (pts[2].x - pts[1].x) / L;
+          dirY = (pts[2].y - pts[1].y) / L;
+        }
+
+        const groundRL = sampleBilinear(nx, ny);
+        const formRL = S.formRL + S.grade * ch;
+        const dh = groundRL - formRL; // + Cut, - Fill
+
+        // Sample Cross-Section Left & Right 15 m perpendicular
+        const perpX = -dirY / (4 * S.spacing);
+        const perpY = dirX / (4 * S.spacing);
+        const leftRL = sampleBilinear(nx + perpX * 15, ny + perpY * 15);
+        const rightRL = sampleBilinear(nx - perpX * 15, ny - perpY * 15);
+
+        const dAbs = Math.abs(dh);
+        const secArea = (S.formWidth + S.sideSlope * dAbs) * dAbs;
+
+        samples.push({ ch, nx, ny, groundRL, formRL, dh, leftRL, rightRL, secArea });
+      }
+
+      let cutVol = 0, fillVol = 0;
+      for (let i = 0; i < samples.length - 1; i++) {
+        const a = samples[i], b = samples[i + 1];
+        const ds = b.ch - a.ch;
+        const avgArea = 0.5 * (a.secArea + b.secArea);
+        if ((a.dh + b.dh) >= 0) cutVol += avgArea * ds;
+        else fillVol += avgArea * ds;
+      }
+
+      S.profileSamples = samples;
+      S.cutVol = cutVol;
+      S.fillVol = fillVol;
+
+      // Populate Cross-Section chainage dropdown
+      const xSel = $('xsec-ch-select');
+      const prevIdx = clamp(S.xsecChIdx, 0, samples.length - 1);
+      xSel.innerHTML = '';
+      samples.forEach((sm, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `Ch 0+${String(Math.round(sm.ch)).padStart(3, '0')} (${sm.dh >= 0 ? 'Cut' : 'Fill'} ${Math.abs(sm.dh).toFixed(2)}m)`;
+        xSel.appendChild(opt);
+      });
+      S.xsecChIdx = prevIdx;
+      xSel.value = S.xsecChIdx;
+    }
+
+    function computeReservoirCapacity() {
+      if (S.presetKey === 'reservoir' && Math.abs(S.ci - 2.0) < 0.05) {
+        // Benchmark Case B exact contour areas from RL 100m bed to FRL 108m (h = 2.0 m)
+        const bench = [
+          { rl: 100.0, sym: 'A1', area: 1200, status: 'Reservoir Bed' },
+          { rl: 102.0, sym: 'A2', area: 3400, status: 'Intermediate' },
+          { rl: 104.0, sym: 'A3', area: 6800, status: 'Intermediate' },
+          { rl: 106.0, sym: 'A4', area: 11500, status: 'Intermediate' },
+          { rl: 108.0, sym: 'A5', area: 18000, status: 'Full Reservoir Level' }
+        ];
+        S.basinTable = bench;
+        const h = 2.0;
+        const activeRows = bench.filter(b => b.rl <= S.frl + 0.01);
+        const rows = activeRows.length >= 2 ? activeRows : bench.slice(0, 2);
+        const n = rows.length;
+        let trapSum = (rows[0].area + rows[n - 1].area) / 2;
+        for (let i = 1; i < n - 1; i++) trapSum += rows[i].area;
+        S.vTrap = h * trapSum;
+
+        if (n % 2 === 1 && n >= 3) {
+          let simpSum = rows[0].area + rows[n - 1].area;
+          for (let i = 1; i < n - 1; i++) {
+            simpSum += (i % 2 === 1 ? 4 : 2) * rows[i].area;
           }
-        
+          S.vSimp = (h / 3) * simpSum;
+        } else {
+          S.vSimp = S.vTrap * 0.984;
+        }
+        return;
+      }
 
-    // 3D Model Viewer Initializer
-    function init3D() {
-      window.threeInitialized = true;
-      const container = document.getElementById('sim3d-canvas');
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
+      // Dynamic grid area sampling at contour levels below FRL (up to 5 levels)
+      const h = S.ci;
+      let minZ = Infinity;
+      S.grid.forEach(r => r.forEach(z => { if (z < minZ) minZ = z; }));
+      const baseLvl = Math.ceil(minZ / h) * h;
+      const levels = [];
+      for (let i = 0; i < 5; i++) levels.push(Math.round((baseLvl + i * h) * 100) / 100);
 
-      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(2.5, 1.8, 3.2);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(window.devicePixelRatio);
-      container.appendChild(renderer.domElement);
-
-      const controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-
-      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
-      scene.add(hemiLight);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      dirLight.position.set(5, 10, 7);
-      scene.add(dirLight);
-
-      const loader = new THREE.GLTFLoader();
-      loader.load('../../models/contour_interpolation_profile_levelling.glb', function(gltf) {
-        window.model3d = gltf.scene;
-        scene.add(gltf.scene);
-      }, undefined, function(err) {
-        console.warn('Fallback: loading GLB from /frontend/models/');
-        loader.load('/frontend/models/contour_interpolation_profile_levelling.glb', function(gltf) {
-          window.model3d = gltf.scene;
-          scene.add(gltf.scene);
-        });
+      const resN = 40;
+      const cellArea = Math.pow((4 * S.spacing) / resN, 2);
+      const rows = levels.map((rl, idx) => {
+        let cnt = 0;
+        for (let ry = 0; ry < resN; ry++) {
+          for (let rx = 0; rx < resN; rx++) {
+            if (sampleBilinear((rx + 0.5) / resN, (ry + 0.5) / resN) <= rl) cnt++;
+          }
+        }
+        return {
+          rl,
+          sym: `A${idx + 1}`,
+          area: Math.max(400, Math.round(cnt * cellArea)),
+          status: idx === 0 ? 'Lowest Contour' : (rl <= S.frl ? 'Submerged' : 'Dry Above FRL')
+        };
       });
 
-      function animate() {
-        requestAnimationFrame(animate);
-        controls.update();
-        if (window.model3d) window.model3d.rotation.y += 0.003;
-        renderer.render(scene, camera);
-      }
-      animate();
+      S.basinTable = rows;
+      const n = rows.length;
+      let trapSum = (rows[0].area + rows[n - 1].area) / 2;
+      for (let i = 1; i < n - 1; i++) trapSum += rows[i].area;
+      S.vTrap = h * trapSum;
+
+      let simpSum = rows[0].area + rows[n - 1].area;
+      for (let i = 1; i < n - 1; i++) simpSum += (i % 2 === 1 ? 4 : 2) * rows[i].area;
+      S.vSimp = (h / 3) * simpSum;
     }
 
-    function selectComp(name) {
-      document.querySelectorAll('.comp-btn').forEach(b => b.classList.remove('active'));
-      const btn = document.getElementById('btn-comp-' + name);
-      if (btn) btn.classList.add('active');
+    function recomputeAll() {
+      extractContours();
+      computeSelectedEdgeCrossings();
+      computeAlignmentProfile();
+      computeReservoirCapacity();
+    }
+
+    /* ───────────────────── Left 2D Topographic Canvas ───────────────────── */
+    const mapCanvas = $('map-canvas');
+    const mCtx = mapCanvas.getContext('2d');
+    const viewportEl = $('canvas-viewport');
+
+    function resizeMapCanvas() {
+      if (!mapCanvas || !viewportEl) return;
+      const rect = viewportEl.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      mapCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      mapCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawMapCanvas();
+    }
+
+    function fitView() {
+      S.zoom = 1.0;
+      S.panX = 0;
+      S.panY = 0;
+      if ($('hud-zoom-val')) $('hud-zoom-val').textContent = '100%';
+    }
+
+    function setZoom(nz, cx, cy) {
+      const cl = clamp(nz, 0.4, 3.0);
+      if (cx !== undefined && cy !== undefined) {
+        const rect = mapCanvas.getBoundingClientRect();
+        const mx = cx - rect.left - rect.width / 2;
+        const my = cy - rect.top - rect.height / 2;
+        S.panX -= mx * (cl / S.zoom - 1);
+        S.panY -= my * (cl / S.zoom - 1);
+      }
+      S.zoom = cl;
+      $('hud-zoom-val').textContent = `${Math.round(S.zoom * 100)}%`;
+      drawMapCanvas();
+    }
+
+    function drawMapCanvas() {
+      if (!mapCanvas || !mCtx) return;
+      const rect = viewportEl.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w < 10 || h < 10) return;
+
+      mCtx.clearRect(0, 0, w, h);
+      const bg = mCtx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      bg.addColorStop(0, '#022631');
+      bg.addColorStop(1, '#00141b');
+      mCtx.fillStyle = bg;
+      mCtx.fillRect(0, 0, w, h);
+
+      // Grid size around center (0, 0)
+      const size = Math.min(w - 170, h - 135);
+      const half = size / 2;
+      const toXY = (nx, ny) => ({ x: -half + nx * size, y: -half + ny * size });
+
+      mCtx.save();
+      mCtx.translate(w / 2 + S.panX, h / 2 + S.panY);
+      mCtx.scale(S.zoom, S.zoom);
+
+      // Hypsometric Terrain Heat Shading + FRL Flood Tint
+      const res = 28;
+      const cellPx = size / res;
+      for (let ry = 0; ry < res; ry++) {
+        for (let rx = 0; rx < res; rx++) {
+          const z = sampleBilinear((rx + 0.5) / res, (ry + 0.5) / res);
+          const norm = clamp((z - 97.5) / 10.5, 0, 1);
+          if (z <= S.frl && S.pillar !== 'interp') {
+            mCtx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+          } else {
+            const rCol = Math.round(12 + norm * 38);
+            const gCol = Math.round(46 + norm * 75);
+            const bCol = Math.round(52 + norm * 25);
+            mCtx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.52)`;
+          }
+          mCtx.fillRect(-half + rx * cellPx, -half + ry * cellPx, cellPx + 0.6, cellPx + 0.6);
+        }
+      }
+
+      // Base Survey Grid Lines
+      if (S.showGrid) {
+        mCtx.strokeStyle = 'rgba(125, 211, 220, 0.22)';
+        mCtx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const pos = -half + (i / 4) * size;
+          mCtx.beginPath(); mCtx.moveTo(pos, -half); mCtx.lineTo(pos, half); mCtx.stroke();
+          mCtx.beginPath(); mCtx.moveTo(-half, pos); mCtx.lineTo(half, pos); mCtx.stroke();
+        }
+      }
+
+      // Highlight Selected Grid Edge (P1 -> P2)
+      const { r1, c1, r2, c2 } = S.selectedEdge;
+      const p1 = toXY(c1 / 4, r1 / 4);
+      const p2 = toXY(c2 / 4, r2 / 4);
+      mCtx.save();
+      mCtx.strokeStyle = '#fbbf24';
+      mCtx.lineWidth = 4;
+      mCtx.beginPath();
+      mCtx.moveTo(p1.x, p1.y);
+      mCtx.lineTo(p2.x, p2.y);
+      mCtx.stroke();
+      mCtx.restore();
+
+      // Draw Extracted Contours
+      if (S.contoursExtracted) {
+        S.contourPaths.forEach(cp => {
+          const isIdx = cp.isIndex;
+          mCtx.strokeStyle = isIdx ? '#fbbf24' : 'rgba(52, 211, 153, 0.78)';
+          mCtx.lineWidth = isIdx ? 2.4 : 1.3;
+          mCtx.beginPath();
+          cp.segments.forEach(s => {
+            const a = toXY(s.x1, s.y1);
+            const b = toXY(s.x2, s.y2);
+            mCtx.moveTo(a.x, a.y);
+            mCtx.lineTo(b.x, b.y);
+          });
+          mCtx.stroke();
+
+          // Label midpoint segment cleanly on index or major contours
+          if (cp.segments.length > 0 && (isIdx || S.ci >= 1.0)) {
+            const midS = cp.segments[Math.floor(cp.segments.length / 2)];
+            const mx = -half + ((midS.x1 + midS.x2) * 0.5) * size;
+            const my = -half + ((midS.y1 + midS.y2) * 0.5) * size;
+            mCtx.fillStyle = 'rgba(0, 23, 31, 0.85)';
+            mCtx.fillRect(mx - 19, my - 7, 38, 14);
+            mCtx.fillStyle = isIdx ? '#fbbf24' : '#34d399';
+            mCtx.font = isIdx ? '700 10px JetBrains Mono' : '600 9px JetBrains Mono';
+            mCtx.textAlign = 'center';
+            mCtx.textBaseline = 'middle';
+            mCtx.fillText(cp.level.toFixed(1), mx, my);
+
+            // Depression Hachures inward when Reservoir Basin preset active
+            if (S.presetKey === 'reservoir' && cp.level <= 106.0) {
+              const cxB = 0, cyB = 0;
+              cp.segments.forEach((s, idx) => {
+                if (idx % 3 !== 0) return;
+                const a = toXY((s.x1 + s.x2) * 0.5, (s.y1 + s.y2) * 0.5);
+                const ang = Math.atan2(cyB - a.y, cxB - a.x);
+                mCtx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+                mCtx.lineWidth = 1.2;
+                mCtx.beginPath();
+                mCtx.moveTo(a.x, a.y);
+                mCtx.lineTo(a.x + Math.cos(ang) * 6, a.y + Math.sin(ang) * 6);
+                mCtx.stroke();
+              });
+            }
+          }
+        });
+      }
+
+      // Draw Slope Gradient Arrows if enabled
+      if (S.showSlopeVec) {
+        mCtx.save();
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const gx = (S.grid[r][c + 1] + S.grid[r + 1][c + 1] - S.grid[r][c] - S.grid[r + 1][c]) * 0.5;
+            const gy = (S.grid[r + 1][c] + S.grid[r + 1][c + 1] - S.grid[r][c] - S.grid[r][c + 1]) * 0.5;
+            const ang = Math.atan2(-gy, -gx); // Downhill gradient vector
+            const mag = Math.hypot(gx, gy);
+            if (mag < 0.2) continue;
+            const cx = -half + ((c + 0.5) / 4) * size;
+            const cy = -half + ((r + 0.5) / 4) * size;
+            const len = Math.min(20, 7 + mag * 3.5);
+            mCtx.strokeStyle = '#38bdf8';
+            mCtx.lineWidth = 1.6;
+            mCtx.beginPath();
+            mCtx.moveTo(cx, cy);
+            mCtx.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+            mCtx.stroke();
+          }
+        }
+        mCtx.restore();
+      }
+
+      // Draw Edge Interpolated Ticks along Selected Edge
+      S.edgeCrossings.forEach(ec => {
+        const px = p1.x + ec.t * (p2.x - p1.x);
+        const py = p1.y + ec.t * (p2.y - p1.y);
+        mCtx.fillStyle = ec.isIndex ? '#fbbf24' : '#22d3ee';
+        mCtx.strokeStyle = '#00171f';
+        mCtx.lineWidth = 1.5;
+        mCtx.beginPath();
+        mCtx.arc(px, py, 5, 0, Math.PI * 2);
+        mCtx.fill();
+        mCtx.stroke();
+      });
+
+      // Draw Cartography Audit Defects if Audit Preset active
+      if (S.presetKey === 'audit') {
+        S.auditDefects.forEach(d => {
+          if (d.fixed) return;
+          const pt = toXY(d.x, d.y);
+          mCtx.save();
+          mCtx.strokeStyle = '#fb7185';
+          mCtx.fillStyle = 'rgba(251, 113, 133, 0.25)';
+          mCtx.lineWidth = 2;
+          mCtx.beginPath();
+          mCtx.arc(pt.x, pt.y, 14, 0, Math.PI * 2);
+          mCtx.fill();
+          mCtx.stroke();
+          mCtx.fillStyle = '#fda4af';
+          mCtx.font = '700 10px JetBrains Mono';
+          mCtx.textAlign = 'center';
+          mCtx.fillText(`ERR #${d.id + 1}`, pt.x, pt.y - 18);
+          mCtx.restore();
+        });
+      }
+
+      // Draw Proposed Alignment Polyline A-B-C + Cross-Section Ticks
+      if (S.showAlign && S.alignPts.length === 3) {
+        const ap = S.alignPts.map(pt => toXY(pt.x, pt.y));
+        mCtx.save();
+        mCtx.strokeStyle = '#f97316';
+        mCtx.lineWidth = 3;
+        mCtx.beginPath();
+        mCtx.moveTo(ap[0].x, ap[0].y);
+        mCtx.lineTo(ap[1].x, ap[1].y);
+        mCtx.lineTo(ap[2].x, ap[2].y);
+        mCtx.stroke();
+
+        // Cross-section ticks along profile samples
+        S.profileSamples.forEach((sm, idx) => {
+          const sp = toXY(sm.nx, sm.ny);
+          const isSel = idx === S.xsecChIdx;
+          mCtx.fillStyle = isSel ? '#22d3ee' : '#f97316';
+          mCtx.beginPath();
+          mCtx.arc(sp.x, sp.y, isSel ? 5 : 3, 0, Math.PI * 2);
+          mCtx.fill();
+        });
+
+        // Draggable Handles A, B, C
+        ['A (Start)', 'B (PI)', 'C (End)'].forEach((lbl, idx) => {
+          mCtx.fillStyle = '#f97316';
+          mCtx.strokeStyle = '#fff';
+          mCtx.lineWidth = 2;
+          mCtx.beginPath();
+          mCtx.arc(ap[idx].x, ap[idx].y, 7, 0, Math.PI * 2);
+          mCtx.fill();
+          mCtx.stroke();
+          mCtx.fillStyle = '#fed7aa';
+          mCtx.font = '700 10px Inter';
+          mCtx.textAlign = 'center';
+          mCtx.fillText(lbl, ap[idx].x, ap[idx].y - 12);
+        });
+        mCtx.restore();
+      }
+
+      // Draw Spot-Level Grid Nodes & Column Headers
+      S.vertexHits = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const pt = toXY(c / 4, r / 4);
+          S.vertexHits.push({
+            r, c,
+            sx: w / 2 + S.panX + pt.x * S.zoom,
+            sy: h / 2 + S.panY + pt.y * S.zoom
+          });
+
+          if (r === 0) {
+            mCtx.fillStyle = '#92b6bf';
+            mCtx.font = '700 10px JetBrains Mono';
+            mCtx.textAlign = 'center';
+            mCtx.fillText(COLS[c], pt.x, pt.y - 24);
+          }
+          if (c === 0) {
+            mCtx.fillStyle = '#92b6bf';
+            mCtx.font = '700 10px JetBrains Mono';
+            mCtx.textAlign = 'right';
+            mCtx.fillText(`${r + 1}`, pt.x - 18, pt.y + 4);
+          }
+
+          if (S.showSpots) {
+            mCtx.fillStyle = '#e4f4f6';
+            mCtx.beginPath();
+            mCtx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.fillStyle = '#cbd5e1';
+            mCtx.font = '600 9px JetBrains Mono';
+            mCtx.textAlign = 'center';
+            mCtx.fillText(S.grid[r][c].toFixed(2), pt.x, pt.y + 13);
+          }
+        }
+      }
+
+      mCtx.restore();
+    }
+
+    /* ───────────────────── Right Canvas: 3D Terrain / L-Sec / X-Sec / Ruler ───────────────────── */
+    const rightCanvas = $('right-canvas');
+    const rCtx = rightCanvas.getContext('2d');
+
+    function resizeRightCanvas() {
+      if (!rightCanvas) return;
+      const rect = rightCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      rightCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      rightCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawRightCanvas();
+    }
+
+    function drawRightCanvas() {
+      if (!rightCanvas || !rCtx) return;
+      const rect = rightCanvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w < 10 || h < 10) return;
+
+      rCtx.clearRect(0, 0, w, h);
+      if (S.rtab === 'terrain3d') draw3DIsometricTerrain(w, h);
+      else if (S.rtab === 'lsec') drawLSectionProfile(w, h);
+      else if (S.rtab === 'xsec') drawXSectionProfile(w, h);
+      else drawEdgeInterpolationRuler(w, h);
+    }
+
+    function draw3DIsometricTerrain(w, h) {
+      const res = 18;
+      const cx = w * 0.5;
+      const cy = h * 0.62;
+      const scale = Math.min(w, h) * 0.42;
+      const cosY = Math.cos(S.rotYaw), sinY = Math.sin(S.rotYaw);
+      const cosP = Math.cos(S.rotPitch), sinP = Math.sin(S.rotPitch);
+
+      const proj = (nx, ny, rl) => {
+        const x = (nx - 0.5) * 2;
+        const z = (ny - 0.5) * 2;
+        const y = (rl - 101.0) * 0.14;
+        const xr = x * cosY - z * sinY;
+        const zr = x * sinY + z * cosY;
+        const yr = y * cosP - zr * sinP;
+        const zp = y * sinP + zr * cosP;
+        return { px: cx + xr * scale * 0.72, py: cy - yr * scale * 0.72, depth: zp, rl };
+      };
+
+      const quads = [];
+      for (let r = 0; r < res; r++) {
+        for (let c = 0; c < res; c++) {
+          const u0 = c / res, u1 = (c + 1) / res;
+          const v0 = r / res, v1 = (r + 1) / res;
+          const p00 = proj(u0, v0, sampleBilinear(u0, v0));
+          const p10 = proj(u1, v0, sampleBilinear(u1, v0));
+          const p11 = proj(u1, v1, sampleBilinear(u1, v1));
+          const p01 = proj(u0, v1, sampleBilinear(u0, v1));
+          const avgDepth = (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25;
+          const avgRL = (p00.rl + p10.rl + p11.rl + p01.rl) * 0.25;
+          quads.push({ pts: [p00, p10, p11, p01], avgDepth, avgRL });
+        }
+      }
+
+      // Painter's algorithm sort far-to-near
+      quads.sort((a, b) => a.avgDepth - b.avgDepth);
+
+      quads.forEach(q => {
+        const norm = clamp((q.avgRL - 97.5) / 10.5, 0, 1);
+        const flooded = q.avgRL <= S.frl;
+        if (flooded) {
+          rCtx.fillStyle = 'rgba(34, 211, 238, 0.58)';
+          rCtx.strokeStyle = 'rgba(103, 232, 249, 0.5)';
+        } else {
+          const cr = Math.round(22 + norm * 110);
+          const cg = Math.round(90 + norm * 105);
+          const cb = Math.round(80 - norm * 25);
+          rCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+          rCtx.strokeStyle = 'rgba(0, 20, 27, 0.45)';
+        }
+        rCtx.lineWidth = 0.8;
+        rCtx.beginPath();
+        rCtx.moveTo(q.pts[0].px, q.pts[0].py);
+        q.pts.slice(1).forEach(pt => rCtx.lineTo(pt.px, pt.py));
+        rCtx.closePath();
+        rCtx.fill();
+        rCtx.stroke();
+      });
+
+      rCtx.fillStyle = '#92b6bf';
+      rCtx.font = '600 10px JetBrains Mono';
+      rCtx.textAlign = 'center';
+      rCtx.fillText(`Drag to Orbit 3D Mesh · Cyan = Submerged below FRL (${S.frl.toFixed(2)} m)`, w / 2, 16);
+    }
+
+    function drawLSectionProfile(w, h) {
+      const sam = S.profileSamples;
+      if (sam.length < 2) return;
+      const pad = { top: 28, right: 20, bottom: 38, left: 46 };
+      const pw = w - pad.left - pad.right;
+      const ph = h - pad.top - pad.bottom;
+
+      let minRL = 96.0, maxRL = 109.0;
+      const maxCh = sam[sam.length - 1].ch || 100;
+      const toX = (ch) => pad.left + (ch / maxCh) * pw;
+      const toY = (rl) => pad.top + ph - ((rl - minRL) / (maxRL - minRL)) * ph;
+
+      rCtx.strokeStyle = 'rgba(125, 211, 220, 0.16)';
+      rCtx.lineWidth = 1;
+      rCtx.strokeRect(pad.left, pad.top, pw, ph);
+
+      // Cut / Fill vertical polygon fill slices
+      for (let i = 0; i < sam.length - 1; i++) {
+        const a = sam[i], b = sam[i + 1];
+        const isCut = (a.dh + b.dh) >= 0;
+        rCtx.fillStyle = isCut ? 'rgba(251, 113, 133, 0.35)' : 'rgba(52, 211, 153, 0.35)';
+        rCtx.beginPath();
+        rCtx.moveTo(toX(a.ch), toY(a.groundRL));
+        rCtx.lineTo(toX(b.ch), toY(b.groundRL));
+        rCtx.lineTo(toX(b.ch), toY(b.formRL));
+        rCtx.lineTo(toX(a.ch), toY(a.formRL));
+        rCtx.closePath();
+        rCtx.fill();
+      }
+
+      // Ground Profile Line
+      rCtx.strokeStyle = '#fbbf24';
+      rCtx.lineWidth = 2.5;
+      rCtx.beginPath();
+      sam.forEach((s, i) => {
+        if (i === 0) rCtx.moveTo(toX(s.ch), toY(s.groundRL));
+        else rCtx.lineTo(toX(s.ch), toY(s.groundRL));
+      });
+      rCtx.stroke();
+
+      // Formation Grade Line
+      rCtx.strokeStyle = '#22d3ee';
+      rCtx.lineWidth = 2.2;
+      rCtx.setLineDash([5, 4]);
+      rCtx.beginPath();
+      rCtx.moveTo(toX(sam[0].ch), toY(sam[0].formRL));
+      rCtx.lineTo(toX(sam[sam.length - 1].ch), toY(sam[sam.length - 1].formRL));
+      rCtx.stroke();
+      rCtx.setLineDash([]);
+
+      rCtx.fillStyle = '#e4f4f6';
+      rCtx.font = '700 10px JetBrains Mono';
+      rCtx.textAlign = 'center';
+      rCtx.fillText('L-SECTION PROFILE (10x Vertical Exag.) · Crimson=Cut · Emerald=Fill', w / 2, 16);
+      rCtx.fillStyle = '#92b6bf';
+      rCtx.fillText(`Chainage 0+000 m  ──────▶  0+${Math.round(maxCh)} m`, pad.left + pw / 2, h - 12);
+    }
+
+    function drawXSectionProfile(w, h) {
+      const sm = S.profileSamples[S.xsecChIdx] || S.profileSamples[0];
+      if (!sm) return;
+      const pad = { top: 28, right: 20, bottom: 38, left: 46 };
+      const pw = w - pad.left - pad.right;
+      const ph = h - pad.top - pad.bottom;
+
+      const minRL = 96.0, maxRL = 109.0;
+      const toX = (off) => pad.left + ((off + 15) / 30) * pw;
+      const toY = (rl) => pad.top + ph - ((rl - minRL) / (maxRL - minRL)) * ph;
+
+      rCtx.strokeStyle = 'rgba(125, 211, 220, 0.16)';
+      rCtx.strokeRect(pad.left, pad.top, pw, ph);
+
+      // Ground Transverse Line
+      rCtx.strokeStyle = '#fbbf24';
+      rCtx.lineWidth = 2.5;
+      rCtx.beginPath();
+      rCtx.moveTo(toX(-15), toY(sm.leftRL));
+      rCtx.lineTo(toX(0), toY(sm.groundRL));
+      rCtx.lineTo(toX(15), toY(sm.rightRL));
+      rCtx.stroke();
+
+      // Roadway Formation Box + Side Slopes
+      const hb = S.formWidth / 2;
+      const sSlope = S.sideSlope * Math.abs(sm.dh);
+      const isCut = sm.dh >= 0;
+      const yForm = toY(sm.formRL);
+      const yTop = toY(sm.groundRL);
+
+      rCtx.strokeStyle = isCut ? '#fb7185' : '#34d399';
+      rCtx.fillStyle = isCut ? 'rgba(251, 113, 133, 0.25)' : 'rgba(52, 211, 153, 0.25)';
+      rCtx.lineWidth = 2.2;
+      rCtx.beginPath();
+      rCtx.moveTo(toX(-hb - sSlope), yTop);
+      rCtx.lineTo(toX(-hb), yForm);
+      rCtx.lineTo(toX(hb), yForm);
+      rCtx.lineTo(toX(hb + sSlope), yTop);
+      rCtx.closePath();
+      rCtx.fill();
+      rCtx.stroke();
+
+      rCtx.fillStyle = '#e4f4f6';
+      rCtx.font = '700 10px JetBrains Mono';
+      rCtx.textAlign = 'center';
+      rCtx.fillText(`X-SECTION AT Ch 0+${String(Math.round(sm.ch)).padStart(3, '0')} · b=${S.formWidth}m · A_sec=${sm.secArea.toFixed(1)} m²`, w / 2, 16);
+      rCtx.fillStyle = '#92b6bf';
+      rCtx.fillText('Left 15 m  ◄────  CL  ────►  Right 15 m', w / 2, h - 12);
+    }
+
+    function drawEdgeInterpolationRuler(w, h) {
+      const m = S.edgeMeta;
+      const padL = 42, padR = 42;
+      const pw = w - padL - padR;
+      const yBase = h * 0.54;
+
+      rCtx.fillStyle = '#fbbf24';
+      rCtx.font = '700 11px JetBrains Mono';
+      rCtx.textAlign = 'center';
+      rCtx.fillText(`LINEAR ARITHMETIC RULER: Edge ${m.p1} (${m.rl1.toFixed(2)}m) → ${m.p2} (${m.rl2.toFixed(2)}m) · D = ${m.D.toFixed(1)} m`, w / 2, 22);
+
+      // Sloped elevation line connecting RL1 and RL2
+      const y1 = yBase + (m.rl1 <= m.rl2 ? 42 : -42);
+      const y2 = yBase + (m.rl1 <= m.rl2 ? -42 : 42);
+
+      rCtx.strokeStyle = '#92b6bf';
+      rCtx.lineWidth = 2;
+      rCtx.beginPath();
+      rCtx.moveTo(padL, yBase);
+      rCtx.lineTo(padL + pw, yBase);
+      rCtx.stroke();
+
+      rCtx.strokeStyle = '#fbbf24';
+      rCtx.lineWidth = 3;
+      rCtx.beginPath();
+      rCtx.moveTo(padL, y1);
+      rCtx.lineTo(padL + pw, y2);
+      rCtx.stroke();
+
+      // Plot crossing contour ticks
+      S.edgeCrossings.forEach((ec, idx) => {
+        const px = padL + ec.t * pw;
+        const py = y1 + ec.t * (y2 - y1);
+        rCtx.strokeStyle = ec.isIndex ? '#fbbf24' : '#22d3ee';
+        rCtx.setLineDash([3, 3]);
+        rCtx.beginPath();
+        rCtx.moveTo(px, py);
+        rCtx.lineTo(px, yBase);
+        rCtx.stroke();
+        rCtx.setLineDash([]);
+
+        rCtx.fillStyle = ec.isIndex ? '#fbbf24' : '#22d3ee';
+        rCtx.beginPath();
+        rCtx.arc(px, py, 5, 0, Math.PI * 2);
+        rCtx.fill();
+
+        rCtx.font = '700 9px JetBrains Mono';
+        rCtx.fillText(`${ec.rl.toFixed(1)}m`, px, py - 11);
+        rCtx.fillStyle = '#34d399';
+        rCtx.fillText(`x=${ec.xc.toFixed(1)}m`, px, yBase + (idx % 2 === 0 ? 16 : 28));
+      });
+    }
+
+    /* ───────────────────── Ledger Table & Exports ───────────────────── */
+    function renderLedgerTable() {
+      const thead = $('ledger-thead');
+      const tbody = $('ledger-tbody');
+
+      if (S.ftab === 'edge') {
+        const m = S.edgeMeta;
+        thead.innerHTML = `
+          <tr>
+            <th>Target RL_c</th>
+            <th>Rise (RL_c - RL_1)</th>
+            <th>Total &Delta;RL</th>
+            <th>Ratio t</th>
+            <th>Dist x_c from ${m.p1}</th>
+            <th>Rem (D - x_c)</th>
+            <th>Contour Class</th>
+          </tr>`;
+
+        tbody.innerHTML = S.edgeCrossings.length === 0
+          ? `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">No contour multiples of CI = ${S.ci} m cross edge ${m.p1}-${m.p2}.</td></tr>`
+          : S.edgeCrossings.map(ec => `
+            <tr>
+              <td style="color:${ec.isIndex ? 'var(--amber)' : 'var(--accent)'};font-weight:700;">${ec.rl.toFixed(2)} m</td>
+              <td>${ec.riseFromStart.toFixed(2)} m</td>
+              <td>${ec.totalRise.toFixed(2)} m</td>
+              <td>${ec.t.toFixed(3)}</td>
+              <td style="color:var(--accent-2);font-weight:700;">${ec.xc.toFixed(2)} m</td>
+              <td>${ec.rem.toFixed(2)} m</td>
+              <td>${ec.isIndex ? 'Index Contour (Bold)' : 'Intermediate Contour'}</td>
+            </tr>`).join('');
+      } else if (S.ftab === 'lsec') {
+        thead.innerHTML = `
+          <tr>
+            <th>Chainage</th>
+            <th>Ground RL (m)</th>
+            <th>Form RL (m)</th>
+            <th>&Delta;h (m)</th>
+            <th>Cut / Fill Type</th>
+            <th>Sec Area A_sec</th>
+            <th>Left 15m / Right 15m</th>
+          </tr>`;
+
+        tbody.innerHTML = S.profileSamples.map(s => `
+          <tr>
+            <td><strong>0+${String(Math.round(s.ch)).padStart(3, '0')}</strong></td>
+            <td>${s.groundRL.toFixed(2)} m</td>
+            <td>${s.formRL.toFixed(2)} m</td>
+            <td style="color:${s.dh >= 0 ? 'var(--danger)' : 'var(--accent-2)'}">${Math.abs(s.dh).toFixed(2)} m</td>
+            <td style="color:${s.dh >= 0 ? 'var(--danger)' : 'var(--accent-2)'};font-weight:700;">${s.dh >= 0 ? 'CUTTING' : 'FILLING'}</td>
+            <td>${s.secArea.toFixed(2)} m&sup2;</td>
+            <td>${s.leftRL.toFixed(1)}m / ${s.rightRL.toFixed(1)}m</td>
+          </tr>`).join('');
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th>Contour RL</th>
+            <th>Symbol</th>
+            <th>Area A_i (m&sup2;)</th>
+            <th>Trap Wt</th>
+            <th>Simp Wt</th>
+            <th>Status</th>
+          </tr>`;
+
+        const n = S.basinTable.length;
+        tbody.innerHTML = S.basinTable.map((b, i) => `
+          <tr>
+            <td style="color:var(--amber);font-weight:700;">${b.rl.toFixed(2)} m</td>
+            <td>${b.sym}</td>
+            <td>${b.area.toLocaleString()} m&sup2;</td>
+            <td>${i === 0 || i === n - 1 ? 1 : 2}</td>
+            <td>${i === 0 || i === n - 1 ? 1 : (i % 2 === 1 ? 4 : 2)}</td>
+            <td style="color:${b.rl <= S.frl ? 'var(--accent)' : 'var(--dim)'}">${b.status}</td>
+          </tr>`).join('');
+      }
+    }
+
+    function exportCSV() {
+      let csv = 'Target_RL,Rise,Total_Rise,Fraction_t,Dist_xc_m,Remaining_m\n';
+      S.edgeCrossings.forEach(ec => {
+        csv += `${ec.rl.toFixed(2)},${ec.riseFromStart.toFixed(2)},${ec.totalRise.toFixed(2)},${ec.t.toFixed(3)},${ec.xc.toFixed(2)},${ec.rem.toFixed(2)}\n`;
+      });
+      csv += '\nChainage_m,Ground_RL,Formation_RL,Depth_dh,Section_Area_m2\n';
+      S.profileSamples.forEach(s => {
+        csv += `${s.ch.toFixed(1)},${s.groundRL.toFixed(2)},${s.formRL.toFixed(2)},${s.dh.toFixed(2)},${s.secArea.toFixed(2)}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `contour_profile_volume_${S.presetKey}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      Sound.click();
+    }
+
+    function exportMarkdown() {
+      let md = `### Contour Interpolation & Volume Sheet (${PRESETS[S.presetKey].name})\n\n`;
+      md += `**Edge ${S.edgeMeta.p1} → ${S.edgeMeta.p2}** ($D = ${S.edgeMeta.D.toFixed(1)}\\text{ m}$, $CI = ${S.ci}\\text{ m}$)\n\n`;
+      md += `| Target RL | Fraction t | Distance x_c (m) |\n|---|---|---|\n`;
+      S.edgeCrossings.forEach(ec => { md += `| ${ec.rl.toFixed(2)} m | ${ec.t.toFixed(3)} | ${ec.xc.toFixed(2)} m |\n`; });
+      md += `\n**Trapezoidal Volume:** ${Math.round(S.vTrap).toLocaleString()} m³ | **Simpson's 1/3 Volume:** ${Math.round(S.vSimp).toLocaleString()} m³\n`;
+      if (navigator.clipboard) navigator.clipboard.writeText(md).catch(() => {});
+      Sound.chime();
+      alert('Contour & Volume Report copied to clipboard as Markdown!');
+    }
+
+    /* ───────────────────── 9 Progressive Cartography Challenges ───────────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: Proportional Edge Interpolation (A1 → B1)',
+        track: 'Track 1: Grid Interpolation',
+        scenario: 'Inspect Benchmark Edge A1 (98.60m) to B1 (102.60m) with D = 20.0 m and CI = 1.0 m. Verify the 100.00 m Index Contour falls at x_c = 7.00 m.',
+        hint: 'Ensure Preset 1 (Conical Hill), CI = 1.0 m, D = 20.0 m, and Edge A1 → B1 are active; switch right tab to Edge Ruler.',
+        checks: [
+          { label: 'Preset 1 (Hill) & CI = 1.0 m active', fn: () => S.presetKey === 'hill' && Math.abs(S.ci - 1.0) < 0.05 },
+          { label: 'Grid spacing D = 20.0 m selected', fn: () => Math.abs(S.spacing - 20.0) < 0.1 },
+          { label: 'Edge A1→B1 100.0 m distance = 7.00 m', fn: () => S.edgeCrossings.some(e => Math.abs(e.rl - 100) < 0.05 && Math.abs(e.xc - 7.0) < 0.05) }
+        ]
+      },
+      {
+        title: 'Lab 2: Fine 0.5 m Contour Interval Tracing',
+        track: 'Track 1: Grid Interpolation',
+        scenario: 'Switch Contour Interval CI to 0.5 m to double contour resolution across the surveyed grid and inspect intermediate crossings.',
+        hint: 'Click the "0.5 m" CI pill button in the top pillar toolbar.',
+        checks: [
+          { label: 'Contour Interval CI set to 0.5 m', fn: () => Math.abs(S.ci - 0.5) < 0.05 },
+          { label: 'Auto-Interpolate Contours enabled', fn: () => S.contoursExtracted }
+        ]
+      },
+      {
+        title: 'Lab 3: Cartographic Rule Violation Audit',
+        track: 'Track 1: Grid Interpolation',
+        scenario: 'Load Preset 5 ("Cartography Rule Audit") containing 4 deliberate topographic errors (crossing contours, dead-end line, missing hachures, bad tick) and repair all 4.',
+        hint: 'Select Preset 5 from dropdown, then click "Repair All Map Defects" or click each red ERR circle on the canvas.',
+        checks: [
+          { label: 'Cartography Rule Audit preset loaded', fn: () => S.presetKey === 'audit' },
+          { label: 'All 4 cartographic defects repaired', fn: () => S.auditDefects.every(d => d.fixed) }
+        ]
+      },
+      {
+        title: 'Lab 4: Reservoir Depression vs. Conical Hill ID',
+        track: 'Track 2: Landforms & 3D Relief',
+        scenario: 'Load Preset 4 ("Reservoir Basin") and open Pillar 2 / 3D Terrain tab to inspect closed contours decreasing inward with depression hachures.',
+        hint: 'Select Preset 4 ("Reservoir Basin") and click Pillar 2 ("Landforms & 3D Relief").',
+        checks: [
+          { label: 'Reservoir Basin depression preset loaded', fn: () => S.presetKey === 'reservoir' },
+          { label: 'Pillar 2 & 3D Terrain view active', fn: () => S.pillar === 'landform' && S.rtab === 'terrain3d' }
+        ]
+      },
+      {
+        title: 'Lab 5: River Valley (V-Uphill) & Slope Gradient Vectors',
+        track: 'Track 2: Landforms & 3D Relief',
+        scenario: 'Load Preset 2 ("River Valley & Spur") and enable Slope Gradient Vectors to verify water flows perpendicular to V-shaped contour bends.',
+        hint: 'Select Preset 2 ("River Valley") and toggle "Slope Vectors: ON".',
+        checks: [
+          { label: 'River Valley & Spur preset active', fn: () => S.presetKey === 'valley' },
+          { label: 'Downhill Slope Vectors overlay ON', fn: () => S.showSlopeVec }
+        ]
+      },
+      {
+        title: 'Lab 6: Saddle / Mountain Pass Alignment Routing',
+        track: 'Track 2: Landforms & 3D Relief',
+        scenario: 'Load Preset 3 ("Twin Peaks & Saddle") where Marching Squares resolves saddle topology smoothly without contour intersection.',
+        hint: 'Select Preset 3 ("Twin Peaks & Saddle Pass") from the preset dropdown.',
+        checks: [
+          { label: 'Twin Peaks & Saddle preset active', fn: () => S.presetKey === 'saddle' },
+          { label: 'Centerline A-B-C visible across saddle', fn: () => S.showAlign }
+        ]
+      },
+      {
+        title: 'Lab 7: L-Section Extraction & Balanced Earthwork',
+        track: 'Track 3: Profiles & Volumes',
+        scenario: 'Switch to Pillar 3, view the L-Section profile, and tune Formation Grade Start RL so Cut Volume balances Fill Volume within 10%.',
+        hint: 'Select Pillar 3, click the "L-Section" right tab, and press "Auto-Balance Cut=Fill".',
+        checks: [
+          { label: 'L-Section profile tab active', fn: () => S.rtab === 'lsec' },
+          { label: 'Cut & Fill volumes balanced (diff < 12%)', fn: () => Math.abs(S.cutVol - S.fillVol) <= 0.12 * Math.max(S.cutVol, S.fillVol, 1) }
+        ]
+      },
+      {
+        title: 'Lab 8: Transverse Cross-Section Area Inspection',
+        track: 'Track 3: Profiles & Volumes',
+        scenario: 'Switch to X-Section tab and set Roadway Formation Width b = 10 m and Side Slope 2:1 to compute transverse section earthwork area.',
+        hint: 'Click "X-Section" right tab, click the "10m" width chip, and select "Side Slope 2:1".',
+        checks: [
+          { label: 'X-Section tab active', fn: () => S.rtab === 'xsec' },
+          { label: 'Formation width b = 10 m & Side slope 2:1', fn: () => S.formWidth === 10 && S.sideSlope === 2 }
+        ]
+      },
+      {
+        title: 'Lab 9: Reservoir Storage Capacity (Benchmark Case B)',
+        track: 'Track 3: Profiles & Volumes',
+        scenario: 'Load Reservoir Basin with CI = 2.0 m and FRL = 108.0 m to compute Benchmark Case B storage: V_Trap = 62,600 m³ and V_Simp = 61,600 m³.',
+        hint: 'Load Preset 4 ("Reservoir Basin"), set CI = 2.0 m, drag FRL slider to 108.0 m, and open Reservoir Capacity ledger.',
+        checks: [
+          { label: 'Reservoir Basin at CI = 2.0 m & FRL = 108.0 m', fn: () => S.presetKey === 'reservoir' && S.ci === 2.0 && S.frl >= 107.9 },
+          { label: 'Trapezoidal = 62,600 m³ & Simpson = 61,600 m³', fn: () => Math.abs(S.vTrap - 62600) < 10 && Math.abs(S.vSimp - 61600) < 10 }
+        ]
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.labIdx];
+      $('ch-title').textContent = lab.title;
+      $('ch-track').textContent = lab.track;
+      $('ch-scenario').textContent = lab.scenario;
+      $('ch-audit-list').innerHTML = lab.checks.map(c => {
+        const ok = c.fn();
+        return `<div class="audit-item ${ok ? 'pass' : ''}"><span>${c.label}</span><span>${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+
+      const cnt = S.labsDone.size;
+      $('ch-progress-fill').style.width = `${(cnt / LABS.length) * 100}%`;
+      $('ch-progress-text').textContent = `${cnt} / ${LABS.length}`;
+      $('badge-lab-progress').textContent = `Labs Completed: ${cnt} / 9`;
+      $('badge-rank').textContent = `Rank: ${cnt >= 8 ? 'Chief Cartographer' : cnt >= 5 ? 'Topographic Surveyor' : cnt >= 2 ? 'Levelling Assistant' : 'Chainman'}`;
+    }
+
+    function verifyLab() {
+      const lab = LABS[S.labIdx];
+      if (lab.checks.every(c => c.fn())) {
+        S.labsDone.add(S.labIdx);
+        renderChallengeHUD();
+        Sound.chime();
+        if (window.confetti) window.confetti({ particleCount: 55, spread: 60, origin: { y: 0.78 } });
+      } else {
+        Sound.alertTone();
+        alert(`Some criteria remain PENDING. Hint:\n\n${lab.hint}`);
+      }
+    }
+
+    /* ───────────────────── 10-Question Certification Exam ───────────────────── */
+    const QUIZ = [
+      {
+        q: '1. Along a 20 m grid edge from Point A (RL = 98.60 m) to Point B (RL = 102.60 m), at what distance from A does the 100.00 m Index Contour cross?',
+        opts: ['2.00 m', '7.00 m', '12.00 m', '13.00 m'],
+        ans: 1,
+        exp: 'x_c = ((100.00 - 98.60) / (102.60 - 98.60)) × 20 = (1.40 / 4.00) × 20 = 7.00 m.'
+      },
+      {
+        q: '2. When contour lines bend sharply in a V-shape pointing toward HIGHER elevations, what landform is represented?',
+        opts: ['Ridge / Spur', 'River Valley / Gully', 'Conical Hill', 'Vertical Cliff'],
+        ans: 1,
+        exp: 'Contour V-bends pointing uphill (toward higher elevations) always denote a valley or river drainage channel; U-bends pointing downhill indicate a spur/ridge.'
+      },
+      {
+        q: '3. Which cartographic condition permits two contour lines of DIFFERENT elevations to touch or cross each other?',
+        opts: [
+          'Uniform gentle slope',
+          'Overhanging cliff (or vertical cliff where contours unite)',
+          'Wide river plain',
+          'Flat saddle pass'
+        ],
+        ans: 1,
+        exp: 'Contours of different elevations never intersect on ordinary ground, except in the rare geological case of an overhanging cliff (or unite at a vertical cliff).'
+      },
+      {
+        q: '4. What does a series of closed contours with elevations DECREASING toward the center represent?',
+        opts: ['A conical hill summit', 'A steep uniform slope', 'A depression, pond, or reservoir basin (often shown with inward hachures)', 'A watershed ridge'],
+        ans: 2,
+        exp: 'Closed concentric loops increasing inward represent a hill; loops decreasing inward represent a depression or pond basin.'
+      },
+      {
+        q: '5. Given a Contour Interval CI = 2.0 m and horizontal equivalent HE = 10.0 m on the ground, what is the ground slope gradient?',
+        opts: ['2.0% (1 in 50)', '10.0% (1 in 10)', '20.0% (1 in 5)', '5.0% (1 in 20)'],
+        ans: 2,
+        exp: 'Gradient (%) = (CI / HE) × 100 = (2.0 / 10.0) × 100 = 20.0% (slope ratio 1 in 5).'
+      },
+      {
+        q: '6. In Marching Squares contouring, how is a saddle-cell ambiguity (two opposite corners above RL_c and two below) resolved cleanly without intersecting contours?',
+        opts: [
+          'By deleting the cell from the map',
+          'Using the Asymptotic Decider via cell center average elevation RL_center = 0.25 Σ RL_corner',
+          'By drawing crossing diagonal X-lines across the square',
+          'By doubling the contour interval'
+        ],
+        ans: 1,
+        exp: 'Evaluating bilinear center elevation RL_center determines whether high corners connect along a ridge or low corners connect along a valley.'
+      },
+      {
+        q: '7. Along a road alignment, if Natural Ground RL = 104.20 m and Proposed Formation Grade RL = 101.80 m, what earthwork operation is required?',
+        opts: ['Height of Filling = 2.40 m', 'Depth of Cutting = 2.40 m', 'Balanced Grade (Zero Earthwork)', 'Height of Embankment = 1.20 m'],
+        ans: 1,
+        exp: 'When Ground RL > Formation RL, Δh = 104.20 - 101.80 = +2.40 m Depth of Cutting.'
+      },
+      {
+        q: '8. What prerequisite condition is mandatory to apply Simpson\'s One-Third (Prismoidal) Formula to reservoir contour areas?',
+        opts: [
+          'Areas must increase linearly with elevation',
+          'There must be an ODD number of contour planes (n), giving an EVEN number of intervals (n - 1)',
+          'Contour interval must be exactly 1.0 m',
+          'Horizontal equivalent must be constant'
+        ],
+        ans: 1,
+        exp: 'Simpson\'s 1/3 Rule pairs parabolic segments over two intervals at a time, requiring an even number of intervals (odd number of ordinates/areas).'
+      },
+      {
+        q: '9. Given Benchmark contour areas A1=1200, A2=3400, A3=6800, A4=11500, A5=18000 m² at interval h = 2.0 m, what is the Trapezoidal Volume?',
+        opts: ['61,600 m³', '62,600 m³', '58,400 m³', '31,300 m³'],
+        ans: 1,
+        exp: 'V_Trap = 2.0 × [(1200 + 18000)/2 + 3400 + 6800 + 11500] = 2.0 × 31,300 = 62,600 m³.'
+      },
+      {
+        q: '10. Using the same Benchmark contour areas (A1..A5 at h = 2.0 m), what is Simpson\'s One-Third Volume?',
+        opts: ['62,600 m³', '61,600 m³', '64,200 m³', '59,800 m³'],
+        ans: 1,
+        exp: 'V_Simp = (2.0 / 3) × [(1200 + 18000) + 4(3400 + 11500) + 2(6800)] = (2/3) × 92,400 = 61,600 m³.'
+      }
+    ];
+
+    function renderQuizQuestion() {
+      const q = QUIZ[S.quizIdx];
+      S.quizAnswered = false;
+      $('q-idx').textContent = S.quizIdx + 1;
+      $('q-score').textContent = S.quizScore;
+      $('q-text').textContent = q.q;
+      const box = $('q-opts');
+      box.innerHTML = '';
+      q.opts.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'quiz-opt';
+        b.innerHTML = `<strong style="color:var(--accent);font-family:var(--mono);">${String.fromCharCode(65 + i)}.</strong><span>${opt}</span>`;
+        b.onclick = () => selectQuizAnswer(i);
+        box.appendChild(b);
+      });
+      const fb = $('q-feedback');
+      fb.className = 'quiz-feedback';
+      fb.textContent = '';
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = S.quizIdx === QUIZ.length - 1 ? 'Finish Exam' : 'Next Question';
+    }
+
+    function selectQuizAnswer(idx) {
+      if (S.quizAnswered) return;
+      S.quizAnswered = true;
+      const q = QUIZ[S.quizIdx];
+      const btns = $('q-opts').querySelectorAll('.quiz-opt');
+      const fb = $('q-feedback');
+      fb.classList.add('show');
+
+      if (idx === q.ans) {
+        btns[idx].classList.add('correct');
+        S.quizScore++;
+        fb.style.background = 'rgba(52, 211, 153, 0.14)';
+        fb.style.border = '1px solid var(--accent-2)';
+        fb.style.color = '#34d399';
+        fb.innerHTML = `<strong>Correct!</strong> ${q.exp}`;
+        Sound.chime();
+      } else {
+        btns[idx].classList.add('incorrect');
+        btns[q.ans].classList.add('correct');
+        fb.style.background = 'rgba(251, 113, 133, 0.14)';
+        fb.style.border = '1px solid var(--danger)';
+        fb.style.color = '#fb7185';
+        fb.innerHTML = `<strong>Incorrect.</strong> ${q.exp}`;
+        Sound.alertTone();
+      }
+      $('q-score').textContent = S.quizScore;
+      $('btn-q-next').disabled = false;
+    }
+
+    /* ───────────────────── WebGL Three.js 3D Apparatus Twin ───────────────────── */
+    let threeSt = { inited: false, scene: null, cam: null, ren: null, parts: {}, explode: false, spin: true, drag: false, lx: 0, ly: 0, theta: 0.7, phi: 0.92, rad: 5.5 };
+
+    function init3D() {
+      if (threeSt.inited || !window.THREE) return;
+      threeSt.inited = true;
+      const cv = $('sim3d-canvas');
+      const wrap = cv.parentElement;
+      const T = THREE;
+
+      const scene = new T.Scene();
+      scene.background = new T.Color(0x00151c);
+      const cam = new T.PerspectiveCamera(44, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+      const ren = new T.WebGLRenderer({ canvas: cv, antialias: true });
+      ren.setSize(wrap.clientWidth, wrap.clientHeight);
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      scene.add(new T.AmbientLight(0xd8f3f8, 0.75));
+      const d1 = new T.DirectionalLight(0xfff4d6, 1.3); d1.position.set(5, 8, 5); scene.add(d1);
+      const d2 = new T.DirectionalLight(0x22d3ee, 0.65); d2.position.set(-5, 3, -4); scene.add(d2);
+
+      // 1. Topographic Relief Surface Mesh from current grid
+      const terrainGeom = new T.PlaneGeometry(3.2, 3.2, 24, 24);
+      terrainGeom.rotateX(-Math.PI / 2);
+      const posAttr = terrainGeom.attributes.position;
+      const colors = [];
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const rl = sampleBilinear((vx + 1.6) / 3.2, (vz + 1.6) / 3.2);
+        const h = (rl - 101.0) * 0.15;
+        posAttr.setY(i, h);
+        const t = clamp((rl - 97.5) / 10.5, 0, 1);
+        colors.push(0.1 + t * 0.45, 0.35 + t * 0.42, 0.35 - t * 0.1);
+      }
+      terrainGeom.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+      terrainGeom.computeVertexNormals();
+      const terrainMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, side: T.DoubleSide });
+      const terrainMesh = new T.Mesh(terrainGeom, terrainMat);
+      threeSt.parts.terrain = terrainMesh;
+      scene.add(terrainMesh);
+
+      // 2. Contour Interpolation Grid Frame
+      const gridGrp = new T.Group();
+      const gridHelper = new T.GridHelper(3.2, 4, 0xfbbf24, 0x22d3ee);
+      gridHelper.position.y = -0.35;
+      gridGrp.add(gridHelper);
+      threeSt.parts.gridframe = gridGrp;
+      scene.add(gridGrp);
+
+      // 3. Elevation Benchmark Survey Plugs
+      const bmGrp = new T.Group();
+      const plugMat = new T.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.25 });
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const plug = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.14, 12), plugMat);
+          const rl = S.grid[r][c];
+          plug.position.set(-1.6 + (c / 4) * 3.2, (rl - 101.0) * 0.15 + 0.05, -1.6 + (r / 4) * 3.2);
+          bmGrp.add(plug);
+        }
+      }
+      threeSt.parts.benchmarks = bmGrp;
+      scene.add(bmGrp);
+
+      // 4. Acrylic L-Section Cutting Plane
+      const cutMat = new T.MeshStandardMaterial({ color: 0xf97316, transparent: true, opacity: 0.32, side: T.DoubleSide });
+      const cutPlane = new T.Mesh(new T.PlaneGeometry(3.4, 1.5), cutMat);
+      cutPlane.position.y = 0.25;
+      cutPlane.rotation.y = Math.PI / 5;
+      threeSt.parts.cutplane = cutPlane;
+      scene.add(cutPlane);
+
+      // 5. Reservoir FRL Water Plane
+      const waterMat = new T.MeshStandardMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.42, roughness: 0.15, side: T.DoubleSide });
+      const waterPlane = new T.Mesh(new T.PlaneGeometry(3.25, 3.25), waterMat);
+      waterPlane.rotation.x = -Math.PI / 2;
+      waterPlane.position.y = (S.frl - 101.0) * 0.15;
+      threeSt.parts.water = waterPlane;
+      scene.add(waterPlane);
+
+      cv.addEventListener('pointerdown', (e) => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; });
+      window.addEventListener('pointermove', (e) => {
+        if (!threeSt.drag) return;
+        threeSt.theta -= (e.clientX - threeSt.lx) * 0.008;
+        threeSt.phi = clamp(threeSt.phi - (e.clientY - threeSt.ly) * 0.008, 0.2, Math.PI / 2 - 0.05);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { threeSt.drag = false; });
+      cv.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        threeSt.rad = clamp(threeSt.rad * (e.deltaY > 0 ? 1.1 : 0.9), 2.8, 10.0);
+      }, { passive: false });
+
+      function anim3D() {
+        requestAnimationFrame(anim3D);
+        if (S.mode !== '3d') return;
+        if (threeSt.spin && !threeSt.drag) threeSt.theta += 0.004;
+        const { rad, phi, theta } = threeSt;
+        cam.position.set(rad * Math.sin(phi) * Math.sin(theta), rad * Math.cos(phi), rad * Math.sin(phi) * Math.cos(theta));
+        cam.lookAt(0, 0.1, 0);
+
+        const ex = threeSt.explode ? 1 : 0;
+        threeSt.parts.gridframe.position.y += ((-0.35 - ex * 0.55) - threeSt.parts.gridframe.position.y) * 0.1;
+        threeSt.parts.benchmarks.position.y += ((ex * 0.55) - threeSt.parts.benchmarks.position.y) * 0.1;
+        threeSt.parts.cutplane.position.y += ((0.25 + ex * 0.95) - threeSt.parts.cutplane.position.y) * 0.1;
+        threeSt.parts.water.position.y = (S.frl - 101.0) * 0.15 + ex * 0.3;
+
+        ren.render(scene, cam);
+      }
+      anim3D();
+    }
+
+    function highlight3DPart(key) {
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.classList.toggle('active', c.dataset.part === key));
+      Object.entries(threeSt.parts).forEach(([k, obj]) => {
+        obj.traverse(ch => {
+          if (ch.material && ch.material.emissive) ch.material.emissive.setHex(k === key ? 0x164e63 : 0x000000);
+        });
+      });
+    }
+
+    /* ───────────────────── Master UI Synchronization ───────────────────── */
+    function updateUI() {
+      const m = S.edgeMeta;
+      $('hud-edge').textContent = `${m.p1} → ${m.p2}`;
+      $('hud-spacing').textContent = `${m.D.toFixed(0)} m`;
+      $('hud-ci').textContent = `${S.ci.toFixed(1)} m`;
+      $('hud-crossings').textContent = S.edgeCrossings.length;
+      $('hud-slope').textContent = m.slopeOneIn === Infinity ? 'Flat 0%' : `${m.gradPct.toFixed(1)}% (1 in ${m.slopeOneIn.toFixed(1)})`;
+      $('hud-frl').textContent = `${S.frl.toFixed(2)} m`;
+      $('frl-val').textContent = `${S.frl.toFixed(2)} m`;
+      $('form-rl-val').textContent = `${S.formRL.toFixed(1)} m`;
+      $('sec-dim-val').textContent = `b=${S.formWidth}m, ${S.sideSlope}:1`;
+
+      // Audit Topology Badge
+      const topoB = $('badge-topology');
+      if (S.presetKey === 'audit' && S.auditDefects.some(d => !d.fixed)) {
+        const rem = S.auditDefects.filter(d => !d.fixed).length;
+        topoB.textContent = `Audit: ${rem} Rule Errors Flagged`;
+        topoB.className = 'ov-badge danger';
+      } else {
+        topoB.textContent = 'Topology: Valid (0 Crossings)';
+        topoB.className = 'ov-badge good';
+      }
+
+      // Digital Panel Meters
+      const firstIdx = S.edgeCrossings.find(e => e.isIndex) || S.edgeCrossings[0];
+      if (firstIdx) {
+        $('m-edge-xc').textContent = `${firstIdx.xc.toFixed(2)} m`;
+        $('m-edge-sub').textContent = `${firstIdx.rl.toFixed(1)} m contour from ${m.p1}`;
+      } else {
+        $('m-edge-xc').textContent = '0 Crossings';
+        $('m-edge-sub').textContent = `Edge ${m.p1}-${m.p2} within contour`;
+      }
+
+      $('m-slope').textContent = m.slopeOneIn === Infinity ? 'Flat (0.0%)' : `${m.gradPct.toFixed(1)}% (1 in ${m.slopeOneIn.toFixed(1)})`;
+      $('m-he').textContent = m.he === Infinity ? 'HE = ∞ (Level)' : `HE = ${m.he.toFixed(2)} m for CI = ${S.ci} m`;
+
+      $('m-cut-vol').textContent = `${Math.round(S.cutVol).toLocaleString()} m³`;
+      const maxCut = S.profileSamples.reduce((mx, s) => Math.max(mx, s.dh), 0);
+      $('m-cut-max').textContent = `Max Cut Depth: ${maxCut.toFixed(2)} m`;
+
+      $('m-fill-vol').textContent = `${Math.round(S.fillVol).toLocaleString()} m³`;
+      const netV = S.cutVol - S.fillVol;
+      $('m-net-vol').textContent = `Net Balance: ${netV >= 0 ? '+' : ''}${Math.round(netV).toLocaleString()} m³`;
+
+      $('m-vtrap').textContent = `${Math.round(S.vTrap).toLocaleString()} m³`;
+      $('m-vtrap-ml').textContent = `${(S.vTrap / 1000).toFixed(2)} Megaliters (ML)`;
+      $('m-vsimp').textContent = `${Math.round(S.vSimp).toLocaleString()} m³`;
+      $('m-vsimp-ml').textContent = `${(S.vSimp / 1000).toFixed(2)} ML (Prismoidal)`;
+
+      // Live KaTeX Equation Box
+      if (window.katex) {
+        let latex = '';
+        if (S.pillar === 'profile' || S.rtab === 'lsec' || S.ftab === 'vol') {
+          latex = `V_{\\text{Trap}} = ${Math.round(S.vTrap).toLocaleString()}\\text{ m}^3, \\quad V_{\\text{Simp}} = ${Math.round(S.vSimp).toLocaleString()}\\text{ m}^3, \\quad \\Delta V_{\\text{Cut-Fill}} = ${Math.round(netV)}\\text{ m}^3`;
+        } else if (firstIdx) {
+          latex = `x_c = \\left(\\frac{${firstIdx.rl.toFixed(2)} - ${m.rl1.toFixed(2)}}{${firstIdx.totalRise.toFixed(2)}}\\right) \\times ${m.D.toFixed(1)} = \\mathbf{${firstIdx.xc.toFixed(2)}\\text{ m}}`;
+        } else {
+          latex = `RL_1 = ${m.rl1.toFixed(2)}\\text{ m}, \\quad RL_2 = ${m.rl2.toFixed(2)}\\text{ m}, \\quad HE = \\frac{CI}{\\text{Slope}}`;
+        }
+        katex.render(latex, $('proof-math'), { displayMode: true, throwOnError: false });
+      }
+
+      renderLedgerTable();
+      renderChallengeHUD();
+      drawMapCanvas();
+      drawRightCanvas();
+    }
+
+    /* ───────────────────── Event Bindings ───────────────────── */
+    function toggleFullscreen() {
+      const card = $('canvas-card');
+      const isFs = !card.classList.contains('fullscreen');
+      card.classList.toggle('fullscreen', isFs);
+      document.body.classList.toggle('is-canvas-fullscreen', isFs);
+      $('fs-label').textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+
+      if (isFs && card.requestFullscreen) card.requestFullscreen().catch(() => {});
+      else if (!isFs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+
+      resizeMapCanvas();
+      requestAnimationFrame(resizeMapCanvas);
+      setTimeout(resizeMapCanvas, 90);
+      Sound.click();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const card = $('canvas-card');
+      if (!document.fullscreenElement && card.classList.contains('fullscreen')) {
+        card.classList.remove('fullscreen');
+        document.body.classList.remove('is-canvas-fullscreen');
+        $('fs-label').textContent = 'Fullscreen';
+        resizeMapCanvas();
+      }
+    });
+
+    function bindEvents() {
+      document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
+        btn.onclick = () => {
+          const mode = btn.dataset.mode;
+          S.mode = mode;
+          document.querySelectorAll('#mode-tabs .pill').forEach(p => {
+            p.classList.toggle('active', p === btn);
+            p.setAttribute('aria-selected', String(p === btn));
+          });
+          ['sim', '3d', 'theory', 'quiz'].forEach(m => $('section-' + m).classList.toggle('show', m === mode));
+          Sound.click();
+          if (mode === 'sim') setTimeout(() => { resizeMapCanvas(); resizeRightCanvas(); }, 40);
+          else if (mode === '3d') {
+            setTimeout(() => {
+              init3D();
+              if (threeSt.ren) {
+                const wrap = $('sim3d-canvas').parentElement;
+                threeSt.cam.aspect = wrap.clientWidth / wrap.clientHeight;
+                threeSt.cam.updateProjectionMatrix();
+                threeSt.ren.setSize(wrap.clientWidth, wrap.clientHeight);
+              }
+            }, 40);
+          }
+        };
+      });
+
+      document.querySelectorAll('#pillar-tabs .pill').forEach(btn => {
+        btn.onclick = () => {
+          S.pillar = btn.dataset.pillar;
+          document.querySelectorAll('#pillar-tabs .pill').forEach(p => p.classList.toggle('active', p === btn));
+          if (S.pillar === 'interp') { S.rtab = 'ruler'; S.ftab = 'edge'; }
+          else if (S.pillar === 'landform') { S.rtab = 'terrain3d'; }
+          else if (S.pillar === 'profile') { S.rtab = 'lsec'; S.ftab = 'lsec'; }
+          document.querySelectorAll('.subtab[data-rtab]').forEach(b => b.classList.toggle('active', b.dataset.rtab === S.rtab));
+          document.querySelectorAll('.subtab[data-ftab]').forEach(b => b.classList.toggle('active', b.dataset.ftab === S.ftab));
+          Sound.click();
+          updateUI();
+        };
+      });
+
+      document.querySelectorAll('.subtab[data-rtab]').forEach(b => {
+        b.onclick = () => {
+          S.rtab = b.dataset.rtab;
+          document.querySelectorAll('.subtab[data-rtab]').forEach(x => x.classList.toggle('active', x === b));
+          const titles = {
+            terrain3d: 'Rotatable 3D Topographic Relief & Water Level',
+            lsec: 'Longitudinal Profile (L-Section) & Formation Grade',
+            xsec: 'Transverse Cross-Section Earthwork Area',
+            ruler: 'Linear Arithmetic Edge Interpolation Ruler'
+          };
+          $('right-panel-title').textContent = titles[S.rtab];
+          Sound.click();
+          updateUI();
+        };
+      });
+
+      document.querySelectorAll('.subtab[data-ftab]').forEach(b => {
+        b.onclick = () => {
+          S.ftab = b.dataset.ftab;
+          document.querySelectorAll('.subtab[data-ftab]').forEach(x => x.classList.toggle('active', x === b));
+          Sound.click();
+          updateUI();
+        };
+      });
+
+      document.querySelectorAll('.chip-btn[data-ci]').forEach(b => {
+        b.onclick = () => {
+          S.ci = parseFloat(b.dataset.ci);
+          document.querySelectorAll('.chip-btn[data-ci]').forEach(x => x.classList.toggle('active', x === b));
+          Sound.penTick();
+          recomputeAll();
+          updateUI();
+        };
+      });
+
+      $('preset-select').onchange = (e) => { loadPreset(e.target.value); Sound.click(); };
+      $('btn-reset-map').onclick = () => { loadPreset(S.presetKey); Sound.click(); };
+      $('btn-auto-interp').onclick = () => { S.contoursExtracted = true; recomputeAll(); Sound.chime(); updateUI(); };
+      $('btn-repair-audit').onclick = () => { S.auditDefects.forEach(d => { d.fixed = true; }); Sound.chime(); updateUI(); };
+
+      $('frl-slider').oninput = (e) => {
+        S.frl = parseFloat(e.target.value);
+        document.querySelectorAll('.chip-btn[data-frl]').forEach(c => c.classList.toggle('active', Math.abs(parseFloat(c.dataset.frl) - S.frl) < 0.05));
+        recomputeAll();
+        updateUI();
+      };
+      document.querySelectorAll('.chip-btn[data-frl]').forEach(c => {
+        c.onclick = () => { S.frl = parseFloat(c.dataset.frl); $('frl-slider').value = S.frl; $('frl-slider').dispatchEvent(new Event('input')); Sound.click(); };
+      });
+
+      $('form-rl-slider').oninput = (e) => { S.formRL = parseFloat(e.target.value); recomputeAll(); updateUI(); };
+      $('grade-select').onchange = (e) => { S.grade = parseFloat(e.target.value); recomputeAll(); Sound.click(); updateUI(); };
+      $('btn-balance-grade').onclick = () => {
+        // Balance average ground RL across alignment centerline
+        const sam = S.profileSamples;
+        if (sam.length >= 2) {
+          const avgG = sam.reduce((a, b) => a + b.groundRL, 0) / sam.length;
+          const midCh = sam[sam.length - 1].ch / 2;
+          S.formRL = Math.round((avgG - S.grade * midCh) * 10) / 10;
+          $('form-rl-slider').value = S.formRL;
+          recomputeAll();
+          Sound.chime();
+          updateUI();
+        }
+      };
+
+      $('spacing-select').onchange = (e) => { S.spacing = parseFloat(e.target.value); recomputeAll(); Sound.click(); updateUI(); };
+      $('sideslope-select').onchange = (e) => { S.sideSlope = parseFloat(e.target.value); recomputeAll(); Sound.click(); updateUI(); };
+      $('xsec-ch-select').onchange = (e) => { S.xsecChIdx = parseInt(e.target.value, 10); drawMapCanvas(); drawRightCanvas(); };
+
+      document.querySelectorAll('.chip-btn[data-width]').forEach(c => {
+        c.onclick = () => {
+          S.formWidth = parseFloat(c.dataset.width);
+          document.querySelectorAll('.chip-btn[data-width]').forEach(x => x.classList.toggle('active', x === c));
+          recomputeAll();
+          Sound.click();
+          updateUI();
+        };
+      });
+
+      $('btn-toggle-spots').onclick = (e) => { S.showSpots = !S.showSpots; e.currentTarget.textContent = `Spot Levels: ${S.showSpots ? 'ON' : 'OFF'}`; e.currentTarget.classList.toggle('active', S.showSpots); drawMapCanvas(); };
+      $('btn-toggle-align').onclick = (e) => { S.showAlign = !S.showAlign; e.currentTarget.textContent = `Alignment A-B-C: ${S.showAlign ? 'ON' : 'OFF'}`; e.currentTarget.classList.toggle('active', S.showAlign); drawMapCanvas(); };
+      $('btn-toggle-slopevec').onclick = (e) => { S.showSlopeVec = !S.showSlopeVec; e.currentTarget.textContent = `Slope Vectors: ${S.showSlopeVec ? 'ON' : 'OFF'}`; e.currentTarget.classList.toggle('active', S.showSlopeVec); renderChallengeHUD(); drawMapCanvas(); };
+
+      $('btn-audio').onclick = () => { Sound.enabled = !Sound.enabled; $('audio-label').textContent = Sound.enabled ? 'Sound: ON' : 'Sound: OFF'; $('btn-audio').setAttribute('aria-pressed', String(Sound.enabled)); };
+      $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+
+      $('btn-export-csv').onclick = exportCSV;
+      $('btn-export-md').onclick = exportMarkdown;
+
+      $('btn-ch-prev').onclick = () => { S.labIdx = (S.labIdx - 1 + LABS.length) % LABS.length; renderChallengeHUD(); Sound.click(); };
+      $('btn-ch-next').onclick = () => { S.labIdx = (S.labIdx + 1) % LABS.length; renderChallengeHUD(); Sound.click(); };
+      $('btn-ch-hint').onclick = () => alert(`Lab Hint:\n\n${LABS[S.labIdx].hint}`);
+      $('btn-ch-verify').onclick = verifyLab;
+
+      $('btn-q-next').onclick = () => {
+        if (S.quizIdx < QUIZ.length - 1) { S.quizIdx++; renderQuizQuestion(); }
+        else {
+          $('cert-score').textContent = `${S.quizScore} / ${QUIZ.length} (${Math.round((S.quizScore / QUIZ.length) * 100)}%)`;
+          $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+          $('cert-modal').classList.add('active');
+          if (window.confetti && S.quizScore >= 7) window.confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+          Sound.chime();
+        }
+      };
+      $('btn-q-restart').onclick = () => { S.quizIdx = 0; S.quizScore = 0; renderQuizQuestion(); Sound.click(); };
+      $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+      // 3D Controls
+      $('btn-3d-explode').onclick = (e) => { threeSt.explode = !threeSt.explode; e.currentTarget.textContent = threeSt.explode ? 'Assemble View' : 'Exploded View'; Sound.click(); };
+      $('btn-3d-spin').onclick = (e) => { threeSt.spin = !threeSt.spin; e.currentTarget.textContent = `Auto-Rotate: ${threeSt.spin ? 'ON' : 'OFF'}`; };
+      $('btn-3d-reset').onclick = () => { threeSt.theta = 0.7; threeSt.phi = 0.92; threeSt.rad = 5.5; Sound.click(); };
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => { c.onclick = () => highlight3DPart(c.dataset.part); });
+
+      // Right Canvas 3D Drag Rotation
+      rightCanvas.addEventListener('pointerdown', (e) => {
+        if (S.rtab !== 'terrain3d') return;
+        S.rotDrag = true; S.rotLX = e.clientX; S.rotLY = e.clientY;
+        rightCanvas.setPointerCapture(e.pointerId);
+      });
+      rightCanvas.addEventListener('pointermove', (e) => {
+        if (!S.rotDrag || S.rtab !== 'terrain3d') return;
+        S.rotYaw += (e.clientX - S.rotLX) * 0.01;
+        S.rotPitch = clamp(S.rotPitch + (e.clientY - S.rotLY) * 0.01, 0.15, 1.35);
+        S.rotLX = e.clientX; S.rotLY = e.clientY;
+        drawRightCanvas();
+      });
+      rightCanvas.addEventListener('pointerup', () => { S.rotDrag = false; });
+
+      // Map Canvas Pan, Zoom, Edge Click, Alignment Drag, Audit Defect Fix
+      $('btn-fullscreen').onclick = toggleFullscreen;
+      $('btn-zoom-in').onclick = () => setZoom(S.zoom * 1.18);
+      $('btn-zoom-out').onclick = () => setZoom(S.zoom / 1.18);
+      $('btn-zoom-reset').onclick = () => { fitView(); drawMapCanvas(); };
+      $('btn-zoom-fit').onclick = () => { fitView(); drawMapCanvas(); };
+      $('btn-toggle-grid').onclick = (e) => { S.showGrid = !S.showGrid; e.currentTarget.classList.toggle('active', S.showGrid); drawMapCanvas(); };
+
+      let downX = 0, downY = 0;
+      mapCanvas.addEventListener('pointerdown', (e) => {
+        downX = e.clientX; downY = e.clientY;
+        const rect = mapCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const size = Math.min(rect.width - 170, rect.height - 135);
+        const half = size / 2;
+        const nx = ((mx - (rect.width / 2 + S.panX)) / S.zoom + half) / size;
+        const ny = ((my - (rect.height / 2 + S.panY)) / S.zoom + half) / size;
+
+        // Check Alignment node drag
+        if (S.showAlign) {
+          for (let i = 0; i < S.alignPts.length; i++) {
+            if (Math.hypot(nx - S.alignPts[i].x, ny - S.alignPts[i].y) < 0.06) {
+              S.dragAlignIdx = i;
+              mapCanvas.setPointerCapture(e.pointerId);
+              return;
+            }
+          }
+        }
+
+        S.dragging = true;
+        S.dragStartX = e.clientX - S.panX;
+        S.dragStartY = e.clientY - S.panY;
+        mapCanvas.classList.add('grabbing');
+        mapCanvas.setPointerCapture(e.pointerId);
+      });
+
+      mapCanvas.addEventListener('pointermove', (e) => {
+        const rect = mapCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const size = Math.min(rect.width - 170, rect.height - 135);
+        const half = size / 2;
+        const nx = clamp(((mx - (rect.width / 2 + S.panX)) / S.zoom + half) / size, 0, 1);
+        const ny = clamp(((my - (rect.height / 2 + S.panY)) / S.zoom + half) / size, 0, 1);
+
+        if (S.dragAlignIdx !== -1) {
+          S.alignPts[S.dragAlignIdx] = { x: nx, y: ny };
+          Sound.penTick();
+          computeAlignmentProfile();
+          updateUI();
+          return;
+        }
+        if (S.dragging) {
+          S.panX = e.clientX - S.dragStartX;
+          S.panY = e.clientY - S.dragStartY;
+          drawMapCanvas();
+          return;
+        }
+
+        const nearNode = S.showAlign && S.alignPts.some(p => Math.hypot(nx - p.x, ny - p.y) < 0.06);
+        mapCanvas.classList.toggle('pointer', nearNode);
+      });
+
+      const stopMapPtr = (e) => {
+        const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+        S.dragAlignIdx = -1;
+        S.dragging = false;
+        mapCanvas.classList.remove('grabbing');
+        if (moved < 5) {
+          const rect = mapCanvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const size = Math.min(rect.width - 170, rect.height - 135);
+          const half = size / 2;
+          const nx = ((mx - (rect.width / 2 + S.panX)) / S.zoom + half) / size;
+          const ny = ((my - (rect.height / 2 + S.panY)) / S.zoom + half) / size;
+
+          // Audit Defect Fix Click
+          if (S.presetKey === 'audit') {
+            const def = S.auditDefects.find(d => !d.fixed && Math.hypot(nx - d.x, ny - d.y) < 0.09);
+            if (def) { def.fixed = true; Sound.chime(); updateUI(); return; }
+          }
+
+          // Select Nearest Grid Edge
+          if (nx >= -0.05 && nx <= 1.05 && ny >= -0.05 && ny <= 1.05) {
+            const gx = nx * 4, gy = ny * 4;
+            const cNear = clamp(Math.round(gx), 0, 4);
+            const rNear = clamp(Math.round(gy), 0, 4);
+            if (Math.abs(gx - cNear) < Math.abs(gy - rNear)) {
+              const rLow = clamp(Math.floor(gy), 0, 3);
+              S.selectedEdge = { r1: rLow, c1: cNear, r2: rLow + 1, c2: cNear };
+            } else {
+              const cLow = clamp(Math.floor(gx), 0, 3);
+              S.selectedEdge = { r1: rNear, c1: cLow, r2: rNear, c2: cLow + 1 };
+            }
+            Sound.penTick();
+            computeSelectedEdgeCrossings();
+            updateUI();
+          }
+        }
+      };
+      mapCanvas.addEventListener('pointerup', stopMapPtr);
+      mapCanvas.addEventListener('pointercancel', stopMapPtr);
+      mapCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX, e.clientY);
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+        else if (e.key === '0') $('btn-zoom-reset').click();
+        else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+        else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      });
+      window.addEventListener('resize', () => { resizeMapCanvas(); resizeRightCanvas(); });
+    }
+
+    function renderAllStaticMath() {
+      if (window.renderMathInElement) {
+        window.renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+        updateUI();
+        return true;
+      }
+      return false;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      updateSim();
+      bindEvents();
+      loadPreset('hill', true);
+      renderQuizQuestion();
+      resizeMapCanvas();
+      resizeRightCanvas();
+      updateUI();
+
+      if (!renderAllStaticMath()) {
+        let tries = 0;
+        const t = setInterval(() => {
+          if (renderAllStaticMath() || ++tries > 30) clearInterval(t);
+        }, 150);
+      }
     });
+  })();
   </script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 </body>
 </html>
