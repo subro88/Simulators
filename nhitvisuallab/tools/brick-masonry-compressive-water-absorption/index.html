@@ -1,322 +1,2008 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Brick Compressive Strength & Absorption Lab — NHIT VisualLab</title>
-  <meta name="description" content="Masonry testing: IS 3495 5-brick compressive strength, 24-hr cold water absorption (<20%) & IS 1077 brick class grading (Class 35, 20, 10, 7.5, 3.5).">
-  <link rel="stylesheet" href="../../shared/sidebar/sidebar.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brick Compressive Strength &amp; Absorption Virtual Lab (CE/BMC/S3) — NHIT VisualLab</title>
+  <meta name="description" content="IS 3495 Parts 1–4 &amp; IS 1077 burnt clay brick testing virtual laboratory: 2000 kN hydraulic CTM brittle shear fracture, frog mortar &amp; 3mm plywood cushioning, 24h oven-dry cold water absorption, capillary efflorescence, and 20-brick dimensional tolerance." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 108%, rgba(52, 211, 153, 0.06), transparent 55%),
+        linear-gradient(rgba(125, 211, 220, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 220, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      padding: 20px 24px 56px 64px;
+    }
+    @media (max-width: 1180px) { body { padding: 18px 16px 48px; } }
+
+    .skip-link {
+      position: absolute; top: -120px; left: 16px; z-index: 99999;
+      padding: 10px 18px; background: var(--accent); color: var(--bg-deep);
+      font-weight: 700; font-size: 0.85rem; border-radius: 0 0 8px 8px;
+      text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* Fixed Home Logo & Overlay Sidebar Fullscreen Compatibility */
+    .logo-fixed {
+      position: fixed; top: 14px; left: 14px; z-index: 1200;
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border-hi);
+      box-shadow: 0 4px 18px rgba(0, 12, 16, 0.55); transition: transform 0.18s, border-color 0.18s;
+      text-decoration: none;
+    }
+    .logo-fixed:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .logo-fixed img { width: 32px; height: 32px; object-fit: contain; }
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop,
+    body.is-canvas-fullscreen .logo-fixed {
+      display: none !important;
+    }
+
+    #app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(5, 42, 53, 0.85); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.78rem; color: var(--dim);
+      flex-wrap: wrap; backdrop-filter: blur(8px); margin-bottom: 0;
+    }
+    .site-nav-back {
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+      color: var(--accent); text-decoration: none; padding: 4px 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08); transition: background 0.15s;
+    }
+    .site-nav-back:hover { background: rgba(34, 211, 238, 0.18); }
+    .nav-sep { color: var(--muted); }
+
+    .tool-header {
+      background: linear-gradient(135deg, rgba(5, 42, 53, 0.96), rgba(4, 36, 46, 0.92));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 22px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(0, 12, 16, 0.45);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font: 700 0.69rem var(--mono); letter-spacing: 0.04em;
+      padding: 3px 9px; border-radius: 5px;
+    }
+    .badge-code { background: rgba(34, 211, 238, 0.14); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.32); }
+    .badge-topic { background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-wbscte { background: rgba(251, 191, 36, 0.12); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.28); }
+    h1 { font-size: clamp(1.32rem, 2.2vw, 1.85rem); font-weight: 800; letter-spacing: -0.02em; color: #f0fdfa; line-height: 1.2; }
+    .subtitle { margin-top: 6px; font-size: 0.86rem; color: var(--dim); max-width: 78ch; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn.primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: var(--accent); color: #00171f; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #00171f; }
+    .btn.amber { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .btn.amber:hover { background: rgba(251, 191, 36, 0.24); }
+    .btn.success { background: rgba(52, 211, 153, 0.16); border-color: var(--accent-2); color: var(--accent-2); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: var(--danger); }
+    .btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .mode-bar, .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 7px 12px;
+    }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .bar-label {
+      font: 700 0.68rem var(--mono); text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); padding: 0 6px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--dim); font-size: 0.81rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { background: var(--surface-2); color: var(--text); }
+    .pill.active {
+      background: linear-gradient(135deg, #22d3ee, #06b6d4); color: #00171f; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(34, 211, 238, 0.28);
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .pill .num { font: 700 0.7rem var(--mono); padding: 1px 5px; border-radius: 4px; background: rgba(0, 23, 31, 0.28); }
+
+    .chip-btn {
+      padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--dim); font: 600 0.72rem var(--mono);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--text); }
+    .chip-btn.active { background: var(--accent); color: #00171f; border-color: var(--accent); font-weight: 700; }
+
+    .ov-badge {
+      padding: 4px 9px; border-radius: 6px; font: 700 0.69rem var(--mono);
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border-hi); color: var(--accent);
+      backdrop-filter: blur(6px);
+    }
+    .ov-badge.good { border-color: rgba(52, 211, 153, 0.45); color: var(--accent-2); }
+    .ov-badge.warn { border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .ov-badge.danger { border-color: rgba(251, 113, 133, 0.45); color: var(--danger); }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.show { display: flex; }
+
+    /* MANDATORY STRICT 3:2 DUAL-VIEWPORT RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0, 12, 16, 0.35);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+    /* Left Interactive Apparatus Canvas + Fullscreen Card */
+    .canvas-card { position: relative; }
+    .canvas-card.fullscreen {
+      position: fixed !important; inset: 0 !important; z-index: 9500 !important;
+      width: 100vw !important; height: 100vh !important; border-radius: 0 !important;
+      background: var(--bg-deep) !important;
+    }
+    .canvas-viewport {
+      position: relative; width: 100%; height: 515px;
+      background: #00151d; overflow: hidden; user-select: none;
+    }
+    .canvas-card.fullscreen .canvas-viewport { flex: 1 1 auto; height: auto !important; min-height: 0; }
+    #ctm-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #ctm-canvas.grabbing { cursor: grabbing !important; }
+    #ctm-canvas.pointer { cursor: pointer !important; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; z-index: 6;
+      display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none;
+      max-width: calc(100% - 140px); transition: opacity 0.2s;
+    }
+    .hud-chip {
+      padding: 4px 8px; border-radius: 5px; font: 600 0.69rem var(--mono);
+      background: rgba(1, 22, 29, 0.86); border: 1px solid var(--border);
+      color: var(--dim); backdrop-filter: blur(5px);
+    }
+    .hud-chip b { color: var(--amber); font-weight: 700; }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.good b { color: var(--accent-2); }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 12px; left: 12px; z-index: 7;
+      display: flex; align-items: center; gap: 4px; padding: 4px;
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border-hi);
+      border-radius: 9px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 28px; padding: 0 7px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      font: 700 0.74rem var(--mono); cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; transition: all 0.14s;
+    }
+    .zoom-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(34, 211, 238, 0.2); border-color: var(--accent); color: var(--accent); }
+    .zoom-pct { font: 700 0.69rem var(--mono); color: var(--accent); padding: 0 7px; min-width: 44px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 12px; right: 12px; z-index: 7;
+      background: rgba(4, 36, 46, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font: 500 0.69rem var(--mono);
+      color: var(--dim); backdrop-filter: blur(8px); line-height: 1.5; max-width: 280px;
+    }
+    .canvas-readout b { color: var(--text); }
+
+    /* Contextual Parameter Tray inside Canvas Card */
+    .tray {
+      padding: 10px 14px; background: var(--surface-3);
+      border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.66rem var(--mono); text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--accent);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tray-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-box select, .tray-box input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 6px; padding: 4px 7px; font: 600 0.74rem var(--mono); min-height: 30px;
+    }
+    .tray-box input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .switch-chip {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem;
+      color: var(--dim); cursor: pointer; font-weight: 600;
+    }
+    .switch-chip input { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+    /* Right Pane: Stress-Strain / Outlier Plot + 6 DMM Tiles + KaTeX */
+    .subtabs { display: flex; gap: 4px; background: var(--bg-deep); padding: 3px; border-radius: 7px; border: 1px solid var(--border); }
+    .subtab {
+      padding: 4px 9px; border-radius: 5px; border: none; background: transparent;
+      color: var(--dim); font-size: 0.71rem; font-weight: 600; cursor: pointer; transition: all 0.14s;
+    }
+    .subtab.active { background: var(--accent); color: #00171f; font-weight: 700; }
+
+    .right-canvas-wrap { position: relative; width: 100%; height: 315px; background: #00131a; border-bottom: 1px solid var(--border); }
+    #plot-canvas { width: 100%; height: 100%; display: block; }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 12px; }
+    .dmm {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; position: relative; overflow: hidden;
+    }
+    .dmm::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+    .dmm.good::before { background: var(--accent-2); }
+    .dmm.warn::before { background: var(--amber); }
+    .dmm.bad::before { background: var(--danger); }
+    .dmm-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .dmm-val { font: 700 1.02rem var(--mono); color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .dmm-sub { font: 500 0.65rem var(--mono); color: var(--dim); margin-top: 2px; }
+    .dmm.good .dmm-sub { color: var(--accent-2); }
+    .dmm.warn .dmm-sub { color: var(--amber); }
+    .dmm.bad .dmm-sub { color: var(--danger); }
+
+    .proof-box {
+      padding: 11px 14px; background: var(--surface-3); border-top: 1px solid var(--border);
+      font-size: 0.78rem; color: var(--dim); overflow-x: auto;
+    }
+    .proof-box h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); margin-bottom: 5px; }
+    .katex-display { margin: 0.3em 0 !important; }
+
+    /* Bottom Deck (Strict 3:2) */
+    .bottom-deck {
+      display: grid; grid-template-columns: 3fr 2fr; gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 1080px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-scroll { overflow-x: auto; max-height: 295px; border-top: 1px solid var(--border); }
+    .ledger-table {
+      width: 100%; border-collapse: collapse; font: 500 0.73rem var(--mono);
+      font-variant-numeric: tabular-nums; min-width: 720px;
+    }
+    .ledger-table th {
+      position: sticky; top: 0; z-index: 4; background: var(--surface-2); color: var(--accent);
+      text-align: right; padding: 8px 9px; font-size: 0.66rem; text-transform: uppercase;
+      letter-spacing: 0.05em; border-bottom: 1px solid var(--border-hi); white-space: nowrap;
+    }
+    .ledger-table th:first-child, .ledger-table th:last-child { text-align: left; }
+    .ledger-table td {
+      padding: 6px 9px; text-align: right; border-bottom: 1px solid rgba(125, 211, 220, 0.1);
+      color: var(--text); white-space: nowrap;
+    }
+    .ledger-table td:first-child, .ledger-table td:last-child { text-align: left; }
+    .ledger-table tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    .audit-strip {
+      max-height: 85px; overflow-y: auto; padding: 8px 12px; background: var(--bg-deep);
+      border-top: 1px solid var(--border); font: 500 0.71rem var(--mono); color: var(--dim);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+
+    /* Challenge HUD */
+    .challenge-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    .challenge-scenario {
+      background: var(--surface-3); border-left: 3px solid var(--accent);
+      padding: 8px 11px; border-radius: 0 7px 7px 0; font-size: 0.79rem;
+      line-height: 1.5; color: var(--dim);
+    }
+    .pred-list { display: flex; flex-direction: column; gap: 5px; }
+    .pred-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-deep); font-size: 0.74rem; color: var(--dim);
+    }
+    .pred-row.pass { border-color: rgba(52, 211, 153, 0.4); color: var(--text); }
+    .pred-tag { font: 700 0.65rem var(--mono); padding: 2px 7px; border-radius: 4px; background: var(--surface-2); color: var(--muted); }
+    .pred-row.pass .pred-tag { background: rgba(52, 211, 153, 0.16); color: var(--accent-2); }
+    .diag-row {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 9px;
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 6px;
+    }
+    .console-out {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 11px; font: 600 0.72rem/1.55 var(--mono); color: var(--dim);
+      white-space: pre-wrap; max-height: 112px; overflow-y: auto; display: none;
+    }
+    .console-out.show { display: block; }
+
+    /* 3D Apparatus Mode */
+    .sim3d-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .sim3d-layout { grid-template-columns: 1fr; } }
+    .sim3d-wrap {
+      position: relative; height: 530px; background: var(--bg-deep);
+      border: 1px solid var(--border); border-radius: var(--r); overflow: hidden;
+    }
+    #sim3d-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #sim3d-canvas:active { cursor: grabbing; }
+    .sim3d-hint {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(4, 36, 46, 0.9); border: 1px solid var(--border);
+      padding: 4px 12px; border-radius: 20px; font: 600 0.7rem var(--mono);
+      color: var(--dim); pointer-events: none;
+    }
+    .comp-list { display: flex; flex-direction: column; gap: 8px; max-height: 530px; overflow-y: auto; }
+    .comp-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; cursor: pointer; text-align: left; transition: all 0.16s;
+    }
+    .comp-card:hover, .comp-card.active { border-color: var(--accent); background: var(--surface-2); }
+    .comp-card h4 { font-size: 0.84rem; color: var(--text); margin-bottom: 3px; }
+    .comp-card p { font-size: 0.74rem; color: var(--dim); line-height: 1.45; }
+
+    /* Theory Section */
+    .theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 14px; }
+    @media (max-width: 520px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p { font-size: 0.82rem; color: var(--dim); line-height: 1.65; }
+    .theory-math {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; overflow-x: auto; font-size: 0.91rem;
+    }
+
+    /* Quiz & Certificate */
+    .quiz-shell { max-width: 900px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .quiz-qcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-opt {
+      display: flex; gap: 10px; align-items: flex-start; padding: 10px 13px;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 0.84rem; text-align: left; cursor: pointer; transition: all 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: var(--surface-2); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); }
+    .quiz-opt.incorrect { border-color: var(--danger); background: rgba(251, 113, 133, 0.16); }
+    .quiz-feedback { padding: 10px 13px; border-radius: 8px; font-size: 0.82rem; display: none; }
+    .quiz-feedback.show { display: block; }
+
+    .cert-modal {
+      position: fixed; inset: 0; background: rgba(0, 14, 19, 0.86); display: none;
+      align-items: center; justify-content: center; z-index: 100000; backdrop-filter: blur(6px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: var(--surface); border: 2px solid var(--amber); border-radius: 14px;
+      padding: 26px; max-width: 540px; width: 92%; text-align: center;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .user-guide { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 20px; }
+    .user-guide h3 { font-size: 0.94rem; color: var(--accent); margin-bottom: 8px; }
+    .user-guide ol { padding-left: 20px; color: var(--dim); font-size: 0.82rem; line-height: 1.7; }
+
+    .site-footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding: 12px 0; border-top: 1px solid var(--border); }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      .canvas-viewport { height: 390px; }
+      .dmm-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div id="sidebar-mount"></div>
+  <a href="#app" class="skip-link">Skip to brick testing laboratory</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home" title="Return to NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
+  </a>
 
-  <main id="main-content">
+  <main id="app">
     <nav class="site-nav" aria-label="Breadcrumb">
-      <a href="../../index.html" class="nav-brand-link">
-        <img src="../../brand/no_background_logo.png" alt="NHIT Logo" class="brand-logo" width="32" height="32" />
-        <span class="brand-title">NHIT VisualLab</span>
-      </a>
+      <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Building Material & Construction (CE/BMC/S3)</span>
+      <span>Civil Engineering</span>
       <span class="nav-sep">/</span>
-      <span class="nav-current">Brick Compressive Strength & Absorption Lab</span>
+      <span>Building Material &amp; Construction (CE/BMC/S3)</span>
+      <span class="nav-sep">/</span>
+      <span style="color:var(--accent);font-weight:600;" aria-current="page">Brick Compressive Strength &amp; Absorption Lab</span>
     </nav>
 
-    <div class="controls-bar">
-      <div class="pill-tabs" role="tablist">
-        <button class="pill-tab active" id="tab-sim" role="tab" aria-selected="true" onclick="switchMode('sim')">Interactive Simulation</button>
-        <button class="pill-tab" id="tab-3d" role="tab" aria-selected="false" onclick="switchMode('3d')">3D Apparatus Model</button>
-        <button class="pill-tab" id="tab-explore" role="tab" aria-selected="false" onclick="switchMode('explore')">Explore & Theory</button>
-        <button class="pill-tab" id="tab-quiz" role="tab" aria-selected="false" onclick="switchMode('quiz')">Quiz & Assessment</button>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">CE/BMC/S3</span>
+          <span class="badge-topic">IS 3495 Parts 1–4 · IS 1077</span>
+          <span class="badge-wbscte">WBSCTE 3rd Semester · VisualLab V2</span>
+        </div>
+        <h1>Brick Compressive Strength &amp; Absorption Virtual Lab</h1>
+        <p class="subtitle">Quality-control masonry bench conforming to IS 3495 &amp; IS 1077: $2000\text{ kN}$ hydraulic Compression Testing Machine (<code>14 N/mm&sup2;/min</code>, 1:1 frog mortar + $3\text{ mm}$ plywood cushioning), $110^\circ\text{C}$ oven-dry to $24\text{ h}$ cold water absorption ($W_{\text{abs}}$), capillary salt efflorescence cycles, and 20-brick cumulative dimensions.</p>
       </div>
-      <a href="#user-guide" class="btn-guide-anchor" style="color:var(--accent,#4f8ef7);text-decoration:none;font-size:0.85rem;font-weight:600;display:flex;align-items:center;gap:6px;">📖 User Guide</a>
-    </div>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle hydraulic hum, fracture crack, and strike sounds">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          IS 3495 Manual
+        </button>
+      </div>
+    </header>
 
-    <!-- ── Mode 1: 3D Model Explorer ── -->
-    <div id="model3d-wrapper" style="display:none;">
-      <div class="model3d-grid">
-        <div class="model3d-canvas-card">
-          <div id="sim3d-canvas" style="width:100%;height:480px;background:#0f172a;border-radius:12px;"></div>
+    <!-- Canonical 4-Mode Platform Navigation -->
+    <nav class="mode-bar" id="mode-tabs" role="tablist" aria-label="Laboratory Modes">
+      <div class="pill-group">
+        <span class="bar-label">Mode</span>
+        <button class="pill active" data-mode="sim" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 14h6"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-group">
+        <span class="ov-badge good" id="badge-lab-progress">Completed QC Labs: 0 / 9</span>
+        <span class="ov-badge warn" id="badge-rank">Rank: Lab Trainee</span>
+      </div>
+    </nav>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 1: INTERACTIVE SIMULATION WORKBENCH
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-sim" class="view-section show" aria-label="Brick Testing Workbench">
+      <div class="pillar-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist">
+          <span class="bar-label">IS Test</span>
+          <button class="pill active" data-pillar="ctm" id="tab-p-ctm"><span class="num">01</span> Compressive Strength (CTM)</button>
+          <button class="pill" data-pillar="abs" id="tab-p-abs"><span class="num">02</span> Water Absorption (24h)</button>
+          <button class="pill" data-pillar="eff" id="tab-p-eff"><span class="num">03</span> Efflorescence &amp; Tolerance</button>
         </div>
-        <div class="model3d-info-card">
-          <h3>Laboratory Apparatus Components</h3>
-          <p class="text-sm text-dim">Click any component to inspect its structural and testing role.</p>
-          <div class="component-list" id="sim3d-components">
-            
-              <button class="comp-btn" id="btn-comp-ModularClayBrickSpecimen" onclick="selectComp('ModularClayBrickSpecimen')">
-                <strong>ModularClayBrickSpecimen</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">190x90x90mm Modular Brick: Burnt clay modular brick with 10-20mm deep frog indentation.</div>
-              </button>
-            
+        <div class="pill-group">
+          <label for="lot-sel" style="font:700 0.7rem var(--mono);color:var(--muted);">BRICK LOT</label>
+          <select id="lot-sel" style="background:var(--bg-deep);color:var(--text);border:1px solid var(--border-hi);border-radius:7px;padding:5px 9px;font-size:0.74rem;font-weight:600;">
+            <option value="lotA" selected>Lot A: 1st Class Modular (Class 10.0)</option>
+            <option value="lotB">Lot B: Heavy Engineering (Class 15.0)</option>
+            <option value="lotOut">Lot O: Outlier Brick Disqualifier (Mean 10.29 / Min 7.45)</option>
+            <option value="lotC">Lot C: Under-Burnt Kiln Batch (W_abs 24.6%)</option>
+            <option value="lotD">Lot D: High-Sulfate Clay (Heavy Efflorescence)</option>
+            <option value="lotM">Mystery QC Contractor Lot (Class 15 Audit)</option>
+          </select>
+          <button class="btn primary" id="btn-run-benchmark" style="min-height:30px;padding:4px 10px;font-size:0.73rem;">Run Full 5-Brick Suite</button>
+        </div>
+      </div>
 
-              <button class="comp-btn" id="btn-comp-MortarFrogIndentation" onclick="selectComp('MortarFrogIndentation')">
-                <strong>MortarFrogIndentation</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">1:3 Cement Mortar Frog Filling: Leveled mortar bed filling frog cavity 24 hours prior to compression test.</div>
-              </button>
-            
+      <!-- STRICT 3:2 DUAL-VIEWPORT WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr = 60%): Hydraulic CTM / Oven & Tank / Efflorescence & 20-Brick Rig -->
+        <div class="pane workbench-left">
+          <div class="card canvas-card" id="canvas-card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot"></span> <span id="main-title">2000 kN Hydraulic CTM Frame &amp; Shear-Cone Specimen</span></div>
+              <div class="pill-group">
+                <span class="ov-badge good" id="badge-prep-status">Frog + 3mm Plywood: Compliant</span>
+                <span class="ov-badge good" id="badge-lot-verdict">CLASS 10.0 CERTIFIED</span>
+                <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen Workbench (F)" style="min-height:28px;padding:4px 10px;font-size:0.74rem;">
+                  <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                  <span id="fs-label">Fullscreen</span>
+                </button>
+              </div>
+            </div>
 
-              <button class="comp-btn" id="btn-comp-CompressionMachinePlatens" onclick="selectComp('CompressionMachinePlatens')">
-                <strong>CompressionMachinePlatens</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">UTM Self-Aligning Platens: 3-ply plywood packing sheets distributing compression load uniformly at 14 N/mm²/min.</div>
-              </button>
-            
+            <div class="canvas-viewport" id="canvas-viewport">
+              <div class="canvas-hud">
+                <span class="hud-chip">SPECIMEN <b id="hud-spec">Brick 1 / 5</b></span>
+                <span class="hud-chip cyan">AREA <b id="hud-area">17,100</b> mm&sup2;</span>
+                <span class="hud-chip">LOAD <b id="hud-load">191.5</b> kN</span>
+                <span class="hud-chip good">STRESS <b id="hud-stress">11.20</b> MPa</span>
+                <span class="hud-chip">RATE <b id="hud-rate">14</b> MPa/min</span>
+              </div>
 
-              <button class="comp-btn" id="btn-comp-DigitalElectronicScale" onclick="selectComp('DigitalElectronicScale')">
-                <strong>DigitalElectronicScale</strong>
-                <div class="text-xs text-dim" style="font-size:0.75rem;margin-top:4px;">Digital Balance Scale: Precision electronic scale measuring dry and 24-hour saturated brick weights.</div>
-              </button>
-            
+              <canvas id="ctm-canvas" aria-label="Interactive Hydraulic Compression Testing Machine, Water Absorption Tank, and Efflorescence Dish"></canvas>
+
+              <div class="canvas-zoom-bar">
+                <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+                <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+                <button class="zoom-btn" id="btn-zoom-reset" title="Reset Zoom 1:1 (0)">1:1</button>
+                <button class="zoom-btn" id="btn-zoom-fit" title="Fit Press">Fit</button>
+                <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle Grid (G)">Grid</button>
+                <span class="zoom-pct" id="zoom-pct">100%</span>
+              </div>
+
+              <div class="canvas-readout" id="canvas-readout">
+                Dims: <b id="ov-dims">190 &times; 90 mm</b><br/>
+                Peak Hold: <b id="ov-peak">191.5 kN (11.20 MPa)</b><br/>
+                Lot Mean: <b id="ov-mean">10.90 MPa</b> (Min Indiv: <b id="ov-min">10.40</b>)
+              </div>
+            </div>
+
+            <!-- Contextual Parameter Trays inside Canvas Card -->
+            <div class="tray">
+              <!-- Pillar 01: CTM Controls -->
+              <div class="tray-grid" id="tray-ctm">
+                <div class="tray-box">
+                  <div class="tray-label"><span>1. Specimen &amp; Conditioning (IS 3495-1)</span></div>
+                  <div class="tray-row">
+                    <span style="font-size:0.7rem;color:var(--dim);">Specimen:</span>
+                    <select id="spec-sel" aria-label="Select Specimen 1 to 5" style="flex:1;">
+                      <option value="0">Brick #1 (190 &times; 90 mm)</option>
+                      <option value="1">Brick #2 (191 &times; 90 mm)</option>
+                      <option value="2">Brick #3 (190 &times; 89 mm)</option>
+                      <option value="3">Brick #4 (190 &times; 90 mm)</option>
+                      <option value="4">Brick #5 (189 &times; 90 mm)</option>
+                    </select>
+                  </div>
+                  <div class="tray-row">
+                    <label class="switch-chip"><input type="checkbox" id="chk-frog" checked /> 1:1 Mortar Frog + 3d Soak</label>
+                    <label class="switch-chip"><input type="checkbox" id="chk-ply" checked /> Dual 3mm Plywood</label>
+                  </div>
+                </div>
+
+                <div class="tray-box">
+                  <div class="tray-label"><span>2. Hydraulic Loading Rate</span><span id="lbl-rate-status" style="color:var(--accent-2);">IS 14 MPa/min</span></div>
+                  <div class="tray-row">
+                    <span style="font-size:0.7rem;color:var(--dim);">Pace:</span>
+                    <input type="range" id="rate-rng" min="5" max="35" step="1" value="14" style="flex:1;" aria-label="CTM Loading rate MPa per min" />
+                    <b id="lbl-rate-val" style="font:700 0.74rem var(--mono);color:var(--amber);min-width:74px;text-align:right;">14 MPa/min</b>
+                  </div>
+                  <div class="tray-row" style="font-size:0.69rem;color:var(--muted);">
+                    <span>Effective Bearing Factor: <b id="lbl-prep-factor" style="color:var(--accent);">100% Capacity</b></span>
+                  </div>
+                </div>
+
+                <div class="tray-box">
+                  <div class="tray-label"><span>3. Hydraulic Pump &amp; Fracture Hold</span></div>
+                  <div class="tray-row">
+                    <button class="btn primary" id="btn-ctm-crush" style="flex:1;min-height:30px;padding:4px 8px;font-size:0.72rem;">Apply Hydraulic Load</button>
+                    <button class="btn amber" id="btn-ctm-crush-all" style="min-height:30px;padding:4px 8px;font-size:0.71rem;">Crush All 5</button>
+                  </div>
+                  <div class="tray-row">
+                    <button class="btn" id="btn-ctm-reset" style="flex:1;min-height:28px;font-size:0.7rem;">Reset CTM Platen</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pillar 02: 24h Cold Water Absorption Tray -->
+              <div class="tray-grid hidden" id="tray-abs">
+                <div class="tray-box">
+                  <div class="tray-label"><span>1. Drying Oven (105–115°C)</span><span id="lbl-abs-spec">Brick 1</span></div>
+                  <div class="tray-row">
+                    <select id="abs-spec-sel" style="flex:1;"><option value="0">Abs Specimen #1</option><option value="1">Abs Specimen #2</option><option value="2">Abs Specimen #3</option></select>
+                  </div>
+                  <div class="tray-row">
+                    <button class="btn amber" id="btn-abs-dry" style="flex:1;min-height:28px;font-size:0.71rem;">1. Dry in 110°C Oven (M1)</button>
+                  </div>
+                </div>
+                <div class="tray-box">
+                  <div class="tray-label"><span>2. 27°C Immersion Tank (24h)</span><span id="lbl-abs-stage" style="color:var(--accent);">Ready</span></div>
+                  <div class="tray-row">
+                    <button class="btn primary" id="btn-abs-soak" style="flex:1;min-height:28px;font-size:0.71rem;">2. Immerse 24h Tank</button>
+                    <button class="btn success" id="btn-abs-wipe" style="flex:1;min-height:28px;font-size:0.71rem;">3. Wipe &amp; Weigh (M2)</button>
+                  </div>
+                </div>
+                <div class="tray-box">
+                  <div class="tray-label"><span>3. Batch Absorption Result</span><span id="lbl-abs-val">14.50%</span></div>
+                  <div class="tray-row">
+                    <button class="btn success" id="btn-abs-all" style="flex:1;min-height:29px;font-size:0.71rem;">Test All 3 Specimens (Mean W_abs)</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pillar 03: Efflorescence & 20-Brick Dimensional Tolerance Tray -->
+              <div class="tray-grid hidden" id="tray-eff">
+                <div class="tray-box">
+                  <div class="tray-label"><span>1. Bench View Selection</span></div>
+                  <div class="tray-row">
+                    <button class="chip-btn active" id="btn-sub-eff">Capillary Efflorescence</button>
+                    <button class="chip-btn" id="btn-sub-dim">20-Brick Row Check</button>
+                  </div>
+                </div>
+                <div class="tray-box">
+                  <div class="tray-label"><span>2. Evaporation &amp; Salt Cycles</span><span id="lbl-eff-class">Slight (≤10%)</span></div>
+                  <div class="tray-row">
+                    <button class="btn primary" id="btn-eff-c1" style="flex:1;min-height:28px;font-size:0.71rem;">Cycle 1 Soak (25mm)</button>
+                    <button class="btn amber" id="btn-eff-c2" style="flex:1;min-height:28px;font-size:0.71rem;">Cycle 2 Drying</button>
+                  </div>
+                </div>
+                <div class="tray-box">
+                  <div class="tray-label"><span>3. Field Soundness &amp; Drop Test</span></div>
+                  <div class="tray-row">
+                    <button class="btn" id="btn-field-strike" style="flex:1;min-height:28px;font-size:0.7rem;">Strike Metallic Ring</button>
+                    <button class="btn" id="btn-field-drop" style="flex:1;min-height:28px;font-size:0.7rem;">1.0 m Drop Test</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANE (2fr = 40%): Load-Stress / 5-Brick Outlier / Vitrification + 6 DMMs + KaTeX -->
+        <div class="pane workbench-right">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><span class="dot" style="background:var(--amber);"></span> <span id="right-panel-title">CTM Stress–Strain &amp; 5-Brick Lot Outlier Audit</span></div>
+              <div class="subtabs">
+                <button class="subtab active" data-rtab="curve">Stress–Strain</button>
+                <button class="subtab" data-rtab="outlier">5-Brick Outlier</button>
+                <button class="subtab" data-rtab="vitrify">Strength vs W_abs</button>
+              </div>
+            </div>
+            <div class="right-canvas-wrap">
+              <canvas id="plot-canvas" aria-label="CTM Stress Strain Curve, 5-Brick IS 1077 Outlier Audit, and Strength Absorption Correlation"></canvas>
+            </div>
+
+            <!-- 6 IS 3495 / IS 1077 Telemetry Panel Meters -->
+            <div class="dmm-grid">
+              <div class="dmm good" id="dmm-sigma">
+                <div class="dmm-lbl">Specimen Stress (<span style="text-transform:none;">&sigma;<sub>c</sub></span>)</div>
+                <div class="dmm-val" id="m-sigma-val">11.20 MPa</div>
+                <div class="dmm-sub" id="m-sigma-sub">P_max = 191.5 kN / 17,100 mm²</div>
+              </div>
+              <div class="dmm good" id="dmm-mean">
+                <div class="dmm-lbl">5-Brick Mean &amp; Outlier Floor</div>
+                <div class="dmm-val" id="m-mean-val">10.90 MPa</div>
+                <div class="dmm-sub" id="m-min-sub">Min Brick: 10.40 ≥ 8.00 MPa (PASS)</div>
+              </div>
+              <div class="dmm good" id="dmm-abs">
+                <div class="dmm-lbl">24h Water Absorption (<span style="text-transform:none;">W<sub>abs</sub></span>)</div>
+                <div class="dmm-val" id="m-abs-val">14.50%</div>
+                <div class="dmm-sub" id="m-abs-sub">M1=3120g → M2=3572.4g (≤15% PASS)</div>
+              </div>
+              <div class="dmm" id="dmm-class">
+                <div class="dmm-lbl">IS 1077 Class Certification</div>
+                <div class="dmm-val" id="m-class-val">CLASS 10.0</div>
+                <div class="dmm-sub" id="m-class-sub">Meets Structural Masonry Spec</div>
+              </div>
+              <div class="dmm" id="dmm-eff">
+                <div class="dmm-lbl">Efflorescence &amp; Field Strike</div>
+                <div class="dmm-val" id="m-eff-val">Slight (6%)</div>
+                <div class="dmm-sub" id="m-eff-sub">Clear Ringing Clink · 1m Drop Intact</div>
+              </div>
+              <div class="dmm" id="dmm-tol">
+                <div class="dmm-lbl">20-Brick Cumulative Check</div>
+                <div class="dmm-val" id="m-tol-val">3802 / 1800 / 1800</div>
+                <div class="dmm-sub" id="m-tol-sub">L:3800±80 · W/H:1800±40 (PASS)</div>
+              </div>
+            </div>
+
+            <!-- Live KaTeX Equation Box -->
+            <div class="proof-box">
+              <h4>Live IS 3495 Compressive Stress, Mean &amp; Absorption Formula</h4>
+              <div id="proof-math"></div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ── Mode 2: Interactive Simulation ── -->
-    <div id="sim-wrapper">
-      <div class="sim-grid">
-        <div class="sim-controls-card">
-          <h3>Engineering Parameters</h3>
-          
-          <div class="control-group">
-            <label for="crush-p-input">Crushing Load P (kN):</label>
-            <input type="number" id="crush-p-input" class="ctrl-input" value="220.0" min="20" max="600" step="10" />
+      <!-- BOTTOM DECK (Strict 3:2): 5-Brick IS 3495 Observation Table (60%) + 9-Lab QC Challenge Engine (40%) -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--accent-2);"></span> IS 3495 &amp; IS 1077 Observation Ledger</div>
+            <div class="pill-group">
+              <div class="subtabs">
+                <button class="subtab active" id="ftab-strength" data-ftab="strength">5-Brick Compression</button>
+                <button class="subtab" id="ftab-absorption" data-ftab="absorption">Water Absorption</button>
+                <button class="subtab" id="ftab-ismatrix" data-ftab="ismatrix">IS 1077 Classes</button>
+              </div>
+              <button class="btn" id="btn-export-csv" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">CSV</button>
+              <button class="btn" id="btn-export-md" style="min-height:28px;padding:3px 9px;font-size:0.69rem;">Copy MD</button>
+            </div>
           </div>
-          <div class="control-group">
-            <label for="brick-l-input">Brick Length L (mm):</label>
-            <input type="number" id="brick-l-input" class="ctrl-input" value="190.0" min="150" max="250" step="5" />
-          </div>
-          <div class="control-group">
-            <label for="brick-w-input">Brick Width W (mm):</label>
-            <input type="number" id="brick-w-input" class="ctrl-input" value="90.0" min="70" max="130" step="5" />
-          </div>
-          <div class="control-group">
-            <label for="dry-w-input">Dry Weight M1 (kg):</label>
-            <input type="number" id="dry-w-input" class="ctrl-input" value="3.10" min="1.5" max="5.0" step="0.05" />
-          </div>
-          <div class="control-group">
-            <label for="wet-w-input">24-hr Wet Weight M2 (kg):</label>
-            <input type="number" id="wet-w-input" class="ctrl-input" value="3.52" min="1.5" max="6.0" step="0.05" />
-          </div>
-        
-          <div style="margin-top:16px;">
-            <button class="btn-primary" onclick="updateSim()" style="width:100%;padding:10px;background:var(--accent,#4f8ef7);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Calculate &amp; Analyze</button>
-          </div>
-        </div>
-        <div class="sim-display-card">
-          <canvas id="sim-canvas" width="580" height="320" style="width:100%;background:#1e293b;border-radius:8px;"></canvas>
-          <div class="telemetry-box" style="margin-top:16px;">
-            <h4>Engineering Diagnostics &amp; Telemetry</h4>
-            <table class="telemetry-table">
-              
-          <tr><td>Brick Compressive Strength (fb = P/A):</td><td id="val-fb-brick">12.87 N/mm²</td></tr>
-          <tr><td>24-hr Water Absorption:</td><td id="val-abs-brick">13.55 % (Compliant &lt; 20%)</td></tr>
-          <tr><td>IS 1077 Quality Classification:</td><td id="val-cls-brick">CLASS 10 (Standard Structural)</td></tr>
-        
+          <div class="table-scroll">
+            <table class="ledger-table" aria-label="IS 3495 Brick Testing Observation Table">
+              <thead id="ledger-thead"></thead>
+              <tbody id="ledger-tbody"></tbody>
             </table>
           </div>
+          <div class="audit-strip" id="audit-log" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:var(--amber);"></span> Masonry Quality-Control Challenge Engine</div>
+            <div class="pill-group">
+              <select id="lab-select" aria-label="Select Brick QC Lab" style="background:var(--bg-deep);color:var(--text);border:1px solid var(--border-hi);border-radius:6px;padding:3px 8px;font-size:0.72rem;font-weight:600;max-width:215px;"></select>
+            </div>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-scenario" id="lab-objective"></div>
+            <div class="pred-list" id="lab-checks"></div>
+            <div class="diag-row hidden" id="diag-box">
+              <span style="font:700 0.7rem var(--mono);color:var(--amber);">QC Verdict:</span>
+              <select id="diag-select" style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border-hi);border-radius:5px;padding:4px 7px;font-size:0.73rem;">
+                <option value="none">-- Select Audit Finding --</option>
+                <option value="accept10">Accept as Class 10.0 because average ≥ 10 MPa</option>
+                <option value="reject_outlier">Downgrade/Reject Class 10.0: Brick #5 falls &gt; 20% below (&lt; 8.0 MPa)</option>
+                <option value="underburnt">Reject: Pale under-burnt brick (&lt; 850°C kiln, W_abs 24.6% &gt; 20%)</option>
+                <option value="sulfates">Reject for exterior exposed walls: Heavy efflorescence (&gt; 50% sulfate salts)</option>
+                <option value="cert_class15">Certify Class 15.0 for Foundation (≥15 MPa, ≤15% abs, Slight eff)</option>
+              </select>
+            </div>
+            <div class="tray-row" style="justify-content:space-between;margin-top:auto;">
+              <div class="tray-row">
+                <button class="btn amber" id="btn-lab-load" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Load Lot</button>
+                <button class="btn hidden" id="btn-lab-fix" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Execute Test</button>
+              </div>
+              <div class="tray-row">
+                <button class="btn" id="btn-lab-proof" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">IS Proof</button>
+                <button class="btn success" id="btn-lab-verify" style="min-height:30px;padding:4px 10px;font-size:0.72rem;">Submit Audit</button>
+                <button class="btn primary" id="btn-lab-next" style="min-height:30px;padding:4px 9px;font-size:0.72rem;">Next</button>
+              </div>
+            </div>
+            <div class="console-out" id="lab-proof-text"></div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <!-- ── Mode 3: Explore & Theory ── -->
-    <div id="explore-wrapper" style="display:none;">
-      <div class="theory-card">
-        <h2>Brick Compressive Strength & Absorption Lab &mdash; Theory &amp; Governing Equations</h2>
-        <p>Structural burnt clay bricks undergo compressive strength testing (IS 3495 Part 1) in Universal Testing Machines by loading mortar-filled specimens until crushing failure ($f_b = \frac{P}{A}$). 24-hour water absorption tests (IS 3495 Part 2) verify that porosity remains under $20\%$ by weight for Class 10 and above.</p>
-      </div>
-    </div>
-
-    <!-- ── Mode 4: Quiz & Assessment ── -->
-    <div id="quiz-wrapper" style="display:none;">
-      <div class="quiz-card">
-        <h2>Self-Assessment Quiz: Brick Compressive Strength & Absorption Lab</h2>
-        <p class="text-dim">Test your civil engineering conceptual understanding of Building Material & Construction.</p>
-        <div class="quiz-question" style="margin-top:20px;">
-          <p><strong>Q1: What is the primary objective of this civil engineering simulator?</strong></p>
-          <button class="quiz-opt" onclick="alert('Correct! Well done.')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">A) Compute field survey reductions, material properties, and structural mechanics reactions.</button>
-          <button class="quiz-opt" onclick="alert('Incorrect, try again!')" style="display:block;margin:8px 0;padding:10px;width:100%;text-align:left;background:var(--surface,#1e293b);color:#fff;border:1px solid #334155;border-radius:8px;cursor:pointer;">B) Only display decorative graphics without real state equations.</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── User Guide Section (UTM Model) ── -->
-    <section class="user-guide" id="user-guide" style="margin-top:40px;">
-      <h2>📖 User Guide &amp; Operating Manual</h2>
-      <details open>
-        <summary>1. Overview</summary>
-        <div class="guide-body">
-          <p>Structural burnt clay bricks undergo compressive strength testing (IS 3495 Part 1) in Universal Testing Machines by loading mortar-filled specimens until crushing failure ($f_b = \frac{P}{A}$). 24-hour water absorption tests (IS 3495 Part 2) verify that porosity remains under $20\%$ by weight for Class 10 and above.</p>
-        </div>
-      </details>
-      <details>
-        <summary>2. Setting Up the Load Case &amp; Parameters</summary>
-        <div class="guide-body">
-          <p>Use the control sliders on the left to configure survey readings, batch weights, or beam load configurations. Click <strong>Calculate &amp; Analyze</strong> to run the solvers.</p>
-        </div>
-      </details>
-      <details>
-        <summary>3. Building the Diagrams &amp; Diagnostic Telemetry</summary>
-        <div class="guide-body">
-          <p>The interactive canvas dynamically plots real-time survey profiles, SFD/BMD diagrams, or material stress distributions corresponding to the exact state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>4. Reading the Theory</summary>
-        <div class="guide-body">
-          <p>Switch to the <em>Explore &amp; Theory</em> tab to review formal WBSCTE curriculum formulas, derivations, and state equations.</p>
-        </div>
-      </details>
-      <details>
-        <summary>5. Try a Problem</summary>
-        <div class="guide-body">
-          <p>Verify laboratory workshop measurements against simulator predictions to test understanding.</p>
-        </div>
-      </details>
-      <details>
-        <summary>6. Design Notes &amp; Standards</summary>
-        <div class="guide-body">
-          <p>All calculations conform to standard Indian Standard codes (IS 456, IS 10262, IS 3495, IS 269, IS 383, IS 1077).</p>
-        </div>
-      </details>
     </section>
 
-    <!-- ── SEO Article Section ── -->
-    <section class="seo-article" style="margin-top:40px;padding:24px;background:var(--surface,#1e293b);border-radius:12px;">
-      <h2>Technical Reference: Brick Compressive Strength & Absorption Lab (Building Material & Construction)</h2>
-      <p>Masonry testing: IS 3495 5-brick compressive strength, 24-hr cold water absorption (<20%) & IS 1077 brick class grading (Class 35, 20, 10, 7.5, 3.5).</p>
-      <p>Structural burnt clay bricks undergo compressive strength testing (IS 3495 Part 1) in Universal Testing Machines by loading mortar-filled specimens until crushing failure ($f_b = \frac{P}{A}$). 24-hour water absorption tests (IS 3495 Part 2) verify that porosity remains under $20\%$ by weight for Class 10 and above.</p>
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 2: INTERACTIVE 3D WEBGL APPARATUS (Three.js)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-3d" class="view-section" aria-label="3D CTM and Modular Brick Explorer">
+      <div class="card" style="padding:14px 18px;">
+        <div class="card-head" style="background:transparent;border:none;padding:0;">
+          <div>
+            <h2 style="font-size:1.15rem;color:#f0fdfa;">3D Brick Compression Specimen, Mortar Frog &amp; Electronic Balance</h2>
+            <p style="font-size:0.8rem;color:var(--dim);">Interactive WebGL apparatus inspector displaying the modular brick, 1:1 mortar frog cap, CTM spherical platens + 3 mm plywood cushions, and digital balance.</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn primary" id="btn-3d-explode">Explode Assembly</button>
+            <button class="btn active" id="btn-3d-autorot">Auto-Rotate: ON</button>
+            <button class="btn" id="btn-3d-reset">Reset Camera</button>
+          </div>
+        </div>
+
+        <div class="sim3d-layout" style="margin-top:12px;">
+          <div class="sim3d-wrap">
+            <canvas id="sim3d-canvas"></canvas>
+            <div class="sim3d-hint">Drag to Orbit · Scroll to Zoom · Click component card to inspect</div>
+          </div>
+          <aside class="comp-list" id="comp-list">
+            <button class="comp-card active" data-part="brick">
+              <h4>1. ModularClayBrickSpecimen (190 &times; 90 &times; 90 mm)</h4>
+              <p>Burnt clay modular masonry brick featuring a 10–20 mm central frog indentation calibrated for axial compression &amp; absorption tests.</p>
+            </button>
+            <button class="comp-card" data-part="mortar">
+              <h4>2. MortarFrogIndentation (1:1 Cement-Sand)</h4>
+              <p>Flush 1:1 cement mortar cap filled after 24h soak, cured under damp jute bags for 24h, and immersed 3 days to ensure full bearing area.</p>
+            </button>
+            <button class="comp-card" data-part="platens">
+              <h4>3. CompressionMachinePlatens &amp; 3mm Plywood</h4>
+              <p>Spherical-seated hardened steel loading platens fitted with top and bottom 3 mm plywood sheets distributing stress evenly at 14 MPa/min.</p>
+            </button>
+            <button class="comp-card" data-part="scale">
+              <h4>4. DigitalElectronicScale (0.1 g Precision)</h4>
+              <p>Analytical masonry balance weighing constant 110°C oven-dry mass ($M_1$) and 24-hour saturated surface-dry mass ($M_2$).</p>
+            </button>
+          </aside>
+        </div>
+      </div>
     </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 3: THEOREMS, FORMULAS & PROOFS (KaTeX)
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-theory" class="view-section" aria-label="IS 3495 Formulations and Classifications">
+      <div class="card" style="padding:16px 18px;">
+        <h2 style="font-size:1.22rem;color:#f0fdfa;">IS 3495 (Parts 1–4) &amp; IS 1077 Burnt Clay Brick Formulations</h2>
+        <p style="font-size:0.82rem;color:var(--dim);margin-top:4px;">Aligned with WBSCTE Diploma in Civil Engineering Syllabus (Building Material &amp; Construction — CE/BMC/S3).</p>
+      </div>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. Uniaxial Compressive Strength (IS 3495-1)</h3>
+          <p>For bed dimensions $L \times B\,(\text{mm})$, failure load $P_{\max}\,(\text{kN})$, and 5-specimen lot average $\bar{\sigma}_c$:</p>
+          <div class="theory-math">
+            $$\sigma_c = \frac{P_{\max}\,(\text{N})}{L \times B} = \frac{P_{\max}\,(\text{kN}) \times 1000}{A_{\text{bed}}}\;(\text{MPa})$$
+            $$\bar{\sigma}_c = \frac{1}{5}\sum_{i=1}^{5}\sigma_{c,i}, \qquad \sigma_{\min} \ge 0.80\,\sigma_{\text{class}}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>2. Plywood Packing &amp; Frog Stress Concentration</h3>
+          <p>Uniform bearing requires $1:1$ mortar frog filling plus twin $3\text{ mm}$ plywood cushion pads loaded at $14\text{ MPa/min}$:</p>
+          <div class="theory-math">
+            $$\text{No Plywood: }-15\%\text{ to }-25\%\;\text{(Splitting Asperities)}$$
+            $$\text{Unfilled Frog: }-18\%\text{ to }-30\%\;\text{(Bearing Loss)}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>3. 24-Hour Cold Water Absorption (IS 3495-2)</h3>
+          <p>Drying at $105^\circ\text{C}–115^\circ\text{C}$ gives $M_1$; room-temperature ($27^\circ\text{C}$) 24h soaking and cloth-wiping gives $M_2$:</p>
+          <div class="theory-math">
+            $$W_{\text{abs}} = \left(\frac{M_2 - M_1}{M_1}\right) \times 100\%$$
+            $$W_{\text{abs}} \le 20.0\%\;\text{(Class }\le 12.5),\quad \le 15.0\%\;\text{(Higher)}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>4. Efflorescence Salt Bloom Scale (IS 3495-3)</h3>
+          <p>Two capillary cycles in $25\text{ mm}$ distilled water classify soluble sodium/magnesium sulfate deposits on exposed surfaces:</p>
+          <div class="theory-math">
+            $$\text{Nil: }0\%, \quad \text{Slight: }\le 10\%, \quad \text{Moderate: }10\%–50\%$$
+            $$\text{Heavy: }> 50\%\;\text{Deposit}, \quad \text{Serious: Flaking / Spalling}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>5. 20-Brick Cumulative Tolerance (IS 1077)</h3>
+          <p>Twenty modular bricks ($190 \times 90 \times 90\text{ mm}$) laid side-by-side without mortar check kiln shrinkage limits:</p>
+          <div class="theory-math">
+            $$\sum L_{20} = 3800 \pm 80\;\text{mm}$$
+            $$\sum B_{20} = 1800 \pm 40\;\text{mm}, \quad \sum H_{20} = 1800 \pm 40\;\text{mm}$$
+          </div>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Benchmark Class 10.0 Lot Verification</h3>
+          <p>Five modular bricks (<code>11.20, 10.80, 11.50, 10.40, 10.60 MPa</code>) with 3 absorption checks (<code>14.50%, 15.20%, 13.80%</code>):</p>
+          <div class="theory-math">
+            $$\bar{\sigma}_c = 10.90\;\text{MPa} \ge 10.0\;\text{MPa}$$
+            $$\sigma_{\min} = 10.40 \ge 8.00\;\text{MPa}, \quad \overline{W}_{\text{abs}} = 14.50\% \le 20.0\%$$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════════════
+         MODE 4: CERTIFICATION QUIZ & EXAM
+         ════════════════════════════════════════════════════════════════════════ -->
+    <section id="section-quiz" class="view-section" aria-label="IS 3495 Brick Certification Exam">
+      <div class="quiz-shell">
+        <div class="card" style="padding:14px 18px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="font-size:1.1rem;color:#f0fdfa;">IS 3495 &amp; IS 1077 Brick Masonry Certification Exam</h2>
+            <p style="font-size:0.78rem;color:var(--dim);">10 civil engineering quality-control questions covering CTM testing, 20% outlier rejection, absorption, efflorescence, and tolerance checks.</p>
+          </div>
+          <div class="pill-group">
+            <span class="ov-badge">Question <b id="q-idx">1</b> / 10</span>
+            <span class="ov-badge good">Score: <b id="q-score">0</b> / 10</span>
+          </div>
+        </div>
+
+        <div class="quiz-qcard">
+          <div style="font-size:0.95rem;font-weight:700;color:var(--text);" id="q-text"></div>
+          <div style="display:grid;gap:8px;" id="q-opts"></div>
+          <div class="quiz-feedback" id="q-feedback"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px;">
+            <button class="btn" id="btn-q-restart">Restart Exam</button>
+            <button class="btn primary" id="btn-q-next" disabled>Next Question</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="user-guide" id="user-guide">
+      <h3>Standard IS 3495 Laboratory Testing Procedure</h3>
+      <ol>
+        <li><strong>Conditioning &amp; CTM Crushing (IS 3495-1):</strong> Measure $L \times B$, soak 24 h, fill frog flush with <code>1:1</code> mortar, cure under damp jute 24 h + 3-day immersion, cushion top/bottom bed faces with <code>3 mm</code> plywood, and load at <code>14 N/mm&sup2;/min</code>.</li>
+        <li><strong>5-Brick Acceptance (IS 1077):</strong> Mean compressive strength must reach the specified Class rating, and NO individual brick may drop more than $20\%$ below the class minimum (e.g., $\ge 8.0\text{ MPa}$ for Class 10.0).</li>
+        <li><strong>Water Absorption &amp; Efflorescence (IS 3495-2/3):</strong> Dry to constant weight $M_1$ ($110^\circ\text{C}$), soak 24 h at $27^\circ\text{C}$, wipe surface dry for $M_2$ ($W_{\text{abs}} \le 20\%$ up to Class 12.5, $\le 15\%$ above), and classify soluble salt blooms after two capillary cycles.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">NHIT VisualLab &middot; Civil Engineering Building Material Lab (CE/BMC/S3) &middot; #00212b VisualLab V2 Standard</footer>
   </main>
 
-  <script src="../../shared/sidebar/sidebar.js"></script>
-  <script>
-    function switchMode(mode) {
-      document.querySelectorAll('.pill-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('sim-wrapper').style.display = 'none';
-      document.getElementById('model3d-wrapper').style.display = 'none';
-      document.getElementById('explore-wrapper').style.display = 'none';
-      document.getElementById('quiz-wrapper').style.display = 'none';
+  <div class="cert-modal" id="cert-modal">
+    <div class="cert-card">
+      <div style="font:800 0.8rem var(--mono);color:var(--accent);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 style="font-size:1.5rem;color:var(--amber);">Masonry Quality Testing Specialist</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified competency in IS 3495 Parts 1–4 &amp; IS 1077 Burnt Clay Brick Quality Audits (CE/BMC/S3)</p>
+      <div style="font:800 1.45rem var(--mono);color:var(--accent-2);" id="cert-score">10 / 10 (100%)</div>
+      <p style="font:600 0.75rem var(--mono);color:var(--muted);" id="cert-date"></p>
+      <div class="pill-group" style="justify-content:center;margin-top:8px;">
+        <button class="btn" id="btn-cert-close">Close</button>
+        <button class="btn success" onclick="window.print()">Print Certificate</button>
+      </div>
+    </div>
+  </div>
 
-      if (mode === 'sim') {
-        document.getElementById('tab-sim').classList.add('active');
-        document.getElementById('sim-wrapper').style.display = 'block';
-      } else if (mode === '3d') {
-        document.getElementById('tab-3d').classList.add('active');
-        document.getElementById('model3d-wrapper').style.display = 'block';
-        if (!window.threeInitialized) init3D();
-      } else if (mode === 'explore') {
-        document.getElementById('tab-explore').classList.add('active');
-        document.getElementById('explore-wrapper').style.display = 'block';
-      } else if (mode === 'quiz') {
-        document.getElementById('tab-quiz').classList.add('active');
-        document.getElementById('quiz-wrapper').style.display = 'block';
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    /* ───────────────────── Web Audio Synthesizer ───────────────────── */
+    const Sound = {
+      enabled: true, ctx: null,
+      ac() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      },
+      tone(freq, dur, type, gain, delay) {
+        try {
+          const ac = this.ac(); if (!ac) return;
+          const t = ac.currentTime + (delay || 0);
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(gain || 0.03, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+        } catch (e) {}
+      },
+      pump() { this.tone(95, 0.25, 'sawtooth', 0.015); },
+      crack() { this.tone(240, 0.04, 'square', 0.035); this.tone(110, 0.14, 'sawtooth', 0.025, 0.03); },
+      ring(bright) {
+        if (bright) { this.tone(1860, 0.35, 'sine', 0.03); this.tone(2790, 0.25, 'triangle', 0.015, 0.01); }
+        else { this.tone(140, 0.14, 'triangle', 0.025); }
+      },
+      chime() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => Sound.tone(f, 0.4, 'sine', 0.028, i * 0.08)); },
+      error() { this.tone(175, 0.2, 'sawtooth', 0.015); }
+    };
+
+    /* ───────────────────── IS 1077 Lots & Benchmark Data ───────────────────── */
+    const LOTS = {
+      lotA: {
+        name: 'Lot A: First-Class Modular (Class 10.0)', targetClass: 10.0, maxAbs: 20.0,
+        color: '#b91c1c', tol: [3802, 1800, 1800], effC1: 4, effC2: 6, ringBright: true,
+        bricks: [
+          { L: 190, B: 90, baseSigma: 11.20 }, { L: 191, B: 90, baseSigma: 10.80 },
+          { L: 190, B: 89, baseSigma: 11.50 }, { L: 190, B: 90, baseSigma: 10.40 },
+          { L: 189, B: 90, baseSigma: 10.60 }
+        ],
+        abs: [ { m1: 3120.0, m2: 3572.4 }, { m1: 3095.0, m2: 3565.4 }, { m1: 3140.0, m2: 3573.3 } ]
+      },
+      lotB: {
+        name: 'Lot B: Heavy Engineering (Class 15.0)', targetClass: 15.0, maxAbs: 15.0,
+        color: '#7f1d1d', tol: [3796, 1798, 1802], effC1: 0, effC2: 0, ringBright: true,
+        bricks: [
+          { L: 190, B: 90, baseSigma: 16.40 }, { L: 190, B: 90, baseSigma: 15.80 },
+          { L: 189, B: 90, baseSigma: 16.10 }, { L: 190, B: 90, baseSigma: 15.30 },
+          { L: 191, B: 90, baseSigma: 16.90 }
+        ],
+        abs: [ { m1: 3250.0, m2: 3610.8 }, { m1: 3240.0, m2: 3590.0 }, { m1: 3260.0, m2: 3634.9 } ]
+      },
+      lotOut: {
+        name: 'Lot O: Outlier Brick Disqualifier (Claimed Class 10)', targetClass: 10.0, maxAbs: 20.0,
+        color: '#b45309', tol: [3810, 1805, 1795], effC1: 6, effC2: 9, ringBright: true,
+        bricks: [
+          { L: 190, B: 90, baseSigma: 11.40 }, { L: 190, B: 90, baseSigma: 10.85 },
+          { L: 190, B: 90, baseSigma: 11.10 }, { L: 190, B: 90, baseSigma: 10.65 },
+          { L: 190, B: 90, baseSigma: 7.45 } // Outlier < 8.00 MPa (0.8 * 10.0)!
+        ],
+        abs: [ { m1: 3100.0, m2: 3580.0 }, { m1: 3090.0, m2: 3572.0 }, { m1: 2980.0, m2: 3620.0 } ]
+      },
+      lotC: {
+        name: 'Lot C: Under-Burnt Salmon Kiln Batch', targetClass: 7.5, maxAbs: 20.0,
+        color: '#ea580c', tol: [3895, 1848, 1844], effC1: 8, effC2: 14, ringBright: false,
+        bricks: [
+          { L: 194, B: 92, baseSigma: 4.10 }, { L: 195, B: 92, baseSigma: 3.90 },
+          { L: 194, B: 92, baseSigma: 4.30 }, { L: 195, B: 93, baseSigma: 4.05 },
+          { L: 194, B: 92, baseSigma: 3.85 }
+        ],
+        abs: [ { m1: 2890.0, m2: 3601.0 }, { m1: 2910.0, m2: 3628.8 }, { m1: 2880.0, m2: 3585.6 } ]
+      },
+      lotD: {
+        name: 'Lot D: High-Sulfate Clay Batch', targetClass: 10.0, maxAbs: 20.0,
+        color: '#b91c1c', tol: [3800, 1800, 1800], effC1: 38, effC2: 64, ringBright: true,
+        bricks: [
+          { L: 190, B: 90, baseSigma: 10.90 }, { L: 190, B: 90, baseSigma: 10.70 },
+          { L: 190, B: 90, baseSigma: 11.10 }, { L: 190, B: 90, baseSigma: 10.50 },
+          { L: 190, B: 90, baseSigma: 10.80 }
+        ],
+        abs: [ { m1: 3110.0, m2: 3570.3 }, { m1: 3100.0, m2: 3561.9 }, { m1: 3120.0, m2: 3578.6 } ]
+      },
+      lotM: {
+        name: 'Mystery Contractor Lot (Class 15 Audit)', targetClass: 15.0, maxAbs: 15.0,
+        color: '#7f1d1d', tol: [3798, 1796, 1804], effC1: 3, effC2: 5, ringBright: true,
+        bricks: [
+          { L: 190, B: 90, baseSigma: 15.90 }, { L: 190, B: 90, baseSigma: 15.40 },
+          { L: 190, B: 90, baseSigma: 16.20 }, { L: 190, B: 90, baseSigma: 15.60 },
+          { L: 190, B: 90, baseSigma: 15.80 }
+        ],
+        abs: [ { m1: 3220.0, m2: 3645.0 }, { m1: 3230.0, m2: 3649.9 }, { m1: 3210.0, m2: 3627.3 } ]
+      }
+    };
+
+    const S = {
+      mode: 'sim', pillar: 'ctm', rtab: 'curve', ftab: 'strength',
+      lotKey: 'lotA', specIdx: 0, absIdx: 0,
+      frogFilled: true, plywoodUsed: true, loadRate: 14,
+
+      // CTM animation & per-brick results
+      loadProgress: 1.0, // 0..1 fraction of failure load
+      crushing: false,
+      crushedResults: [], // 5 entries per active lot config
+
+      // Water Absorption stage: 0 = M1 dry, 1 = 24h soaking, 2 = M2 SSD weighed
+      absStage: 2, absTested: [true, true, true],
+
+      // Efflorescence & Field sub-mode
+      effSubmode: 'eff', effCycle: 2, dropTested: false, dropIntact: true, strikeDone: false,
+
+      zoom: 1, panX: 0, panY: 0, showGrid: true, drag: null,
+      labIndex: 0, completed: {}, diagChoice: 'none', logs: []
+    };
+
+    const lot = () => LOTS[S.lotKey];
+
+    function conditioningFactor() {
+      let f = 1.0;
+      if (!S.frogFilled) f *= 0.76; // -24% cavity stress concentration loss
+      if (!S.plywoodUsed) f *= 0.80; // -20% lateral splitting platen friction loss
+      return f;
+    }
+
+    function computeBrickResult(idx) {
+      const b = lot().bricks[idx];
+      const area = b.L * b.B;
+      const sigma = +(b.baseSigma * conditioningFactor()).toFixed(2);
+      const pMaxKN = +((sigma * area) / 1000).toFixed(1);
+      return { idx: idx + 1, L: b.L, B: b.B, area, pMaxKN, sigma, tested: true };
+    }
+
+    function runFullSuite() {
+      S.crushedResults = lot().bricks.map((_, i) => computeBrickResult(i));
+      S.loadProgress = 1.0; S.crushing = false;
+      S.absStage = 2; S.absTested = [true, true, true];
+      S.effCycle = 2;
+      Sound.chime();
+      log(`Full 5-brick CTM & 3-brick Absorption suite completed for ${lot().name}.`, 'good');
+      updateAllUI();
+    }
+
+    function calcLotStats() {
+      const res = S.crushedResults.filter(Boolean);
+      const meanSigma = res.length ? res.reduce((a, r) => a + r.sigma, 0) / res.length : 0;
+      const minSigma = res.length ? Math.min(...res.map(r => r.sigma)) : 0;
+      const tgt = lot().targetClass;
+      const outlierFloor = +(0.80 * tgt).toFixed(2);
+      const ctmPass = res.length === 5 && meanSigma >= tgt && minSigma >= outlierFloor;
+
+      const absItems = lot().abs.map((a, i) => {
+        const gained = +(a.m2 - a.m1).toFixed(1);
+        const pct = +((gained / a.m1) * 100).toFixed(2);
+        return { idx: i + 1, m1: a.m1, m2: a.m2, gained, pct };
+      });
+      const meanAbs = absItems.reduce((a, x) => a + x.pct, 0) / absItems.length;
+      const absPass = meanAbs <= lot().maxAbs;
+
+      // Efflorescence Rating
+      const cov = S.effCycle >= 2 ? lot().effC2 : (S.effCycle === 1 ? lot().effC1 : 0);
+      const effClass = cov === 0 ? 'Nil (0%)' : cov <= 10 ? `Slight (${cov}%)` : cov <= 50 ? `Moderate (${cov}%)` : `Heavy (${cov}%)`;
+
+      // 20-brick cumulative check (3800+-80, 1800+-40, 1800+-40)
+      const [tL, tB, tH] = lot().tol;
+      const tolPass = Math.abs(tL - 3800) <= 80 && Math.abs(tB - 1800) <= 40 && Math.abs(tH - 1800) <= 40;
+
+      // Determined certified IS 1077 Class
+      const gradeLadder = [35, 30, 25, 20, 17.5, 15, 12.5, 10, 7.5, 5, 3.5];
+      let certGrade = 'REJECT';
+      for (const g of gradeLadder) {
+        if (meanSigma >= g && minSigma >= 0.8 * g && meanAbs <= (g > 12.5 ? 15.0 : 20.0)) {
+          certGrade = `CLASS ${g}`; break;
+        }
+      }
+
+      return { meanSigma, minSigma, outlierFloor, ctmPass, absItems, meanAbs, absPass, cov, effClass, tolPass, certGrade };
+    }
+
+    function log(msg, kind = '') {
+      S.logs.push({ msg, kind });
+      if (S.logs.length > 22) S.logs.shift();
+      const el = $('audit-log');
+      if (!el) return;
+      el.innerHTML = S.logs.map(l =>
+        `<div style="color:${l.kind === 'good' ? 'var(--accent-2)' : l.kind === 'warn' ? 'var(--amber)' : l.kind === 'bad' ? 'var(--danger)' : 'var(--dim)'}">${l.kind === 'good' ? '&#10003; ' : l.kind === 'bad' ? '&#10007; ' : l.kind === 'warn' ? '! ' : '&middot; '}${l.msg}</div>`
+      ).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function triggerSingleCrush() {
+      const bRes = computeBrickResult(S.specIdx);
+      S.crushedResults[S.specIdx] = bRes;
+      S.loadProgress = 0.0; S.crushing = true;
+      Sound.pump();
+      const step = () => {
+        S.loadProgress += 0.065;
+        drawLeftCanvas(); drawRightCharts();
+        if (S.loadProgress < 1.0 && S.crushing) {
+          requestAnimationFrame(step);
+        } else {
+          S.loadProgress = 1.0; S.crushing = false;
+          Sound.crack();
+          log(`Brick #${S.specIdx + 1} crushed at ${bRes.pMaxKN} kN (${bRes.sigma.toFixed(2)} MPa).`, bRes.sigma >= lot().targetClass * 0.8 ? 'good' : 'bad');
+          updateAllUI();
+        }
+      };
+      requestAnimationFrame(step);
+    }
+
+    /* ───────────────────── Canvas Renderers (Left Rig & Right Plots) ───────────────────── */
+    const ctmCanvas = $('ctm-canvas');
+    const plotCanvas = $('plot-canvas');
+
+    function fitCanvas(cv) {
+      const rect = cv.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width)), h = Math.max(220, Math.round(rect.height));
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawLeftCanvas() {
+      const { ctx, w, h } = fitCanvas(ctmCanvas);
+      ctx.fillStyle = '#00151d'; ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(S.panX + w / 2, S.panY + h / 2);
+      ctx.scale(S.zoom, S.zoom);
+
+      if (S.showGrid) {
+        ctx.strokeStyle = 'rgba(125, 211, 220, 0.08)'; ctx.lineWidth = 1;
+        for (let gx = -w / 2; gx <= w / 2; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, -h / 2); ctx.lineTo(gx, h / 2); ctx.stroke(); }
+        for (let gy = -h / 2; gy <= h / 2; gy += 32) { ctx.beginPath(); ctx.moveTo(-w / 2, gy); ctx.lineTo(w / 2, gy); ctx.stroke(); }
+      }
+
+      if (S.pillar === 'ctm') drawCTMScene(ctx);
+      else if (S.pillar === 'abs') drawAbsorptionScene(ctx);
+      else if (S.effSubmode === 'eff') drawEfflorescenceScene(ctx);
+      else drawTwentyBrickScene(ctx);
+
+      ctx.restore();
+    }
+
+    function drawCTMScene(ctx) {
+      const curB = S.crushedResults[S.specIdx] || computeBrickResult(S.specIdx);
+      const frac = clamp(S.loadProgress, 0, 1);
+
+      // Hydraulic CTM Pillars & Crosshead
+      ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.2;
+      ctx.fillRect(-195, -185, 28, 350); ctx.strokeRect(-195, -185, 28, 350);
+      ctx.fillRect(167, -185, 28, 350); ctx.strokeRect(167, -185, 28, 350);
+      ctx.fillRect(-205, -195, 410, 32); ctx.strokeRect(-205, -195, 410, 32);
+
+      // Hydraulic Lower Piston Base
+      const platenBotY = 100 - frac * 4;
+      ctx.fillStyle = '#334155'; ctx.fillRect(-120, platenBotY, 240, 26); ctx.strokeRect(-120, platenBotY, 240, 26);
+      ctx.fillStyle = '#475569'; ctx.fillRect(-45, platenBotY + 26, 90, 45);
+
+      // Upper Spherical-Seated Platen
+      const platenTopY = -88 + frac * 6;
+      ctx.fillStyle = '#334155'; ctx.fillRect(-110, platenTopY, 220, 24); ctx.strokeRect(-110, platenTopY, 220, 24);
+      ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(0, platenTopY, 22, Math.PI, 0); ctx.fill();
+      ctx.fillRect(-12, -163, 24, platenTopY - (-163) - 10);
+
+      // Optional 3 mm Plywood Cushion Pads (Top & Bottom)
+      const plyH = S.plywoodUsed ? 10 : 0;
+      if (S.plywoodUsed) {
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-105, platenTopY + 24, 210, plyH);
+        ctx.fillRect(-105, platenBotY - plyH, 210, plyH);
+      }
+
+      // Modular Brick Specimen (190 x 90 x 90 scaled)
+      const bTop = platenTopY + 24 + plyH;
+      const bH = (platenBotY - plyH) - bTop;
+      const bW = 196;
+      ctx.fillStyle = lot().color;
+      ctx.fillRect(-bW / 2, bTop, bW, bH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5; ctx.strokeRect(-bW / 2, bTop, bW, bH);
+
+      // Frog Indentation / 1:1 Cement Mortar Cap
+      ctx.fillStyle = S.frogFilled ? '#94a3b8' : '#00151d';
+      ctx.fillRect(-48, bTop, 96, 18);
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 9px JetBrains Mono, monospace';
+      ctx.fillText(S.frogFilled ? '1:1 MORTAR FROG CAP' : 'UNFILLED HOLLOW FROG (-24%)', -55, bTop + 13);
+
+      // Brittle Shear-Cone Fracture Cracks when frac > 0.78!
+      if (frac > 0.78) {
+        const prog = (frac - 0.78) / 0.22;
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-bW / 2 + 12, bTop + 4);
+        ctx.lineTo(-18, bTop + bH * 0.55 * prog);
+        ctx.lineTo(-bW / 2 + 18, bTop + bH - 4);
+        ctx.moveTo(bW / 2 - 12, bTop + 4);
+        ctx.lineTo(18, bTop + bH * 0.55 * prog);
+        ctx.lineTo(bW / 2 - 18, bTop + bH - 4);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-18, bTop + bH * 0.45); ctx.lineTo(18, bTop + bH * 0.62);
+        ctx.stroke();
+      }
+
+      // Live Digital Load Readout on Crosshead
+      ctx.fillStyle = '#00131a'; ctx.fillRect(-75, -191, 150, 20);
+      ctx.fillStyle = frac >= 0.99 ? '#fb7185' : '#22d3ee';
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      const liveKN = curB.pMaxKN * frac;
+      ctx.fillText(`CTM LOAD: ${liveKN.toFixed(1)} kN`, -62, -177);
+    }
+
+    function drawAbsorptionScene(ctx) {
+      const st = calcLotStats().absItems[S.absIdx];
+      // Three Lab Stations Side-by-Side: Oven -> 27C Tank -> Digital Scale
+      // 1. 110C Oven
+      ctx.fillStyle = '#1e293b'; ctx.strokeStyle = S.absStage === 0 ? '#fbbf24' : '#64748b'; ctx.lineWidth = 2;
+      ctx.fillRect(-245, -75, 130, 145); ctx.strokeRect(-245, -75, 130, 145);
+      ctx.fillStyle = '#fb7185'; ctx.font = '700 10px JetBrains Mono, monospace'; ctx.fillText('110°C DRYING OVEN', -238, -84);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-225, -45, 90, 70);
+
+      // 2. 27C Immersion Tank
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.14)'; ctx.strokeStyle = S.absStage === 1 ? '#22d3ee' : '#64748b'; ctx.lineWidth = 2;
+      ctx.fillRect(-75, -45, 150, 115); ctx.strokeRect(-75, -45, 150, 115);
+      ctx.fillStyle = '#22d3ee'; ctx.fillText('27°C TANK (24 HOURS)', -70, -55);
+
+      // 3. Digital Analytical Scale (0.1g)
+      ctx.fillStyle = '#1e293b'; ctx.strokeStyle = S.absStage === 2 ? '#34d399' : '#64748b'; ctx.lineWidth = 2;
+      ctx.fillRect(110, 10, 135, 60); ctx.strokeRect(110, 10, 135, 60);
+      ctx.fillStyle = '#00131a'; ctx.fillRect(122, 32, 110, 26);
+      ctx.fillStyle = '#34d399'; ctx.font = '700 12px JetBrains Mono, monospace';
+      const weightShow = S.absStage === 0 ? st.m1 : st.m2;
+      ctx.fillText(`${weightShow.toFixed(1)} g`, 144, 50);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 10px JetBrains Mono, monospace'; ctx.fillText('0.1g BALANCE', 138, 86);
+
+      // Active Brick Specimen Position
+      const bx = S.absStage === 0 ? -215 : S.absStage === 1 ? -35 : 142;
+      const by = S.absStage === 0 ? -20 : S.absStage === 1 ? 5 : -25;
+      ctx.fillStyle = lot().color; ctx.fillRect(bx, by, 70, 32);
+      ctx.strokeStyle = '#fbbf24'; ctx.strokeRect(bx, by, 70, 32);
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 9px JetBrains Mono, monospace';
+      ctx.fillText(`W_abs = ${st.pct.toFixed(2)}%`, -42, 128);
+    }
+
+    function drawEfflorescenceScene(ctx) {
+      const cov = S.effCycle >= 2 ? lot().effC2 : (S.effCycle === 1 ? lot().effC1 : 0);
+      // Porcelain Shallow Dish with 25mm Distilled Water
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.22)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.fillRect(-130, 80, 260, 42); ctx.strokeRect(-130, 80, 260, 42);
+      ctx.fillStyle = '#22d3ee'; ctx.font = '700 10px JetBrains Mono, monospace';
+      ctx.fillText('25 mm DISTILLED WATER DISH (IS 3495-3)', -118, 140);
+
+      // Vertically stood brick
+      ctx.fillStyle = lot().color; ctx.fillRect(-45, -95, 90, 195);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.strokeRect(-45, -95, 90, 195);
+
+      // White Salt Crystallization Bloom proportional to cov%
+      if (cov > 0) {
+        const bloomH = clamp((cov / 70) * 145, 16, 155);
+        ctx.fillStyle = `rgba(248, 250, 252, ${clamp(0.25 + cov / 85, 0.25, 0.92)})`;
+        ctx.fillRect(-43, -93, 86, bloomH);
+        ctx.fillStyle = cov > 50 ? '#fb7185' : cov > 10 ? '#fbbf24' : '#34d399';
+        ctx.font = '700 11px JetBrains Mono, monospace';
+        ctx.fillText(`Salt Bloom: ${cov}% Area`, -65, -110);
+      } else {
+        ctx.fillStyle = '#34d399'; ctx.font = '700 11px JetBrains Mono, monospace';
+        ctx.fillText('NIL Deposit (0% Efflorescence)', -90, -110);
       }
     }
 
-    
-          function updateSim() {
-            const p = parseFloat(document.getElementById('crush-p-input').value);
-            const l = parseFloat(document.getElementById('brick-l-input').value);
-            const w = parseFloat(document.getElementById('brick-w-input').value);
-            const m1 = parseFloat(document.getElementById('dry-w-input').value);
-            const m2 = parseFloat(document.getElementById('wet-w-input').value);
+    function drawTwentyBrickScene(ctx) {
+      const [tL, tB, tH] = lot().tol;
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText('IS 1077 — 20-BRICK CUMULATIVE ALIGNMENT CHECK', -170, -135);
 
-            const area = l * w;
-            const fb = (p * 1000.0) / area;
-            const abs_pct = ((m2 - m1) / Math.max(0.1, m1)) * 100.0;
+      for (let i = 0; i < 20; i++) {
+        ctx.fillStyle = i % 2 === 0 ? lot().color : '#991b1b';
+        ctx.fillRect(-200 + i * 20, -40, 19, 36);
+      }
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-200, 18); ctx.lineTo(200, 18); ctx.stroke();
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText(`20L = ${tL} mm (Target 3800 ± 80 mm)`, -140, 48);
+      ctx.fillText(`20B = ${tB} mm  |  20H = ${tH} mm (Target 1800 ± 40 mm)`, -180, 74);
+    }
 
-            let cls = "CLASS 10 (Standard Structural)";
-            if (fb >= 35) cls = "CLASS 35 (Heavy Engineering)";
-            else if (fb >= 20) cls = "CLASS 20 (First Class)";
-            else if (fb >= 10) cls = "CLASS 10 (Standard Structural)";
-            else if (fb >= 7.5) cls = "CLASS 7.5 (Second Class)";
-            else cls = "CLASS 3.5 (Common Building)";
+    function drawRightCharts() {
+      const { ctx, w, h } = fitCanvas(plotCanvas);
+      ctx.fillStyle = '#00131a'; ctx.fillRect(0, 0, w, h);
 
-            document.getElementById('val-fb-brick').innerText = fb.toFixed(2) + ' N/mm² (MPa)';
-            document.getElementById('val-abs-brick').innerText = abs_pct.toFixed(2) + ' % (IS 3495 < 20% Standard)';
-            document.getElementById('val-cls-brick').innerText = cls;
+      const st = calcLotStats();
+      if (S.rtab === 'curve') {
+        const curB = S.crushedResults[S.specIdx] || computeBrickResult(S.specIdx);
+        const pL = 48, pR = 22, pT = 32, pB = 34;
+        const maxSig = Math.max(20, curB.sigma * 1.25);
+        const X = e => pL + (e / 0.004) * (w - pL - pR);
+        const Y = s => h - pB - (s / maxSig) * (h - pT - pB);
 
-            drawBrickCompression(fb);
-          }
+        ctx.fillStyle = '#22d3ee'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText(`CTM LOAD-STRESS CURVE — BRICK #${curB.idx} (${lot().targetClass} MPa Target)`, pL, 18);
 
-          function drawBrickCompression(fb) {
-            const ctx = document.getElementById('sim-canvas').getContext('2d');
-            const w = ctx.canvas.width, h = ctx.canvas.height;
-            ctx.clearRect(0, 0, w, h);
+        // Class minimum dashed line
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.5)'; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pL, Y(lot().targetClass)); ctx.lineTo(w - pR, Y(lot().targetClass)); ctx.stroke();
+        ctx.setLineDash([]);
 
-            // UTM Top Platen
-            ctx.fillStyle = '#64748b'; ctx.fillRect(w/2 - 120, 60, 240, 20);
-            // Brick Specimen
-            ctx.fillStyle = '#ef4444'; ctx.fillRect(w/2 - 100, 80, 200, 100);
-            // Frog Mortar
-            ctx.fillStyle = '#94a3b8'; ctx.fillRect(w/2 - 60, 80, 120, 15);
-            // UTM Bottom Platen
-            ctx.fillStyle = '#64748b'; ctx.fillRect(w/2 - 120, 180, 240, 20);
+        // Stress-Strain Ramp up to brittle snap
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        const peakE = 0.0028 * S.loadProgress;
+        ctx.moveTo(X(0), Y(0));
+        ctx.quadraticCurveTo(X(peakE * 0.5), Y(curB.sigma * S.loadProgress * 0.65), X(peakE), Y(curB.sigma * S.loadProgress));
+        if (S.loadProgress >= 0.99) ctx.lineTo(X(peakE + 0.0002), Y(curB.sigma * 0.15));
+        ctx.stroke();
 
-            ctx.fillStyle = '#ffd600'; ctx.font = '12px Inter, sans-serif';
-            ctx.fillText(`Compressive Strength fb = ${fb.toFixed(2)} MPa | Bed Area = 17,100 mm²`, 40, 25);
-          }
-        
+        ctx.fillStyle = '#92b6bf'; ctx.font = '600 9px JetBrains Mono, monospace';
+        ctx.fillText('0', pL, h - 10); ctx.fillText('Strain (ε)', w / 2 - 20, h - 10);
+        ctx.fillText(`Peak: ${curB.sigma.toFixed(2)} MPa`, X(peakE) - 65, Y(curB.sigma * S.loadProgress) - 8);
+      } else if (S.rtab === 'outlier') {
+        const res = S.crushedResults.length ? S.crushedResults : lot().bricks.map((_, i) => computeBrickResult(i));
+        const maxS = Math.max(18, ...res.map(r => r.sigma)) * 1.15;
+        const pL = 44, pB = 34, pT = 32;
+        const Y = s => h - pB - (s / maxS) * (h - pT - pB);
 
-    // 3D Model Viewer Initializer
-    function init3D() {
-      window.threeInitialized = true;
-      const container = document.getElementById('sim3d-canvas');
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText(`5-BRICK LOT AUDIT & -20% OUTLIER FLOOR (${st.outlierFloor} MPa)`, pL, 18);
 
-      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-      camera.position.set(2.5, 1.8, 3.2);
+        // Class minimum + Outlier -20% lines
+        ctx.strokeStyle = '#34d399'; ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(pL, Y(lot().targetClass)); ctx.lineTo(w - 16, Y(lot().targetClass)); ctx.stroke();
+        ctx.strokeStyle = '#fb7185';
+        ctx.beginPath(); ctx.moveTo(pL, Y(st.outlierFloor)); ctx.lineTo(w - 16, Y(st.outlierFloor)); ctx.stroke();
+        ctx.setLineDash([]);
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(window.devicePixelRatio);
-      container.appendChild(renderer.domElement);
-
-      const controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-
-      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
-      scene.add(hemiLight);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      dirLight.position.set(5, 10, 7);
-      scene.add(dirLight);
-
-      const loader = new THREE.GLTFLoader();
-      loader.load('../../models/brick_masonry_compressive_water_absorption.glb', function(gltf) {
-        window.model3d = gltf.scene;
-        scene.add(gltf.scene);
-      }, undefined, function(err) {
-        console.warn('Fallback: loading GLB from /frontend/models/');
-        loader.load('/frontend/models/brick_masonry_compressive_water_absorption.glb', function(gltf) {
-          window.model3d = gltf.scene;
-          scene.add(gltf.scene);
+        const bw = Math.min(48, (w - pL - 40) / 7);
+        const gap = (w - pL - 20 - bw * 5) / 6;
+        res.forEach((r, i) => {
+          const bx = pL + gap * (i + 1) + bw * i;
+          const by = Y(r.sigma);
+          ctx.fillStyle = r.sigma < st.outlierFloor ? '#fb7185' : (r.sigma >= lot().targetClass ? '#34d399' : '#fbbf24');
+          ctx.fillRect(bx, by, bw, h - pB - by);
+          ctx.fillStyle = '#e4f4f6'; ctx.font = '700 9.5px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(r.sigma.toFixed(1), bx + bw / 2, by - 6);
+          ctx.fillText(`B${i + 1}`, bx + bw / 2, h - 12);
         });
+        ctx.textAlign = 'left';
+      } else {
+        ctx.fillStyle = '#22d3ee'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText('STRENGTH vs. WATER ABSORPTION CORRELATION', 36, 18);
+        const pL = 44, pB = 34, pT = 32;
+        const X = a => pL + ((a - 5) / 25) * (w - pL - 20);
+        const Y = s => h - pB - (s / 25) * (h - pT - pB);
+        ctx.strokeStyle = 'rgba(125,211,220,0.22)'; ctx.beginPath(); ctx.moveTo(pL, pT); ctx.lineTo(pL, h - pB); ctx.lineTo(w - 20, h - pB); ctx.stroke();
+        // Trend line
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(X(7), Y(22)); ctx.quadraticCurveTo(X(14), Y(11.5), X(25), Y(4)); ctx.stroke();
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(X(st.meanAbs), Y(st.meanSigma), 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e4f4f6'; ctx.font = '700 10px JetBrains Mono, monospace';
+        ctx.fillText(`Active Lot: ${st.meanAbs.toFixed(1)}% / ${st.meanSigma.toFixed(1)} MPa`, X(st.meanAbs) - 45, Y(st.meanSigma) - 10);
+      }
+    }
+
+    /* ───────────────────── Ledger & UI Synchronization ───────────────────── */
+    function renderLedger() {
+      const thead = $('ledger-thead'), tbody = $('ledger-tbody');
+      const st = calcLotStats();
+      if (S.ftab === 'strength') {
+        thead.innerHTML = '<tr><th>Specimen #</th><th>Bed L &times; B (mm)</th><th>Area (mm&sup2;)</th><th>Frog + Plywood</th><th>P_max (kN)</th><th>&sigma;_c (MPa)</th><th>IS 1077 Check (&ge; 80%)</th></tr>';
+        const rows = lot().bricks.map((_, i) => S.crushedResults[i] || computeBrickResult(i));
+        tbody.innerHTML = rows.map(r => {
+          const pass = r.sigma >= st.outlierFloor;
+          return `<tr>
+            <td>Brick ${r.idx}</td><td>${r.L} &times; ${r.B}</td><td>${r.area.toLocaleString()}</td>
+            <td style="color:${S.frogFilled && S.plywoodUsed ? 'var(--accent-2)' : 'var(--danger)'};">${S.frogFilled && S.plywoodUsed ? 'Compliant' : 'Unprepared!'}</td>
+            <td>${r.pMaxKN.toFixed(1)} kN</td>
+            <td style="color:${pass ? 'var(--amber)' : 'var(--danger)'};font-weight:700;">${r.sigma.toFixed(2)} N/mm²</td>
+            <td style="color:${pass ? 'var(--accent-2)' : 'var(--danger)'};font-weight:700;">${pass ? 'PASS' : `OUTLIER (< ${st.outlierFloor})`}</td>
+          </tr>`;
+        }).join('');
+      } else if (S.ftab === 'absorption') {
+        thead.innerHTML = '<tr><th>Specimen #</th><th>Dry Mass M1 (g)</th><th>SSD Mass M2 (g)</th><th>Water Absorbed (g)</th><th>W_abs (%)</th><th>IS 1077 Limit</th></tr>';
+        tbody.innerHTML = st.absItems.map(a => `<tr>
+          <td>Brick ${a.idx}</td><td>${a.m1.toFixed(1)}</td><td>${a.m2.toFixed(1)}</td><td>${a.gained.toFixed(1)}</td>
+          <td style="color:${a.pct <= lot().maxAbs ? 'var(--accent-2)' : 'var(--danger)'};font-weight:700;">${a.pct.toFixed(2)}%</td>
+          <td style="color:${a.pct <= lot().maxAbs ? 'var(--accent-2)' : 'var(--danger)'};">${a.pct <= lot().maxAbs ? `PASS (≤ ${lot().maxAbs}%)` : 'FAIL'}</td>
+        </tr>`).join('');
+      } else {
+        thead.innerHTML = '<tr><th>IS 1077 Class</th><th>Min Avg Strength</th><th>Max 24h Absorption</th><th>Max Efflorescence</th><th>Typical Structural Use</th></tr>';
+        tbody.innerHTML = `
+          <tr><td>Class 3.5 / 5.0</td><td>3.5 – 5.0 MPa</td><td>≤ 20.0%</td><td>Moderate (≤ 50%)</td><td>Single-storey &amp; partition walls</td></tr>
+          <tr><td>Class 7.5 / 10.0</td><td>7.5 – 10.0 MPa</td><td>≤ 20.0%</td><td>Slight (≤ 10%)</td><td>Multi-storey exposed masonry</td></tr>
+          <tr><td>Class 12.5 / 15.0</td><td>12.5 – 15.0 MPa</td><td>≤ 15.0%</td><td>Slight / Nil</td><td>Foundations &amp; retaining walls</td></tr>
+          <tr><td>Class 20.0 – 35.0</td><td>20.0 – 35.0 MPa</td><td>≤ 15.0%</td><td>Nil (0%)</td><td>Heavy piers &amp; hydraulic works</td></tr>
+        `;
+      }
+    }
+
+    function updateAllUI() {
+      const st = calcLotStats();
+      const curB = S.crushedResults[S.specIdx] || computeBrickResult(S.specIdx);
+      const prepOk = S.frogFilled && S.plywoodUsed && S.loadRate <= 25;
+
+      $('badge-prep-status').textContent = prepOk ? 'Frog + 3mm Plywood: Compliant' : `PREP ERROR (${Math.round(conditioningFactor()*100)}% Cap / Rate ${S.loadRate})`;
+      $('badge-prep-status').className = 'ov-badge ' + (prepOk ? 'good' : 'warn');
+      $('badge-lot-verdict').textContent = st.ctmPass && st.absPass && st.tolPass ? `${st.certGrade} CERTIFIED` : `DOWNGRADE / REJECT (${st.certGrade})`;
+      $('badge-lot-verdict').className = 'ov-badge ' + (st.ctmPass && st.absPass ? 'good' : 'danger');
+
+      $('lbl-rate-val').textContent = `${S.loadRate} MPa/min`;
+      $('lbl-rate-status').textContent = S.loadRate <= 18 ? 'IS 14 MPa/min' : (S.loadRate <= 25 ? 'Fast Rate' : 'EXCESS RATE!');
+      $('lbl-rate-status').style.color = S.loadRate > 25 ? 'var(--danger)' : 'var(--accent-2)';
+      $('lbl-prep-factor').textContent = `${Math.round(conditioningFactor() * 100)}% Capacity`;
+      $('lbl-abs-spec').textContent = `Brick ${S.absIdx + 1}`;
+      $('lbl-abs-val').textContent = `${st.meanAbs.toFixed(2)}%`;
+      $('lbl-abs-stage').textContent = ['Oven Dry M1', '24h Soaking', 'SSD Weighed M2'][S.absStage];
+      $('lbl-eff-class').textContent = st.effClass;
+
+      $('hud-spec').textContent = `Brick ${S.specIdx + 1} / 5`;
+      $('hud-area').textContent = curB.area.toLocaleString();
+      $('hud-load').textContent = curB.pMaxKN.toFixed(1);
+      $('hud-stress').textContent = curB.sigma.toFixed(2);
+      $('hud-rate').textContent = String(S.loadRate);
+
+      $('ov-dims').textContent = `${curB.L} × ${curB.B} mm`;
+      $('ov-peak').textContent = `${curB.pMaxKN.toFixed(1)} kN (${curB.sigma.toFixed(2)} MPa)`;
+      $('ov-mean').textContent = `${st.meanSigma.toFixed(2)} MPa`;
+      $('ov-min').textContent = `${st.minSigma.toFixed(2)}`;
+
+      // DMM Meters
+      $('m-sigma-val').textContent = `${curB.sigma.toFixed(2)} MPa`;
+      $('m-sigma-sub').textContent = `P_max = ${curB.pMaxKN.toFixed(1)} kN / ${curB.area.toLocaleString()} mm²`;
+      $('m-mean-val').textContent = `${st.meanSigma.toFixed(2)} MPa`;
+      $('dmm-mean').className = 'dmm ' + (st.ctmPass ? 'good' : 'bad');
+      $('m-min-sub').textContent = `Min Brick: ${st.minSigma.toFixed(2)} ${st.minSigma >= st.outlierFloor ? '≥' : '<'} ${st.outlierFloor.toFixed(2)} MPa (${st.ctmPass ? 'PASS' : 'FAIL'})`;
+
+      const curAbs = st.absItems[S.absIdx];
+      $('m-abs-val').textContent = `${st.meanAbs.toFixed(2)}%`;
+      $('dmm-abs').className = 'dmm ' + (st.absPass ? 'good' : 'bad');
+      $('m-abs-sub').textContent = `M1=${curAbs.m1}g → M2=${curAbs.m2}g (≤${lot().maxAbs}% ${st.absPass ? 'PASS' : 'FAIL'})`;
+
+      $('m-class-val').textContent = st.certGrade;
+      $('m-class-sub').textContent = st.ctmPass && st.absPass ? 'IS 1077 Compliant' : 'Below Claimed Target!';
+      $('m-eff-val').textContent = st.effClass;
+      $('m-eff-sub').textContent = `${lot().ringBright ? 'Clear Metallic Clink' : 'Dull Clay Thud'} · 1m Drop OK`;
+      $('m-tol-val').textContent = `${lot().tol[0]} / ${lot().tol[1]} / ${lot().tol[2]}`;
+      $('m-tol-sub').textContent = st.tolPass ? 'L:3800±80 · W/H:1800±40 (PASS)' : 'OUT OF IS 1077 TOLERANCE!';
+
+      if (window.katex) {
+        let tex = '';
+        if (S.pillar === 'ctm') {
+          tex = `\\sigma_c = \\frac{${curB.pMaxKN.toFixed(1)}\\times 1000}{${curB.L}\\times ${curB.B}} = \\mathbf{${curB.sigma.toFixed(2)}\\text{ MPa}}, \\quad \\bar{\\sigma}_c = ${st.meanSigma.toFixed(2)}\\text{ MPa}`;
+        } else if (S.pillar === 'abs') {
+          tex = `W_{\\text{abs}} = \\frac{${curAbs.m2.toFixed(1)} - ${curAbs.m1.toFixed(1)}}{${curAbs.m1.toFixed(1)}}\\times 100 = \\mathbf{${curAbs.pct.toFixed(2)}\\%}\\quad (\\text{Avg } ${st.meanAbs.toFixed(2)}\\%)`;
+        } else {
+          tex = `\\text{Efflorescence: } ${st.cov}\\%, \\quad \\sum L_{20} = ${lot().tol[0]}\\text{ mm}\\;(3800 \\pm 80\\text{ mm})`;
+        }
+        katex.render(tex, $('proof-math'), { displayMode: true, throwOnError: false });
+      }
+
+      renderLedger();
+      renderChallengeHUD();
+      drawLeftCanvas();
+      drawRightCharts();
+    }
+
+    /* ───────────────────── 9 Progressive IS 3495 QC Labs ───────────────────── */
+    const LABS = [
+      {
+        title: '1 · Standard Conditioning & CTM Crushing (Class 10)',
+        objective: 'Test Lot A (190×90 mm) with 1:1 frog mortar + dual 3mm plywood at 14 MPa/min; verify Benchmark Mean 10.90 MPa (Class 10.0).',
+        setup() { switchPillar('ctm'); S.lotKey = 'lotA'; $('lot-sel').value = 'lotA'; S.frogFilled = true; $('chk-frog').checked = true; S.plywoodUsed = true; $('chk-ply').checked = true; runFullSuite(); },
+        checks: [
+          { label: '1:1 Mortar Frog + Dual 3mm Plywood active', test: () => S.frogFilled && S.plywoodUsed },
+          { label: 'Mean σ_c = 10.90 MPa ≥ 10.0 MPa', test: () => Math.abs(calcLotStats().meanSigma - 10.90) < 0.05 },
+          { label: 'No individual brick < 8.00 MPa (Min 10.40)', test: () => calcLotStats().minSigma >= 8.00 }
+        ],
+        proof: () => 'Lot A 5-brick mean = (11.20+10.80+11.50+10.40+10.60)/5 = 10.90 MPa >= 10.0 MPa -> Class 10.0 Certified!'
+      },
+      {
+        title: '2 · Missing Plywood & Hollow Frog Impact',
+        objective: 'Disable 3mm Plywood sheets & Mortar Frog filling to quantify the ~39% artificial drop due to platen stress concentration, then restore.',
+        setup() { switchPillar('ctm'); S.lotKey = 'lotA'; $('lot-sel').value = 'lotA'; S.frogFilled = false; $('chk-frog').checked = false; S.plywoodUsed = false; $('chk-ply').checked = false; runFullSuite(); },
+        checks: [
+          { label: 'Conditioning restored (Frog + 3mm Plywood ON)', test: () => S.frogFilled && S.plywoodUsed },
+          { label: 'True Lot A Mean restored (10.90 MPa)', test: () => Math.abs(calcLotStats().meanSigma - 10.90) < 0.05 }
+        ],
+        proof: () => 'Missing plywood (-20%) and unfilled frog (-24%) cause bending/splitting prematurely; restoring brings σ_mean back to 10.90 MPa.',
+        fix: { label: 'Restore Frog & Plywood', fn: () => { S.frogFilled = true; $('chk-frog').checked = true; S.plywoodUsed = true; $('chk-ply').checked = true; runFullSuite(); } }
+      },
+      {
+        title: '3 · 5-Brick Mean vs. 20% Individual Outlier Rule',
+        objective: 'Lot O averages 10.29 MPa (≥10.0), BUT Brick #5 crushed at 7.45 MPa (< 8.00 MPa IS 1077 floor!). Flag outlier rejection.',
+        setup() { switchPillar('ctm'); S.lotKey = 'lotOut'; $('lot-sel').value = 'lotOut'; S.frogFilled = true; $('chk-frog').checked = true; S.plywoodUsed = true; $('chk-ply').checked = true; runFullSuite(); $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; },
+        checks: [
+          { label: 'Lot O tested (Mean 10.29 / Min 7.45 MPa)', test: () => S.lotKey === 'lotOut' && !calcLotStats().ctmPass },
+          { label: 'IS 1077 Verdict: Downgrade/Reject Outlier', test: () => S.diagChoice === 'reject_outlier' }
+        ],
+        proof: () => 'IS 1077 strictly disqualifies any batch where ANY brick drops >20% below class minimum (7.45 < 0.80×10.0 = 8.00 MPa).',
+        fix: { label: 'Audit & Reject Lot O', fn: () => { S.diagChoice = 'reject_outlier'; $('diag-select').value = 'reject_outlier'; updateAllUI(); } }
+      },
+      {
+        title: '4 · 24h Cold Water Absorption (Benchmark B)',
+        objective: 'Dry 3 specimens of Lot A at 110°C (M1), soak 24h at 27°C, wipe dry (M2), and verify Average W_abs = 14.50% (≤ 15% & ≤ 20%).',
+        setup() { switchPillar('abs'); S.lotKey = 'lotA'; $('lot-sel').value = 'lotA'; S.absStage = 2; runFullSuite(); },
+        checks: [
+          { label: '3 specimens oven-dried & 24h SSD weighed', test: () => S.absStage === 2 },
+          { label: 'Average Water Absorption = 14.50% (PASS)', test: () => Math.abs(calcLotStats().meanAbs - 14.50) < 0.05 && calcLotStats().absPass }
+        ],
+        proof: () => 'Lot A W_abs = (14.50 + 15.20 + 13.80)/3 = 14.50% <= 20% IS 1077 limit.'
+      },
+      {
+        title: '5 · Under-Burnt Salmon Brick Rejection (Lot C)',
+        objective: 'Test pale Lot C exhibiting W_abs ≈ 24.6% (> 20% limit) and dull thud upon striking. Reject under-burnt kiln batch.',
+        setup() { switchPillar('abs'); S.lotKey = 'lotC'; $('lot-sel').value = 'lotC'; runFullSuite(); $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; },
+        checks: [
+          { label: 'Excess absorption > 20% detected', test: () => calcLotStats().meanAbs > 20.0 },
+          { label: 'Root cause: Under-burnt kiln (<850°C)', test: () => S.diagChoice === 'underburnt' }
+        ],
+        proof: () => 'Under-burnt salmon bricks retain high open capillary porosity (24.6%) and crush at ~4 MPa — Reject.',
+        fix: { label: 'Reject Under-Burnt Lot C', fn: () => { S.diagChoice = 'underburnt'; $('diag-select').value = 'underburnt'; updateAllUI(); } }
+      },
+      {
+        title: '6 · Strength–Absorption Vitrification Correlation',
+        objective: 'Compare Class 15 Lot B (low W_abs ≈ 11%, high σ ≈ 16 MPa) against Lot C on the Strength vs Absorption chart.',
+        setup() { switchPillar('ctm'); S.lotKey = 'lotB'; $('lot-sel').value = 'lotB'; runFullSuite(); },
+        checks: [
+          { label: 'Class 15 Lot B evaluated (σ ≥ 15 MPa)', test: () => calcLotStats().meanSigma >= 15.0 },
+          { label: 'Absorption ≤ 15.0% verified', test: () => calcLotStats().meanAbs <= 15.0 }
+        ],
+        proof: () => 'Higher kiln vitrification reduces capillary pore volume, decreasing W_abs below 12% while boosting σ_c above 15 MPa.'
+      },
+      {
+        title: '7 · Two-Cycle Capillary Efflorescence Rejection',
+        objective: 'Observe Lot D developing >50% heavy white salt blooms across two drying cycles; classify Heavy Efflorescence and reject for external walls.',
+        setup() { switchPillar('eff'); S.lotKey = 'lotD'; $('lot-sel').value = 'lotD'; S.effSubmode = 'eff'; S.effCycle = 2; runFullSuite(); $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; },
+        checks: [
+          { label: 'Cycle 2 Heavy salt bloom (> 50%) observed', test: () => calcLotStats().cov > 50 },
+          { label: 'Verdict: Reject sulfate-contaminated clay', test: () => S.diagChoice === 'sulfates' }
+        ],
+        proof: () => 'Lot D sulfate salts bloom across 64% surface area (> 50% Heavy class), causing mortar spalling on exterior facades.',
+        fix: { label: 'Confirm Sulfate Rejection', fn: () => { S.diagChoice = 'sulfates'; $('diag-select').value = 'sulfates'; updateAllUI(); } }
+      },
+      {
+        title: '8 · 20-Brick Cumulative Tolerance Audit',
+        objective: 'Verify Lot A 20-brick row dimensions stay inside Length 3800 ± 80 mm and Width/Height 1800 ± 40 mm.',
+        setup() { switchPillar('eff'); S.lotKey = 'lotA'; $('lot-sel').value = 'lotA'; S.effSubmode = 'dim'; runFullSuite(); },
+        checks: [
+          { label: '20-Brick Alignment view inspected', test: () => S.pillar === 'eff' && S.effSubmode === 'dim' },
+          { label: 'Dimensions within IS 1077 tolerances', test: () => calcLotStats().tolPass }
+        ],
+        proof: () => 'Lot A measures 3802 / 1800 / 1800 mm, well inside ±80 / ±40 / ±40 mm bounds.'
+      },
+      {
+        title: '9 · Mystery Contractor Lot Full Certification (Class 15)',
+        objective: 'Perform complete IS 3495 Parts 1–3 audit on Mystery Lot M and certify it for Class 15.0 foundation masonry.',
+        setup() { switchPillar('ctm'); S.lotKey = 'lotM'; $('lot-sel').value = 'lotM'; S.frogFilled = true; $('chk-frog').checked = true; S.plywoodUsed = true; $('chk-ply').checked = true; runFullSuite(); $('diag-box').classList.remove('hidden'); S.diagChoice = 'none'; $('diag-select').value = 'none'; },
+        checks: [
+          { label: 'Mean σ_c ≥ 15.0 MPa & Absorption ≤ 15.0%', test: () => calcLotStats().ctmPass && calcLotStats().absPass },
+          { label: 'Verdict: Certify Class 15.0 Foundation Masonry', test: () => S.diagChoice === 'cert_class15' }
+        ],
+        proof: () => 'Mystery Lot M achieves Mean 15.78 MPa, W_abs 13.06%, Slight (5%) efflorescence -> Class 15.0 Certified!',
+        fix: { label: 'Certify Class 15 Foundation', fn: () => { S.diagChoice = 'cert_class15'; $('diag-select').value = 'cert_class15'; updateAllUI(); } }
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const sel = $('lab-select');
+      if (!sel.options.length) LABS.forEach((l, i) => { const o = document.createElement('option'); o.value = i; o.textContent = l.title; sel.appendChild(o); });
+      sel.value = String(S.labIndex);
+      const lab = LABS[S.labIndex];
+      $('lab-objective').innerHTML = `<strong>${lab.title}:</strong> ${lab.objective}`;
+      $('lab-checks').innerHTML = lab.checks.map(ch => {
+        let pass = false; try { pass = !!ch.test(); } catch (e) {}
+        return `<div class="pred-row ${pass ? 'pass' : ''}"><span>${ch.label}</span><span class="pred-tag">${pass ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      const fixBtn = $('btn-lab-fix');
+      if (lab.fix) { fixBtn.classList.remove('hidden'); fixBtn.textContent = lab.fix.label; }
+      else fixBtn.classList.add('hidden');
+
+      const done = Object.keys(S.completed).length;
+      $('badge-lab-progress').textContent = `Completed QC Labs: ${done} / 9`;
+      $('badge-rank').textContent = `Rank: ${done >= 8 ? 'Materials Director' : done >= 5 ? 'Senior QC Engineer' : done >= 2 ? 'Lab Technician' : 'Lab Trainee'}`;
+    }
+
+    function switchPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      $('tray-ctm').classList.toggle('hidden', p !== 'ctm');
+      $('tray-abs').classList.toggle('hidden', p !== 'abs');
+      $('tray-eff').classList.toggle('hidden', p !== 'eff');
+      $('main-title').textContent = p === 'ctm' ? '2000 kN Hydraulic CTM Frame & Shear-Cone Specimen'
+        : p === 'abs' ? '110°C Drying Oven, 24h Immersion Tank & Balance'
+        : 'Efflorescence Capillary Dish & 20-Brick Dimensional Check';
+      S.ftab = p === 'abs' ? 'absorption' : (p === 'ctm' ? 'strength' : 'ismatrix');
+      document.querySelectorAll('[data-ftab]').forEach(b => b.classList.toggle('active', b.dataset.ftab === S.ftab));
+      updateAllUI();
+    }
+
+    /* ───────────────────── Three.js 3D Apparatus Viewer ───────────────────── */
+    const threeSt = { init: false, ren: null, scene: null, cam: null, parts: {}, explode: false, autoRot: true, theta: 0.72, phi: 1.0, rad: 6.4, drag: false, lx: 0, ly: 0 };
+
+    function init3D() {
+      if (threeSt.init || !window.THREE) return;
+      threeSt.init = true;
+      const cv = $('sim3d-canvas'), wrap = cv.parentElement;
+      const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.setSize(wrap.clientWidth, wrap.clientHeight);
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(44, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.78));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(5, 8, 6); scene.add(dl);
+      const grid = new THREE.GridHelper(10, 16, 0x22d3ee, 0x0a4252); grid.position.y = -2.0; scene.add(grid);
+
+      const brickMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.75 });
+      const mortarMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+      const plyMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65 });
+
+      const brick = new THREE.Group();
+      brick.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 1.05), brickMat));
+      scene.add(brick);
+
+      const mortar = new THREE.Group();
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.55), mortarMat);
+      cap.position.y = 0.52; mortar.add(cap); scene.add(mortar);
+
+      const platens = new THREE.Group();
+      const topSteel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 1.5), steelMat); topSteel.position.y = 0.95;
+      const topPly = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.3), plyMat); topPly.position.y = 0.79;
+      const botPly = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.3), plyMat); botPly.position.y = -0.6;
+      const botSteel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.28, 1.5), steelMat); botSteel.position.y = -0.8;
+      platens.add(topSteel, topPly, botPly, botSteel); scene.add(platens);
+
+      const scale = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 1.6), steelMat);
+      const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 }));
+      pan.position.y = 0.24; scale.add(body, pan); scale.position.set(-2.6, -1.2, 0.8); scene.add(scale);
+
+      threeSt.ren = ren; threeSt.scene = scene; threeSt.cam = cam;
+      threeSt.parts = { brick, mortar, platens, scale };
+
+      cv.addEventListener('pointerdown', e => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', e => {
+        if (!threeSt.drag) return;
+        threeSt.theta -= (e.clientX - threeSt.lx) * 0.01;
+        threeSt.phi = clamp(threeSt.phi - (e.clientY - threeSt.ly) * 0.01, 0.35, 2.25);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
       });
+      const stop3 = () => { threeSt.drag = false; };
+      cv.addEventListener('pointerup', stop3); cv.addEventListener('pointercancel', stop3);
+      cv.addEventListener('wheel', e => { e.preventDefault(); threeSt.rad = clamp(threeSt.rad * (e.deltaY > 0 ? 1.1 : 0.9), 3.0, 12.0); }, { passive: false });
 
       function animate() {
         requestAnimationFrame(animate);
-        controls.update();
-        if (window.model3d) window.model3d.rotation.y += 0.003;
-        renderer.render(scene, camera);
+        if (threeSt.autoRot && !threeSt.drag) threeSt.theta += 0.004;
+        cam.position.set(threeSt.rad * Math.sin(threeSt.phi) * Math.sin(threeSt.theta), threeSt.rad * Math.cos(threeSt.phi), threeSt.rad * Math.sin(threeSt.phi) * Math.cos(threeSt.theta));
+        cam.lookAt(-0.2, -0.2, 0);
+        const ex = threeSt.explode ? 1 : 0;
+        mortar.position.y += (ex * 0.6 - mortar.position.y) * 0.1;
+        platens.children[0].position.y += ((0.95 + ex * 0.8) - platens.children[0].position.y) * 0.1;
+        platens.children[1].position.y += ((0.79 + ex * 0.5) - platens.children[1].position.y) * 0.1;
+        scale.position.x += ((-2.6 - ex * 0.7) - scale.position.x) * 0.1;
+        ren.render(scene, cam);
       }
       animate();
     }
 
-    function selectComp(name) {
-      document.querySelectorAll('.comp-btn').forEach(b => b.classList.remove('active'));
-      const btn = document.getElementById('btn-comp-' + name);
-      if (btn) btn.classList.add('active');
+    function highlight3DPart(key) {
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.classList.toggle('active', c.dataset.part === key));
+      Object.entries(threeSt.parts).forEach(([k, obj]) => {
+        obj.traverse(ch => { if (ch.material && ch.material.emissive) ch.material.emissive.setHex(k === key ? 0x164e63 : 0x000000); });
+      });
+    }
+
+    /* ───────────────────── 10-Question Certification Quiz ───────────────────── */
+    const QUIZ = [
+      { q: 'What are the standard modular burnt clay brick dimensions specified under IS 1077?', opts: ['230 × 115 × 75 mm', '190 × 90 × 90 mm', '200 × 100 × 100 mm', '210 × 105 × 70 mm'], a: 1, exp: 'IS 1077 specifies 190 × 90 × 90 mm actual modular dimensions.' },
+      { q: 'Which mortar ratio is used to fill the frog indentation flush prior to compressive testing under IS 3495-1?', opts: ['1:1 Cement-Sand Mortar', '1:6 Cement-Sand Mortar', 'Neat lime putty', 'Dry gypsum powder'], a: 0, exp: 'IS 3495 Part 1 specifies 1:1 cement-sand mortar (cured under damp jute 24h + 3 days water soak).' },
+      { q: 'What is the purpose of placing dual 3 mm plywood packing sheets above and below the brick in the CTM?', opts: ['Prevent water absorption', 'Distribute compressive stress uniformly and eliminate local asperity splitting', 'Increase specimen weight', 'Measure Poisson ratio'], a: 1, exp: 'Omitting plywood sheets causes localized tensile splitting lowering failure strength by 15%–25%.' },
+      { q: 'What axial loading rate is mandatory in IS 3495 Part 1 during brick compression?', opts: ['2 N/mm² per min', '14 N/mm² per minute', '50 N/mm² per min', '1 kN per second'], a: 1, exp: 'Load is applied uniformly without shock at 14 N/mm² per minute (~239 kN/min for 190×90 mm).' },
+      { q: 'If a 190 × 90 mm modular brick crushes at P_max = 191.5 kN, what is its compressive strength?', opts: ['11.20 N/mm²', '9.85 N/mm²', '14.50 N/mm²', '8.20 N/mm²'], a: 0, exp: 'σ_c = (191.5 × 1000) / (190 × 90) = 191500 / 17100 = 11.20 N/mm².' },
+      { q: 'Under IS 1077, even if 5 bricks average 10.29 MPa for Class 10.0, when must the lot still be rejected?', opts: ['If absorption equals 14%', 'If any single brick falls below 8.00 MPa (20% below class minimum)', 'If width is 89 mm', 'If frog is filled with 1:1 mortar'], a: 1, exp: 'No individual brick may fall more than 20% below the specified class minimum.' },
+      { q: 'How is 24-hour cold water absorption W_abs computed from dry mass M1 and saturated mass M2?', opts: ['(M2 − M1)/M2 × 100%', '((M2 − M1) / M1) × 100%', 'M1 / M2 × 100%', '(M2 − M1) × 10'], a: 1, exp: 'IS 3495-2 calculates W_abs = [(M2 - M1)/M1] × 100%.' },
+      { q: 'What is the maximum permissible water absorption for First-Class bricks (up to Class 12.5 vs. Higher Classes)?', opts: ['30% and 25%', '25% and 20%', '20.0% and 15.0%', '10.0% and 5.0%'], a: 2, exp: 'IS 1077 allows <= 20% up to Class 12.5 and <= 15% for heavy-duty Class 15–35 bricks.' },
+      { q: 'Which efflorescence rating corresponds to white salt deposits covering 10% to 50% of exposed faces without flaking?', opts: ['Slight', 'Heavy', 'Moderate', 'Serious'], a: 2, exp: 'Nil (0%), Slight (<=10%), Moderate (10%–50% without powdering), Heavy (>50%).' },
+      { q: 'What cumulative tolerance limits govern 20 modular bricks laid lengthwise in IS 1077?', opts: ['3800 ± 200 mm', '3800 ± 80 mm', '3600 ± 40 mm', '4000 ± 10 mm'], a: 1, exp: '20L = 3800 ± 80 mm, while 20B and 20H = 1800 ± 40 mm.' }
+    ];
+    let qIdx = 0, qScore = 0, qDone = false;
+
+    function renderQuiz() {
+      const q = QUIZ[qIdx]; qDone = false;
+      $('q-idx').textContent = String(qIdx + 1);
+      $('q-score').textContent = String(qScore);
+      $('q-text').textContent = `${qIdx + 1}. ${q.q}`;
+      $('q-feedback').className = 'quiz-feedback'; $('q-feedback').textContent = '';
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question';
+      const box = $('q-opts'); box.innerHTML = '';
+      q.opts.forEach((opt, idx) => {
+        const b = document.createElement('button'); b.className = 'quiz-opt';
+        b.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+        b.onclick = () => {
+          if (qDone) return; qDone = true;
+          const ok = idx === q.a;
+          b.classList.add(ok ? 'correct' : 'incorrect');
+          if (!ok) box.children[q.a].classList.add('correct');
+          else { qScore++; $('q-score').textContent = String(qScore); Sound.chime(); }
+          if (!ok) Sound.error();
+          $('q-feedback').className = 'quiz-feedback show ' + (ok ? 'good' : 'bad');
+          $('q-feedback').style.border = `1px solid ${ok ? 'var(--accent-2)' : 'var(--danger)'}`;
+          $('q-feedback').style.background = ok ? 'rgba(52,211,153,0.1)' : 'rgba(251,113,133,0.1)';
+          $('q-feedback').textContent = (ok ? 'Correct! ' : 'Incorrect. ') + q.exp;
+          $('btn-q-next').disabled = false;
+        };
+        box.appendChild(b);
+      });
+    }
+
+    /* ───────────────────── Fullscreen & Event Bindings ───────────────────── */
+    function toggleFullscreen() {
+      const card = $('canvas-card');
+      const isFs = !card.classList.contains('fullscreen');
+      card.classList.toggle('fullscreen', isFs);
+      document.body.classList.toggle('is-canvas-fullscreen', isFs);
+      $('fs-label').textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+      if (isFs && card.requestFullscreen) card.requestFullscreen().catch(() => {});
+      else if (!isFs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      drawLeftCanvas(); requestAnimationFrame(drawLeftCanvas); setTimeout(drawLeftCanvas, 80); Sound.chime();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const card = $('canvas-card');
+      if (!document.fullscreenElement && card.classList.contains('fullscreen')) {
+        card.classList.remove('fullscreen');
+        document.body.classList.remove('is-canvas-fullscreen');
+        $('fs-label').textContent = 'Fullscreen';
+        drawLeftCanvas();
+      }
+    });
+
+    function bindEvents() {
+      document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
+        btn.onclick = () => {
+          const m = btn.dataset.mode; S.mode = m;
+          document.querySelectorAll('#mode-tabs .pill').forEach(p => { p.classList.toggle('active', p === btn); p.setAttribute('aria-selected', String(p === btn)); });
+          ['sim', '3d', 'theory', 'quiz'].forEach(k => $('section-' + k).classList.toggle('show', k === m));
+          if (m === 'sim') setTimeout(() => { drawLeftCanvas(); drawRightCharts(); }, 40);
+          else if (m === '3d') {
+            setTimeout(() => {
+              init3D();
+              if (threeSt.ren) {
+                const wrap = $('sim3d-canvas').parentElement;
+                threeSt.cam.aspect = wrap.clientWidth / wrap.clientHeight;
+                threeSt.cam.updateProjectionMatrix();
+                threeSt.ren.setSize(wrap.clientWidth, wrap.clientHeight);
+              }
+            }, 40);
+          }
+        };
+      });
+
+      document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.onclick = () => switchPillar(b.dataset.pillar));
+      document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-rtab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.rtab = b.dataset.rtab; drawRightCharts();
+      });
+      document.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-ftab]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); S.ftab = b.dataset.ftab; renderLedger();
+      });
+
+      $('btn-audio').onclick = () => {
+        Sound.enabled = !Sound.enabled;
+        $('audio-label').textContent = Sound.enabled ? 'Sound: ON' : 'Sound: OFF';
+        $('btn-audio').setAttribute('aria-pressed', String(Sound.enabled));
+      };
+      $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+      $('btn-fullscreen').onclick = toggleFullscreen;
+
+      $('lot-sel').onchange = function () { S.lotKey = this.value; runFullSuite(); };
+      $('btn-run-benchmark').onclick = runFullSuite;
+
+      $('spec-sel').onchange = function () { S.specIdx = parseInt(this.value, 10); updateAllUI(); };
+      $('chk-frog').onchange = function () { S.frogFilled = this.checked; S.crushedResults[S.specIdx] = computeBrickResult(S.specIdx); updateAllUI(); };
+      $('chk-ply').onchange = function () { S.plywoodUsed = this.checked; S.crushedResults[S.specIdx] = computeBrickResult(S.specIdx); updateAllUI(); };
+      $('rate-rng').oninput = function () { S.loadRate = parseInt(this.value, 10); updateAllUI(); };
+
+      $('btn-ctm-crush').onclick = triggerSingleCrush;
+      $('btn-ctm-crush-all').onclick = runFullSuite;
+      $('btn-ctm-reset').onclick = () => { S.loadProgress = 0; S.crushing = false; updateAllUI(); };
+
+      // Water Absorption Controls
+      $('abs-spec-sel').onchange = function () { S.absIdx = parseInt(this.value, 10); updateAllUI(); };
+      $('btn-abs-dry').onclick = () => { S.absStage = 0; Sound.pump(); updateAllUI(); };
+      $('btn-abs-soak').onclick = () => { S.absStage = 1; Sound.pump(); updateAllUI(); };
+      $('btn-abs-wipe').onclick = () => { S.absStage = 2; Sound.chime(); updateAllUI(); };
+      $('btn-abs-all').onclick = () => { S.absStage = 2; S.absTested = [true, true, true]; Sound.chime(); updateAllUI(); };
+
+      // Efflorescence & 20-Brick Tolerance Controls
+      $('btn-sub-eff').onclick = () => { S.effSubmode = 'eff'; $('btn-sub-eff').classList.add('active'); $('btn-sub-dim').classList.remove('active'); updateAllUI(); };
+      $('btn-sub-dim').onclick = () => { S.effSubmode = 'dim'; $('btn-sub-dim').classList.add('active'); $('btn-sub-eff').classList.remove('active'); updateAllUI(); };
+      $('btn-eff-c1').onclick = () => { S.effCycle = 1; Sound.pump(); updateAllUI(); };
+      $('btn-eff-c2').onclick = () => { S.effCycle = 2; Sound.chime(); updateAllUI(); };
+      $('btn-field-strike').onclick = () => { Sound.ring(lot().ringBright); log(lot().ringBright ? 'Metallic Ringing Strike: Clear resonant clink (Well-Burnt).' : 'Strike Test: Dull clay thud (Under-burnt!).', lot().ringBright ? 'good' : 'bad'); };
+      $('btn-field-drop').onclick = () => { Sound.crack(); log('1.0m Flat Drop Test: Specimen stayed intact.', 'good'); };
+
+      // Challenge HUD & Exports
+      $('diag-select').onchange = function () { S.diagChoice = this.value; renderChallengeHUD(); };
+      $('lab-select').onchange = function () { S.labIndex = parseInt(this.value, 10); $('diag-box').classList.add('hidden'); renderChallengeHUD(); $('lab-proof-text').classList.remove('show'); };
+      $('btn-lab-load').onclick = () => { $('diag-box').classList.add('hidden'); LABS[S.labIndex].setup(); updateAllUI(); };
+      $('btn-lab-fix').onclick = () => { if (LABS[S.labIndex].fix) LABS[S.labIndex].fix.fn(); };
+      $('btn-lab-proof').onclick = () => { const p = $('lab-proof-text'); p.textContent = LABS[S.labIndex].proof(); p.classList.toggle('show'); };
+      $('btn-lab-verify').onclick = () => {
+        const lab = LABS[S.labIndex];
+        const fails = lab.checks.filter(c => { try { return !c.test(); } catch (e) { return true; } });
+        const box = $('lab-proof-text');
+        if (fails.length) { box.textContent = 'Pending:\n• ' + fails.map(f => f.label).join('\n• '); box.classList.add('show'); Sound.error(); return; }
+        S.completed[lab.title] = true; Sound.chime();
+        box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof(); box.classList.add('show'); renderChallengeHUD();
+      };
+      $('btn-lab-next').onclick = () => { S.labIndex = (S.labIndex + 1) % LABS.length; $('diag-box').classList.add('hidden'); renderChallengeHUD(); $('lab-proof-text').classList.remove('show'); };
+
+      $('btn-export-csv').onclick = () => {
+        const rows = [['Specimen','L_mm','B_mm','Area_mm2','Pmax_kN','Sigma_MPa']];
+        S.crushedResults.forEach(r => rows.push([r.idx, r.L, r.B, r.area, r.pMaxKN, r.sigma]));
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a'); a.href = url; a.download = 'brick_is3495_report.csv'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 800);
+      };
+      $('btn-export-md').onclick = () => {
+        let md = '| Brick # | Dims | Area | Load (kN) | Strength (MPa) |\n|---|---|---:|---:|---:|\n';
+        S.crushedResults.forEach(r => { md += `| ${r.idx} | ${r.L}×${r.B} | ${r.area} | ${r.pMaxKN} | ${r.sigma} |\n`; });
+        navigator.clipboard?.writeText(md).then(() => log('Copied Markdown IS 3495 report.', 'good')).catch(() => {});
+      };
+
+      // Pan & Zoom
+      ctmCanvas.addEventListener('pointerdown', e => { ctmCanvas.setPointerCapture(e.pointerId); S.drag = { x: e.clientX, y: e.clientY }; ctmCanvas.classList.add('grabbing'); });
+      ctmCanvas.addEventListener('pointermove', e => {
+        if (!S.drag) return;
+        S.panX += e.clientX - S.drag.x; S.panY += e.clientY - S.drag.y;
+        S.drag.x = e.clientX; S.drag.y = e.clientY; drawLeftCanvas();
+      });
+      const stopD = () => { S.drag = null; ctmCanvas.classList.remove('grabbing'); };
+      ctmCanvas.addEventListener('pointerup', stopD); ctmCanvas.addEventListener('pointercancel', stopD);
+      ctmCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const prev = S.zoom; S.zoom = clamp(S.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.4, 3.0);
+        const r = ctmCanvas.getBoundingClientRect();
+        const lx = e.clientX - r.left - r.width / 2, ly = e.clientY - r.top - r.height / 2;
+        const f = S.zoom / prev; S.panX = lx - (lx - S.panX) * f; S.panY = ly - (ly - S.panY) * f;
+        $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas();
+      }, { passive: false });
+
+      $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+      $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+      $('btn-zoom-reset').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawLeftCanvas(); };
+      $('btn-zoom-fit').onclick = () => { S.zoom = 1; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawLeftCanvas(); };
+      $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawLeftCanvas(); };
+
+      // 3D Controls
+      $('btn-3d-explode').onclick = () => { threeSt.explode = !threeSt.explode; $('btn-3d-explode').textContent = threeSt.explode ? 'Assemble View' : 'Explode Assembly'; };
+      $('btn-3d-autorot').onclick = () => { threeSt.autoRot = !threeSt.autoRot; $('btn-3d-autorot').textContent = `Auto-Rotate: ${threeSt.autoRot ? 'ON' : 'OFF'}`; $('btn-3d-autorot').classList.toggle('active', threeSt.autoRot); };
+      $('btn-3d-reset').onclick = () => { threeSt.theta = 0.72; threeSt.phi = 1.0; threeSt.rad = 6.4; threeSt.explode = false; $('btn-3d-explode').textContent = 'Explode Assembly'; };
+      document.querySelectorAll('#comp-list .comp-card').forEach(c => c.onclick = () => highlight3DPart(c.dataset.part));
+
+      // Quiz
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else {
+          const pct = Math.round((qScore / QUIZ.length) * 100);
+          $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${pct}%)`;
+          $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+          $('cert-modal').classList.add('active');
+          if (pct >= 70 && window.confetti) try { confetti({ particleCount: 90, spread: 70 }); } catch (e) {}
+        }
+      };
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+      $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', e => {
+        if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+        else if (e.key === '0') $('btn-zoom-reset').click();
+        else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+        else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      });
+      window.addEventListener('resize', () => { drawLeftCanvas(); drawRightCharts(); });
+    }
+
+    function renderStaticKaTeX() {
+      if (window.renderMathInElement) {
+        window.renderMathInElement(document.body, {
+          delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+          throwOnError: false
+        });
+        updateAllUI();
+        return true;
+      }
+      return false;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      updateSim();
+      bindEvents();
+      runFullSuite();
+      renderQuiz();
+      updateAllUI();
+      if (!renderStaticKaTeX()) {
+        let tries = 0;
+        const iv = setInterval(() => { if (renderStaticKaTeX() || ++tries > 30) clearInterval(iv); }, 150);
+      }
     });
+  })();
   </script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 </body>
 </html>
