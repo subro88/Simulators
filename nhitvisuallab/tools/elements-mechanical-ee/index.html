@@ -461,20 +461,15 @@
     </section>
 
     <section id="section-3d" class="view-section" aria-label="3D hardware twin">
-      <div id="model3d-wrapper" data-v2-inline="1">
-        <div class="sim3d-section" id="sim3d-section">
-          <h2>3D Hardware Twin — <span id="sim3d-title">Engine, Turbine &amp; Chiller Assembly</span></h2>
-          <p class="sim3d-blurb">Inspect the physical plant assembly. Select a component, then drag to rotate · scroll to zoom · right-drag to pan.</p>
-          <div class="sim3d-layout">
-            <div class="sim3d-wrap">
-              <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-              <div class="sim3d-hint">Drag to rotate · Scroll to zoom</div>
-            </div>
-            <aside id="sim3d-components" class="sim3d-components" aria-label="3D components"></aside>
-          </div>
-          <div class="sim3d-resize" id="sim3d-resize"></div>
-        </div>
-      </div>
+      <nav class="module-bar" id="module-tabs-3d" aria-label="3D Plant assembly selector" style="margin-bottom:12px">
+        <span class="bar-label">CAD Twin</span>
+        <button class="pill active" data-module="engine"><span class="num">01</span> 4-Stroke Engine &amp; Dyno</button>
+        <button class="pill" data-module="turbine"><span class="num">02</span> Steam Turbine &amp; Condenser</button>
+        <button class="pill" data-module="vcr"><span class="num">03</span> VCR Chiller Loop</button>
+        <button class="pill" data-module="pump"><span class="num">04</span> Centrifugal Pump Volute</button>
+        <button class="btn" id="btn-3d-cylmode" style="margin-left:auto;font-size:.73rem" title="Switch 1-cylinder cutaway vs Inline-4 (1-3-4-2)">Inline-4: OFF</button>
+      </nav>
+      <div id="model3d-wrapper"></div>
     </section>
 
     <section id="section-theory" class="view-section" aria-label="Thermodynamics and formulae">
@@ -550,13 +545,8 @@
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
-  <script>window.$=window.$||function(id){return document.getElementById(id)};window.V2_TOOL_ID="elements-mechanical-ee";window.V2_MODEL="elements_mechanical_ee";window.V2_COMPONENTS_URL="/models/elements_mechanical_ee_components.json";window.V2_COMPONENTS=[{label:"Mechanical Plant Assembly",url:"/models/elements_mechanical_ee.glb"}];</script>
-  <script src="/js/v2_model_embed.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
 
   <script>
   (function(){
@@ -1724,15 +1714,21 @@
       S.mode=mode;
       document.querySelectorAll('#mode-tabs .pill').forEach(p=>p.classList.toggle('active',p.dataset.mode===mode));
       ['sim','3d','theory','labs','practice','quiz'].forEach(m=>$('section-'+m).classList.toggle('show',m===mode));
-      if(mode==='3d'){const w=$('model3d-wrapper');if(w)w.classList.remove('hidden');window.dispatchEvent(new Event('resize'));}
+      if(mode==='3d'){
+        const w=$('model3d-wrapper');if(w)w.classList.remove('hidden');
+        if(window._EE_3D)window._EE_3D.onEnter();
+        window.dispatchEvent(new Event('resize'));
+      }
       if(mode==='labs'){buildLabList();renderLabDetail();}
       if(mode==='theory')renderStaticMath();
       Sound.click();
     }
     function setModule(mod,silent){
       S.module=mod;S.plotTab=0;$('diagram-select').value='0';S.particles=[];
-      document.querySelectorAll('#module-tabs .pill').forEach(p=>p.classList.toggle('active',p.dataset.module===mod));
-      buildControls();solveAll();refreshPanels();drawAll();if(!silent)Sound.click();
+      document.querySelectorAll('#module-tabs .pill, #module-tabs-3d .pill').forEach(p=>p.classList.toggle('active',p.dataset.module===mod));
+      buildControls();solveAll();refreshPanels();drawAll();
+      if(window._EE_3D)window._EE_3D.syncModule(mod);
+      if(!silent)Sound.click();
     }
     function setZoom(z){S.zoom=clamp(z,.5,3);drawBoard();}
     function fitView(){S.zoom=1;S.panX=0;S.panY=0;drawBoard();}
@@ -1835,7 +1831,725 @@
       window.addEventListener('load',waitForMath);
       requestAnimationFrame(loop);
     }
+    window._EE_BRIDGE={
+      getState:()=>S,
+      setModule:(m)=>setModule(m),
+      syncAfterParam:()=>{solveAll();refreshPanels();buildControls();drawAll();},
+      setCrank:(deg)=>{S.crank=((deg%720)+720)%720;if(S.mode==='sim'){drawAll();buildHUD();buildReadouts();}},
+      setPlaying:(p)=>{S.playing=!!p;$('btn-play').textContent=S.playing?'⏸ Pause':'▶ Play';}
+    };
     init();
+  })();
+  </script>
+  <script>
+  /* ─────── InkworksV2 4-Assembly CAD Twin (Engine · Turbine · VCR · Pump) ─────── */
+  (function(){
+    if (!window.InkworksV2 || !window._EE_BRIDGE) return;
+    const bridge = window._EE_BRIDGE;
+    const wrap = document.getElementById('model3d-wrapper');
+    const cylBtn = document.getElementById('btn-3d-cylmode');
+    if (!wrap) return;
+
+    function linkBetween(THREE, mesh, a, b) {
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length() || 1e-4;
+      mesh.scale.set(1, len, 1);
+      mesh.position.copy(a).add(b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    }
+
+    function buildEngineSpec(isMulti) {
+      const offsets = isMulti ? [0, 540, 180, 360] : [0];
+      return {
+        id: 'engine',
+        fig: 'Fig. 01',
+        title: isMulti ? 'Inline-4 Four-Stroke IC Engine & Rope-Brake Dyno' : 'Single-Cylinder 4-Stroke IC Engine & Rope-Brake Dyno',
+        caption: 'Slider-crank kinematics · overhead cam valves · Spark/Diesel cycle',
+        cycle: 720,
+        speeds: [1, 12, 60, 200],
+        defaultSlow: 12,
+        view: { target: [isMulti ? 0.35 : 0.2, 0.45, 0], dir: [6.5, 3.8, 9.6], dist: isMulti ? 11.8 : 9.4, minDist: 4, maxDist: 26 },
+        instances: { label: 'Cylinder Firing', short: 'Cyl', offsets: offsets },
+        degPerSec: (s) => Math.max(240, ((s && s.p && s.p.engine.N) || 1500) * 6 * 0.25),
+        phases: [
+          { name: 'Intake', nick: 'Induction', key: 'INTAKE', color: 'blue',
+            text: 'Intake valve opens as piston sweeps down from TDC to BDC, drawing fresh air-fuel mixture (Petrol) or pure air (Diesel).' },
+          { name: 'Compression', nick: 'Squeeze', key: 'COMP', color: 'ochre',
+            text: 'Both valves seal shut while piston rises to TDC, compressing the charge by the compression ratio.' },
+          { name: 'Power', nick: 'Expansion', key: 'POWER', color: 'red',
+            text: 'Spark ignition or fuel injection near TDC drives high-pressure gas expansion, forcing the crank through torque load.' },
+          { name: 'Exhaust', nick: 'Scavenge', key: 'EXH', color: 'grey',
+            text: 'Exhaust valve lifts cleanly as piston returns to TDC, purging burned flue gas through the manifold.' }
+        ],
+        readouts(ctx) {
+          const s = ctx.simState || bridge.getState();
+          const e = s.results.engine || {};
+          const p = s.p.engine || {};
+          const cutOut = p.multi && p.cyl && p.cyl[ctx.focus] === 0;
+          return [
+            { label: 'Brake Power', value: (e.BP || 0).toFixed(2) + ' kW', cls: 'on' },
+            { label: 'Indicated IP', value: (e.IP || 0).toFixed(2) + ' kW', cls: '' },
+            { label: 'Speed / Freq', value: (p.N || 0).toFixed(0) + ' rpm · ' + (e.freq || 0).toFixed(1) + ' Hz', cls: '' },
+            { label: 'Cycle Mode', value: cutOut ? 'MORSE CUT OUT' : ((p.type || 'diesel').toUpperCase() + ' r=' + (p.CR || 18)), cls: cutOut ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group();
+          const ghostGrp = new T.Group();
+          const streamGrp = new T.Group();
+          root.add(ghostGrp);
+          root.add(streamGrp);
+
+          const spacing = 1.45;
+          const nCyl = offsets.length;
+          const startX = -((nCyl - 1) * spacing) * 0.5;
+          const crankY = -0.35, rCrank = 0.42, Lrod = 1.38;
+
+          // Engine bed & sump ghost
+          const bedW = nCyl * spacing + 1.2;
+          const bed = kit.part(new T.BoxGeometry(bedW, 0.24, 1.85), kit.M.dark);
+          bed.position.set(0, -1.08, 0);
+          root.add(bed);
+
+          const blockGhost = kit.ghost(new T.BoxGeometry(nCyl * spacing + 0.5, 2.3, 1.35));
+          blockGhost.position.set(0, 0.58, 0);
+          ghostGrp.add(blockGhost);
+
+          // Main crankshaft running along X
+          const shaftLen = nCyl * spacing + 1.6;
+          const mainShaft = kit.part(kit.xCyl(0.11, shaftLen, 20), kit.M.steel);
+          mainShaft.position.set(0.2, crankY, 0);
+          root.add(mainShaft);
+
+          // Flywheel + rope-brake dynamometer drum at +X end
+          const fwX = startX + (nCyl - 1) * spacing + 1.05;
+          const flywheel = kit.part(kit.xCyl(0.82, 0.2, 32), kit.M.alloy);
+          flywheel.position.set(fwX, crankY, 0);
+          const fwMark = kit.markLine(0.84, 0.2);
+          fwMark.rotation.y = Math.PI * 0.5;
+          fwMark.position.set(0.12, 0, 0);
+          flywheel.add(fwMark);
+          root.add(flywheel);
+
+          const dynoDrum = kit.part(kit.xCyl(0.55, 0.36, 28), kit.M.copper);
+          dynoDrum.position.set(fwX + 0.32, crankY, 0);
+          root.add(dynoDrum);
+
+          // Overhead camshaft running along X
+          const camShaft = kit.part(kit.xCyl(0.06, nCyl * spacing + 0.4, 16), kit.M.steel);
+          camShaft.position.set(0, 2.15, 0);
+          root.add(camShaft);
+
+          const cylUnits = [];
+          const rodGeo = new T.CylinderGeometry(0.06, 0.075, 1, 12);
+          const sparkMat = kit.toon(0xf8f9fb);
+          for (let i = 0; i < nCyl; i++) {
+            const cx = startX + i * spacing;
+            const unitG = new T.Group();
+            unitG.position.x = cx;
+            root.add(unitG);
+
+            // Liner sleeve (translucent glass)
+            const sleeve = new T.Mesh(new T.CylinderGeometry(0.46, 0.46, 1.48, 28, 1, true), kit.M.glass);
+            sleeve.position.y = 0.88;
+            unitG.add(sleeve);
+            unitG.add(kit.inkRing(0.46, 1.62, 28));
+            unitG.add(kit.inkRing(0.46, 0.14, 28));
+
+            // Crank throw web + pin rotating cleanly with crank angle
+            const throwPivot = new T.Group();
+            throwPivot.position.y = crankY;
+            unitG.add(throwPivot);
+            const webL = kit.part(new T.BoxGeometry(0.09, rCrank + 0.2, 0.26), kit.M.steel);
+            webL.position.set(-0.24, rCrank * 0.5, 0);
+            const webR = kit.part(new T.BoxGeometry(0.09, rCrank + 0.2, 0.26), kit.M.steel);
+            webR.position.set(0.24, rCrank * 0.5, 0);
+            const cPin = kit.part(kit.xCyl(0.085, 0.52, 16), kit.M.brass);
+            cPin.position.y = rCrank;
+            throwPivot.add(webL, webR, cPin);
+
+            // Connecting rod
+            const conRod = kit.part(rodGeo, kit.M.steel, { outline: false });
+            root.add(conRod);
+
+            // Piston + 2 ink rings
+            const piston = kit.part(new T.CylinderGeometry(0.43, 0.43, 0.42, 24), kit.M.alloy);
+            const ring1 = kit.inkRing(0.44, 0.14, 24);
+            const ring2 = kit.inkRing(0.44, 0.06, 24);
+            piston.add(ring1, ring2);
+            unitG.add(piston);
+
+            // Dynamic gas volume inside cylinder clearance + swept region
+            const gasMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, depthWrite: false });
+            const gasMesh = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 1, 20), gasMat);
+            unitG.add(gasMesh);
+
+            // Intake (-Z) and Exhaust (+Z) valves + coil springs
+            const inValve = kit.part(new T.CylinderGeometry(0.03, 0.14, 0.42, 14), kit.M.valve);
+            inValve.position.set(-0.14, 1.82, -0.18);
+            const exValve = kit.part(new T.CylinderGeometry(0.03, 0.14, 0.42, 14), kit.M.copper);
+            exValve.position.set(0.14, 1.82, 0.18);
+            const inSpr = kit.part(kit.springGeometry(0.08, 4.5, 0.016, 0.24), kit.M.steel, { edges: 0, outline: false });
+            inSpr.position.set(-0.14, 1.82, -0.18);
+            const exSpr = kit.part(kit.springGeometry(0.08, 4.5, 0.016, 0.24), kit.M.steel, { edges: 0, outline: false });
+            exSpr.position.set(0.14, 1.82, 0.18);
+            unitG.add(inValve, exValve, inSpr, exSpr);
+
+            // Spark plug / fuel injector tower
+            const plug = kit.part(new T.CylinderGeometry(0.055, 0.045, 0.34, 12), sparkMat);
+            plug.position.set(0, 1.94, 0);
+            unitG.add(plug);
+
+            // Combustion flash sprite
+            const spark = kit.flash(0.95);
+            spark.position.set(cx, 1.54, 0);
+            streamGrp.add(spark);
+
+            // Intake & Exhaust gas particle streams
+            const inStm = kit.stream([[cx - 0.14, 2.25, -0.78], [cx - 0.14, 1.96, -0.4], [cx - 0.14, 1.62, -0.16]], kit.HUES.blue, { count: 14, size: 0.16, parent: streamGrp });
+            const exStm = kit.stream([[cx + 0.14, 1.62, 0.16], [cx + 0.14, 1.98, 0.42], [cx + 0.14, 2.25, 0.85]], kit.HUES.grey, { count: 14, size: 0.16, parent: streamGrp });
+
+            cylUnits.push({ cx, throwPivot, conRod, piston, gasMesh, gasMat, inValve, exValve, inSpr, exSpr, spark, inStm, exStm, vA: new T.Vector3(), vB: new T.Vector3() });
+          }
+
+          return {
+            root,
+            setGhost(show) { ghostGrp.visible = !!show; },
+            setStreams(show) { streamGrp.visible = !!show; },
+            pose(theta, dTheta, ctx) {
+              const s = ctx.simState || bridge.getState();
+              const pe = s.p.engine || {};
+              const isDiesel = pe.type === 'diesel';
+              const sootCol = pe.airClean ? kit.HUES.grey : '#475569';
+              flywheel.rotation.x = theta * kit.D2R;
+              dynoDrum.rotation.x = theta * kit.D2R;
+              camShaft.rotation.x = theta * 0.5 * kit.D2R;
+
+              const frac = (dTheta || 0) / 720;
+              for (let i = 0; i < cylUnits.length; i++) {
+                const u = cylUnits[i];
+                const ph = ctx.phi[i] || 0;
+                const cutOut = pe.multi && pe.cyl && pe.cyl[i] === 0;
+                // Crank throw angle: ph=0 & ph=360 are TDC (+Y)
+                const thRad = ph * kit.D2R;
+                const sinT = Math.sin(thRad), cosT = Math.cos(thRad);
+                u.throwPivot.rotation.x = -thRad;
+                const pinY = crankY + rCrank * cosT;
+                const pinZ = rCrank * sinT;
+                const wristY = crankY + rCrank * cosT + Math.sqrt(Math.max(0.05, Lrod * Lrod - rCrank * rCrank * sinT * sinT));
+                u.piston.position.y = wristY;
+                u.vA.set(u.cx, pinY, pinZ);
+                u.vB.set(u.cx, wristY, 0);
+                linkBetween(T, u.conRod, u.vA, u.vB);
+
+                // Gas cylinder volume & phase color
+                const headY = 1.72;
+                const topCrown = wristY + 0.21;
+                const gH = Math.max(0.08, headY - topCrown);
+                u.gasMesh.scale.y = gH;
+                u.gasMesh.position.y = topCrown + gH * 0.5;
+
+                const phIdx = Math.floor(kit.mod(ph, 720) / 180);
+                if (cutOut) {
+                  u.gasMat.color.set('#64748b'); u.gasMat.opacity = 0.14;
+                } else if (phIdx === 0) {
+                  u.gasMat.color.set(kit.HUES.blue); u.gasMat.opacity = 0.22;
+                } else if (phIdx === 1) {
+                  u.gasMat.color.set(kit.HUES.ochre); u.gasMat.opacity = 0.2 + 0.45 * kit.clamp01((ph - 180) / 180);
+                } else if (phIdx === 2) {
+                  u.gasMat.color.set(kit.HUES.red); u.gasMat.opacity = Math.max(0.18, 0.72 * (1 - (ph - 360) / 180));
+                } else {
+                  u.gasMat.color.set(sootCol); u.gasMat.opacity = 0.24;
+                }
+
+                // Valve lifts
+                const liftIn = phIdx === 0 ? Math.sin((ph % 180) * kit.D2R) * 0.17 : 0;
+                const liftEx = phIdx === 3 ? Math.sin(((ph - 540) % 180) * kit.D2R) * 0.17 : 0;
+                u.inValve.position.y = 1.82 - liftIn;
+                u.exValve.position.y = 1.82 - liftEx;
+                u.inSpr.scale.y = Math.max(0.45, 1 - liftIn * 2.2);
+                u.exSpr.scale.y = Math.max(0.45, 1 - liftEx * 2.2);
+
+                // Spark / Diesel injection flash near 360 deg TDC
+                const fireDist = Math.abs(ph - 368);
+                const burst = (!cutOut && fireDist < 28) ? (1 - fireDist / 28) : 0;
+                u.spark.material.opacity = burst * (isDiesel ? 0.82 : 0.96);
+                u.spark.material.color.set(isDiesel ? '#fb923c' : '#fef08a');
+
+                u.inStm.mat.color.set(pe.airClean ? kit.HUES.blue : '#78716c');
+                u.inStm.mat.opacity = phIdx === 0 ? 0.92 : 0.12;
+                u.inStm.advance(frac * 3.5);
+                u.exStm.mat.color.set(pe.airClean ? kit.HUES.grey : '#334155');
+                u.exStm.mat.opacity = phIdx === 3 ? 0.92 : 0.12;
+                u.exStm.advance(frac * 3.5);
+              }
+            },
+            callouts: [
+              { n: 1, name: 'Piston & Rings', desc: 'Alloy piston with twin compression rings transferring gas pressure to the wrist pin.', at(v, ctx) { const u = cylUnits[ctx.focus] || cylUnits[0]; u.piston.localToWorld(v.set(0, 0.1, 0.35)); } },
+              { n: 2, name: 'Connecting Rod', desc: 'Forged steel rod converting linear reciprocation into crankshaft torque.', at(v, ctx) { const u = cylUnits[ctx.focus] || cylUnits[0]; v.copy(u.conRod.position); } },
+              { n: 3, name: 'Crankshaft & Webs', desc: 'Multi-throw balanced crankshaft phased for even firing.', at(v) { v.set(0, crankY, rCrank * 0.6); } },
+              { n: 4, name: 'Overhead Valves', desc: 'Intake & exhaust poppet valves timed by the half-speed camshaft & springs.', at(v, ctx) { const u = cylUnits[ctx.focus] || cylUnits[0]; u.inValve.localToWorld(v.set(0, 0.05, 0)); } },
+              { n: 5, name: 'Spark / Fuel Injector', desc: 'Ignites charge near TDC (Petrol) or atomises fuel spray (Diesel).', at(v) { v.set(startX, 2.02, 0); } },
+              { n: 6, name: 'Flywheel & Rope Dyno', desc: 'Stores rotational kinetic energy; friction drum measures brake torque (W−S)R.', at(v) { dynoDrum.localToWorld(v.set(0, 0.55, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildTurbineSpec() {
+      return {
+        id: 'turbine',
+        fig: 'Fig. 02',
+        title: 'Steam Turbine, Surface Condenser & Alternator',
+        caption: 'Impulse / 50% reaction expansion · stationary nozzles · 3φ generator coupling',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0.1, 0.1, 0], dir: [6.6, 3.8, 9.2], dist: 10.6, minDist: 4, maxDist: 25 },
+        instances: { label: 'Rotor Stage', short: 'Stage', offsets: [0] },
+        degPerSec: (s) => Math.max(360, ((s && s.p && s.p.turbine.N) || 3000) * 0.18),
+        phases: [
+          { name: 'Boiler Throttle', nick: 'Admission', key: 'INLET', color: 'red',
+            text: 'High-pressure superheated steam enters the governor stop valve toward fixed convergent-divergent nozzles.' },
+          { name: 'Nozzle Jet', nick: 'Accelerate', key: 'NOZZLE', color: 'ochre',
+            text: 'Enthalpy drop converts thermal energy into high-velocity steam jet V1 striking moving blades.' },
+          { name: 'Rotor Work', nick: 'Torque', key: 'ROTOR', color: 'blue',
+            text: 'Impulse/reaction momentum change rotates the turbine disks and synchronizes the coupled alternator.' },
+          { name: 'Surface Condenser', nick: 'Vacuum', key: 'COND', color: 'grey',
+            text: 'Exhaust steam condenses under vacuum to maximize available enthalpy drop across stages.' }
+        ],
+        readouts(ctx) {
+          const s = ctx.simState || bridge.getState();
+          const t = s.results.turbine || {};
+          const p = s.p.turbine || {};
+          return [
+            { label: 'Shaft Power', value: (t.Pshaft || 0).toFixed(0) + ' kW', cls: 'on' },
+            { label: 'Blade Ratio ρ', value: (t.rho || 0).toFixed(2) + ' (opt ' + (t.opt || 0).toFixed(2) + ')', cls: '' },
+            { label: 'Exit Vel V1', value: (t.V1 || 0).toFixed(0) + ' m/s', cls: '' },
+            { label: 'Grid / State', value: (t.freq || 0).toFixed(1) + ' Hz · ' + (t.state || 'NOMINAL'), cls: !p.vacuumOK || !p.steamDry ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const base = kit.part(new T.BoxGeometry(6.8, 0.25, 2.2), kit.M.dark);
+          base.position.set(0, -1.15, 0);
+          root.add(base);
+
+          // Main rotor shaft along X
+          const shaft = kit.part(kit.xCyl(0.11, 5.4, 20), kit.M.steel);
+          shaft.position.y = 0.35;
+          root.add(shaft);
+
+          const rotorGrp = new T.Group();
+          rotorGrp.position.y = 0.35;
+          root.add(rotorGrp);
+
+          // 3 Expanding bladed wheel stages (impulse -> compound expansion)
+          const stages = [-1.45, -0.55, 0.35];
+          const radii = [0.62, 0.82, 1.04];
+          const wheels = [];
+          stages.forEach((x, idx) => {
+            const gWheel = kit.gearGeometry(radii[idx], 22 + idx * 4, 0.16, 0.12);
+            gWheel.rotateY(Math.PI * 0.5);
+            const wheel = kit.part(gWheel, idx === 0 ? kit.M.copper : kit.M.alloy);
+            wheel.position.x = x;
+            const mk = kit.markLine(radii[idx] + 0.05, 0.15);
+            mk.rotation.y = Math.PI * 0.5;
+            mk.position.x = 0.1;
+            wheel.add(mk);
+            rotorGrp.add(wheel);
+            wheels.push(wheel);
+          });
+
+          // Nozzle admission chest (-X) & fixed stator diaphragm rings
+          const chest = kit.part(new T.CylinderGeometry(0.42, 0.5, 0.9, 18), kit.M.copper);
+          chest.position.set(-2.15, 1.1, 0);
+          root.add(chest);
+
+          const stRing1 = kit.ghost(kit.xCyl(0.78, 0.14, 24));
+          stRing1.position.set(-1.0, 0.35, 0);
+          const stRing2 = kit.ghost(kit.xCyl(0.98, 0.14, 24));
+          stRing2.position.set(-0.1, 0.35, 0);
+          const casingGhost = kit.ghost(kit.xCyl(1.18, 2.7, 24));
+          casingGhost.position.set(-0.55, 0.35, 0);
+          ghostGrp.add(stRing1, stRing2, casingGhost);
+
+          // Surface Condenser beneath exhaust (+X side of turbine)
+          const cond = kit.part(new T.BoxGeometry(1.5, 0.78, 1.5), kit.M.steel);
+          cond.position.set(0.45, -0.68, 0);
+          root.add(cond);
+          const hood = kit.ghost(new T.BoxGeometry(0.9, 0.72, 1.2));
+          hood.position.set(0.45, 0.0, 0);
+          ghostGrp.add(hood);
+
+          // Coupled 3-Phase Alternator at +X end
+          const gen = kit.part(kit.xCyl(0.68, 1.35, 24), kit.M.steel);
+          gen.position.set(1.95, 0.35, 0);
+          const genMark = kit.markLine(0.7, 0.15);
+          genMark.rotation.y = Math.PI * 0.5;
+          genMark.position.x = 2.66;
+          rotorGrp.add(genMark);
+          root.add(gen);
+
+          // Steam flow particle stream from admission chest through rotor to condenser
+          const stm = kit.stream([[-2.15, 1.45, 0], [-1.95, 0.85, 0], [-1.35, 0.55, 0.35], [-0.45, 0.65, -0.3], [0.4, 0.35, 0.25], [0.45, -0.55, 0]], kit.HUES.ochre, { count: 28, size: 0.2, parent: streamGrp });
+          const wetGlow = kit.flash(1.2);
+          wetGlow.position.set(0.35, 0.35, 0);
+          streamGrp.add(wetGlow);
+
+          return {
+            root,
+            setGhost(show) { ghostGrp.visible = !!show; },
+            setStreams(show) { streamGrp.visible = !!show; },
+            pose(theta, dTheta, ctx) {
+              const s = ctx.simState || bridge.getState();
+              const pt = s.p.turbine || {};
+              const rot = theta * kit.D2R;
+              rotorGrp.rotation.x = rot;
+              // Reaction rotor visually adds counter-twisted inner blade ring offset
+              if (wheels[1]) wheels[1].rotation.x = pt.type === 'reaction' ? 0.18 : 0;
+              stm.mat.color.set(!pt.steamDry ? '#38bdf8' : (pt.Tsuper > 420 ? kit.HUES.red : kit.HUES.ochre));
+              stm.advance(((dTheta || 0) / 360) * 1.4);
+              wetGlow.material.opacity = !pt.vacuumOK ? 0.55 : (!pt.steamDry ? 0.42 : 0.08);
+              wetGlow.material.color.set(!pt.vacuumOK ? kit.HUES.red : '#38bdf8');
+            },
+            callouts: [
+              { n: 1, name: 'Governor Steam Chest', desc: 'Superheated admission manifold feeding stationary nozzle ring.', at(v) { chest.localToWorld(v.set(0, 0.3, 0)); } },
+              { n: 2, name: 'Rotor Bladed Stages', desc: 'Expanding impulse / 50% reaction wheels converting V1 jet momentum into torque.', at(v) { wheels[1].localToWorld(v.set(0, 0.85, 0)); } },
+              { n: 3, name: 'Split Stator Casing', desc: 'Dashed cutaway pressure shell holding stationary guide diaphragms.', at(v) { v.set(-0.55, 1.45, 0.2); } },
+              { n: 4, name: 'Surface Condenser', desc: 'Vacuum exhaust shell condensing wet steam to raise available enthalpy drop.', at(v) { cond.localToWorld(v.set(0, 0, 0.72)); } },
+              { n: 5, name: '3φ Synchronous Alternator', desc: 'Directly coupled rotor maintaining grid synchronism f = P·N / 120.', at(v) { gen.localToWorld(v.set(0, 0.65, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildVCRSpec() {
+      return {
+        id: 'vcr',
+        fig: 'Fig. 03',
+        title: 'Vapour Compression Chiller Loop (R134a)',
+        caption: 'Hermetic compressor · finned condenser · TXV throttling · evaporator',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0.05, 0.25, 0], dir: [6.4, 4.2, 9.0], dist: 10.2, minDist: 4, maxDist: 25 },
+        instances: { label: 'Cycle Stage', short: 'Loop', offsets: [0] },
+        degPerSec: () => 260,
+        phases: [
+          { name: 'Isentropic Compression', nick: '1→2', key: 'COMP', color: 'red',
+            text: 'Hermetic piston compresses low-pressure vapor to hot high-pressure superheated discharge gas.' },
+          { name: 'Condenser Rejection', nick: '2→3', key: 'COND', color: 'ochre',
+            text: 'Finned air-cooled coil rejects latent heat to ambient air; fouling raises head pressure HP.' },
+          { name: 'TXV Throttling', nick: '3→4', key: 'EXP', color: 'grey',
+            text: 'Isenthalpic capillary/TXV restriction drops refrigerant pressure sharply into cold wet vapor.' },
+          { name: 'Evaporator Boiling', nick: '4→1', key: 'EVAP', color: 'blue',
+            text: 'Cold boiling R134a absorbs chilled-water heat Q_evap before returning to compressor suction.' }
+        ],
+        readouts(ctx) {
+          const s = ctx.simState || bridge.getState();
+          const v = s.results.vcr || {};
+          return [
+            { label: 'Actual COP', value: (v.cop || 0).toFixed(2) + ' (Carnot ' + (v.copC || 0).toFixed(2) + ')', cls: 'on' },
+            { label: 'Chiller Load', value: (v.Qevap || 0).toFixed(2) + ' kW (' + (v.TR || 0).toFixed(2) + ' TR)', cls: '' },
+            { label: 'HP / LP Gauge', value: (v.HP || 0).toFixed(1) + ' / ' + (v.LP || 0).toFixed(1) + ' bar', cls: s.p.vcr.fouled ? 'hot' : '' },
+            { label: 'Motor / State', value: (v.amps || 0).toFixed(1) + ' A · ' + (v.state || 'NORMAL'), cls: v.amps > 13.5 || s.p.vcr.fouled || s.p.vcr.frost ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const skid = kit.part(new T.BoxGeometry(5.6, 0.2, 2.8), kit.M.dark);
+          skid.position.set(0, -0.75, 0);
+          root.add(skid);
+
+          // 1) Hermetic Compressor (left-front) with cutaway shell + piston
+          const compBase = kit.part(new T.CylinderGeometry(0.62, 0.68, 0.35, 22), kit.M.dark);
+          compBase.position.set(-1.9, -0.45, 0.3);
+          const compDome = kit.ghost(new T.CylinderGeometry(0.62, 0.62, 1.35, 22));
+          compDome.position.set(-1.9, 0.35, 0.3);
+          ghostGrp.add(compDome);
+          const compCrank = kit.part(new T.CylinderGeometry(0.28, 0.28, 0.14, 18), kit.M.brass);
+          compCrank.rotation.z = Math.PI * 0.5;
+          compCrank.position.set(-1.9, -0.05, 0.3);
+          const compPiston = kit.part(new T.CylinderGeometry(0.32, 0.32, 0.34, 18), kit.M.alloy);
+          compPiston.position.set(-1.9, 0.55, 0.3);
+          const compMark = kit.markLine(0.3, 0.05);
+          compCrank.add(compMark);
+          root.add(compBase, compCrank, compPiston);
+
+          // 2) Air-Cooled Condenser (back-right) + cooling fan
+          const condMat = kit.toon('copper');
+          const condBlock = kit.part(new T.BoxGeometry(2.1, 1.15, 0.55), condMat);
+          condBlock.position.set(1.2, 0.65, -0.65);
+          const fanHub = new T.Group();
+          fanHub.position.set(1.2, 0.65, -0.2);
+          for (let b = 0; b < 4; b++) {
+            const blade = kit.part(new T.BoxGeometry(0.14, 0.42, 0.03), kit.M.alloy, { outline: false });
+            blade.rotation.z = b * Math.PI * 0.5;
+            blade.position.set(Math.cos(b * Math.PI * 0.5) * 0.24, Math.sin(b * Math.PI * 0.5) * 0.24, 0);
+            fanHub.add(blade);
+          }
+          fanHub.add(kit.markLine(0.45, 0.08));
+          root.add(condBlock, fanHub);
+
+          // 3) TXV Expansion Valve (right-front) + flash mist
+          const txv = kit.part(new T.BoxGeometry(0.42, 0.42, 0.42), kit.M.brass);
+          txv.position.set(2.1, -0.1, 0.65);
+          const txvMist = kit.flash(0.75);
+          txvMist.position.set(1.8, -0.1, 0.65);
+          streamGrp.add(txvMist);
+          root.add(txv);
+
+          // 4) Evaporator Coil (center-front)
+          const evapMat = kit.toon('steel');
+          const evapBox = kit.part(new T.BoxGeometry(1.75, 0.72, 0.68), evapMat);
+          evapBox.position.set(0.1, -0.2, 0.75);
+          const evapGhost = kit.ghost(new T.BoxGeometry(1.92, 0.9, 0.85));
+          evapGhost.position.set(0.1, -0.2, 0.75);
+          ghostGrp.add(evapGhost);
+          root.add(evapBox);
+
+          // Copper refrigerant loop pipe rings + flow stream
+          const loopPts = [[-1.9, 0.95, 0.3], [-1.3, 1.25, -0.55], [1.2, 1.25, -0.65], [2.1, 0.65, -0.2], [2.1, -0.1, 0.65], [0.95, -0.2, 0.75], [-0.8, -0.2, 0.75], [-1.9, 0.1, 0.55], [-1.9, 0.95, 0.3]];
+          const loopCurve = new T.CatmullRomCurve3(loopPts.map(p => new T.Vector3(p[0], p[1], p[2])));
+          const pipeMesh = new T.Mesh(new T.TubeGeometry(loopCurve, 48, 0.055, 8, false), kit.M.glass);
+          root.add(pipeMesh, kit.ghostRings(loopCurve, 0.06, 12));
+          const stm = kit.stream(loopPts, kit.HUES.blue, { count: 30, size: 0.19, parent: streamGrp });
+
+          return {
+            root,
+            setGhost(show) { ghostGrp.visible = !!show; },
+            setStreams(show) { streamGrp.visible = !!show; },
+            pose(theta, dTheta, ctx) {
+              const s = ctx.simState || bridge.getState();
+              const pv = s.p.vcr || {};
+              const th = theta * kit.D2R;
+              compCrank.rotation.x = th;
+              compPiston.position.y = 0.48 + Math.sin(th) * 0.28;
+              fanHub.rotation.z -= (dTheta || 0) * kit.D2R * (pv.fouled ? 0.35 : 1.6);
+              condMat.color.setHex(pv.fouled ? 0xf43f5e : (ctx.themeName === 'paper' ? 0xd39a63 : 0xd97706));
+              evapMat.color.setHex(pv.frost ? 0xbae6fd : 0x64748b);
+              txvMist.material.opacity = 0.52 + 0.25 * Math.sin(th * 2);
+              stm.mat.color.set(pv.fouled ? kit.HUES.red : (pv.frost ? '#bae6fd' : kit.HUES.blue));
+              stm.advance((dTheta || 0) / 360);
+            },
+            callouts: [
+              { n: 1, name: 'Hermetic Compressor', desc: 'Reciprocating piston compressing suction R134a vapor to discharge HP.', at(v) { compPiston.localToWorld(v.set(0, 0.2, 0.25)); } },
+              { n: 2, name: 'Finned Condenser', desc: 'Rejects heat to ambient; turns red on fin fouling (high head pressure).', at(v) { condBlock.localToWorld(v.set(0, 0.45, 0)); } },
+              { n: 3, name: 'TXV Expansion Valve', desc: 'Throttles subcooled liquid into cold two-phase refrigerant mist.', at(v) { txv.localToWorld(v.set(0, 0.22, 0)); } },
+              { n: 4, name: 'Chiller Evaporator', desc: 'Boils refrigerant under LP; frost builds when airflow/coil drops below 0°C.', at(v) { evapBox.localToWorld(v.set(0, 0.35, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildPumpSpec() {
+      return {
+        id: 'pump',
+        fig: 'Fig. 04',
+        title: 'Centrifugal Pump Volute, Impeller & Cavitation Rig',
+        caption: 'Curved shroud impeller · NPSHa−NPSHr eye check · discharge throttle valve',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0.0, 0.25, 0], dir: [6.0, 3.6, 9.2], dist: 9.8, minDist: 4, maxDist: 25 },
+        instances: { label: 'Impeller Pass', short: 'Vane', offsets: [0] },
+        degPerSec: (s) => 300 + 1800 * ((s && s.p && s.p.pump.Q) || 0.05),
+        phases: [
+          { name: 'Suction Eye Entry', nick: 'Suction', key: 'EYE', color: 'blue',
+            text: 'Fluid climbs foot-valve riser into the low-pressure impeller eye; low NPSHa forms collapsing vapor bubbles.' },
+          { name: 'Centrifugal Acceleration', nick: 'Spin', key: 'IMPEL', color: 'ochre',
+            text: 'Curved rotor vanes impart tangential velocity and kinetic head to the pumped water.' },
+          { name: 'Volute Diffusion', nick: 'Diffuse', key: 'VOLUTE', color: 'grey',
+            text: 'Expanding spiral scroll converts kinetic velocity smoothly into static discharge head H.' },
+          { name: 'Valve Delivery', nick: 'Head', key: 'DISCH', color: 'red',
+            text: 'Throttled gate valve sets system resistance H = H0 − kQ² along the delivery riser.' }
+        ],
+        readouts(ctx) {
+          const s = ctx.simState || bridge.getState();
+          const q = s.results.pump || {};
+          return [
+            { label: 'Total Head H', value: (q.H || 0).toFixed(1) + ' m @ ' + ((q.Q || 0) * 1000).toFixed(0) + ' L/s', cls: 'on' },
+            { label: 'NPSHa / NPSHr', value: (q.npsha || 0).toFixed(2) + ' / ' + (q.npshr || 0).toFixed(2) + ' m', cls: q.cav ? 'hot' : 'on' },
+            { label: 'Vibration RMS', value: (q.vib || 0).toFixed(1) + ' mm/s', cls: q.vib > 4.5 ? 'hot' : '' },
+            { label: 'Fault State', value: q.state || 'NORMAL', cls: q.cav || s.p.pump.misalign || s.p.pump.sealWear ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const base = kit.part(new T.BoxGeometry(5.2, 0.22, 2.2), kit.M.dark);
+          base.position.set(0.3, -1.15, 0);
+          root.add(base);
+
+          // Volute spiral scroll silhouette (ghost casing so spinning impeller shines cleanly)
+          const volutePts = [];
+          for (let i = 0; i <= 24; i++) {
+            const a = (i / 24) * Math.PI * 1.85;
+            const rr = 0.85 + (i / 24) * 0.42;
+            volutePts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+          }
+          volutePts.push([1.28, 1.55], [0.75, 1.55]);
+          const voluteGeo = kit.hull(volutePts, 0.65);
+          const voluteGhost = kit.ghost(voluteGeo);
+          voluteGhost.position.set(-0.9, 0.35, 0);
+          ghostGrp.add(voluteGhost);
+
+          // Suction pipe (+Z flange) & Vertical discharge pipe (+Y)
+          const suctPipe = kit.ghost(new T.CylinderGeometry(0.34, 0.38, 1.45, 20));
+          suctPipe.rotation.x = Math.PI * 0.5;
+          suctPipe.position.set(-0.9, 0.35, 1.05);
+          const dischPipe = kit.ghost(new T.CylinderGeometry(0.28, 0.28, 1.45, 20));
+          dischPipe.position.set(0.1, 1.65, 0);
+          ghostGrp.add(suctPipe, dischPipe);
+
+          // Throttle gate valve disk on discharge riser
+          const valveSeat = kit.part(new T.BoxGeometry(0.85, 0.25, 0.85), kit.M.brass);
+          valveSeat.position.set(0.1, 1.65, 0);
+          const gateDisk = kit.part(new T.BoxGeometry(0.55, 0.12, 0.55), kit.M.copper);
+          gateDisk.position.set(0.1, 1.65, 0);
+          root.add(valveSeat, gateDisk);
+
+          // Rotating 6-blade shrouded impeller + drive shaft + seal + induction motor
+          const rotorGroup = new T.Group();
+          rotorGroup.position.set(-0.9, 0.35, 0);
+          root.add(rotorGroup);
+          const impDisk = kit.part(new T.CylinderGeometry(0.74, 0.74, 0.14, 24), kit.M.alloy);
+          impDisk.rotation.x = Math.PI * 0.5;
+          rotorGroup.add(impDisk);
+          for (let v = 0; v < 6; v++) {
+            const ang = (v / 6) * Math.PI * 2;
+            const blade = kit.part(new T.BoxGeometry(0.42, 0.08, 0.36), kit.M.copper, { outline: false });
+            blade.position.set(Math.cos(ang) * 0.42, Math.sin(ang) * 0.42, 0.18);
+            blade.rotation.z = ang + 0.45;
+            rotorGroup.add(blade);
+          }
+          const impMark = kit.markLine(0.75, 0.15);
+          impMark.position.z = 0.28;
+          rotorGroup.add(impMark);
+
+          const shaft = kit.part(kit.xCyl(0.09, 2.5, 18), kit.M.steel);
+          shaft.position.set(0.35, 0.35, 0);
+          root.add(shaft);
+
+          const sealMat = kit.toon('rubber');
+          const sealRing = kit.part(kit.xCyl(0.19, 0.24, 18), sealMat);
+          sealRing.position.set(-0.22, 0.35, 0);
+          root.add(sealRing);
+
+          const motor = kit.part(kit.xCyl(0.62, 1.35, 22), kit.M.steel);
+          motor.position.set(1.65, 0.35, 0);
+          root.add(motor);
+
+          // Water stream + cavitation vapor bubble flash at eye
+          const flowPts = [[-0.9, 0.35, 1.7], [-0.9, 0.35, 0.6], [-0.35, 0.55, 0.1], [0.1, 1.1, 0], [0.1, 2.35, 0]];
+          const stm = kit.stream(flowPts, kit.HUES.blue, { count: 26, size: 0.21, parent: streamGrp });
+          const cavFlash = kit.flash(0.95);
+          cavFlash.position.set(-0.9, 0.35, 0.38);
+          streamGrp.add(cavFlash);
+
+          return {
+            root,
+            setGhost(show) { ghostGrp.visible = !!show; },
+            setStreams(show) { streamGrp.visible = !!show; },
+            pose(theta, dTheta, ctx) {
+              const s = ctx.simState || bridge.getState();
+              const pp = s.p.pump || {};
+              const rp = s.results.pump || {};
+              rotorGroup.rotation.z = -theta * kit.D2R;
+              // Radial 2x shaft misalignment wobble
+              const wob = pp.misalign ? Math.sin(theta * 2 * kit.D2R) * 0.045 : 0;
+              rotorGroup.position.y = 0.35 + wob;
+              shaft.position.y = 0.35 + wob * 0.6;
+              gateDisk.position.x = 0.1 + (1 - (pp.valve || 0.7)) * 0.32;
+              sealMat.color.setHex(pp.sealWear ? 0xf43f5e : (ctx.themeName === 'paper' ? 0x8f98a7 : 0x334155));
+              cavFlash.material.opacity = rp.cav ? (0.45 + 0.45 * Math.abs(Math.sin(theta * 3 * kit.D2R))) : 0;
+              cavFlash.material.color.set('#e0f2fe');
+              stm.mat.color.set(rp.cav ? '#bae6fd' : kit.HUES.blue);
+              stm.advance(((dTheta || 0) / 360) * (0.6 + (pp.Q || 0.05) * 14));
+            },
+            callouts: [
+              { n: 1, name: 'Suction Eye & Foot Riser', desc: 'Low-pressure impeller inlet; collapses into vapor bubbles when NPSHa < NPSHr.', at(v) { v.set(-0.9, 0.35, 1.25); } },
+              { n: 2, name: 'Curved Vane Impeller', desc: 'Shrouded radial rotor accelerating water outward into the volute.', at(v) { rotorGroup.localToWorld(v.set(0.45, 0.45, 0.25)); } },
+              { n: 3, name: 'Volute Scroll Casing', desc: 'Spiral diffuser casing converting tangential kinetic energy into static head.', at(v) { v.set(-1.55, 0.85, 0.1); } },
+              { n: 4, name: 'Mechanical Gland Seal', desc: 'Prevents leakage along drive shaft; highlights red when seal wear fault is active.', at(v) { sealRing.localToWorld(v.set(0, 0.22, 0)); } },
+              { n: 5, name: 'Suction/Discharge Throttle', desc: 'Adjusts system head curve; throttling suction drops NPSHa into cavitation.', at(v) { gateDisk.localToWorld(v.set(0, 0.16, 0.35)); } },
+              { n: 6, name: '3φ Drive Motor', desc: 'Coupled AC motor; shaft misalignment induces 2× running-frequency vibration.', at(v) { motor.localToWorld(v.set(0, 0.58, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    const viewer = window.InkworksV2.createViewer(wrap, {
+      defaultTheme: 'dark',
+      height: 470,
+      syncSource() {
+        const s = bridge.getState();
+        return {
+          simState: s,
+          useExternalLoop: s.mode === 'sim',
+          externalAngle: s.crank
+        };
+      },
+      onAngleChange(deg, spec) {
+        if (spec && spec.id === 'engine') bridge.setCrank(deg);
+      }
+    });
+
+    let activeMod = null, lastMulti = null;
+    function syncModule(mod, force) {
+      const s = bridge.getState();
+      const multi = !!(s.p && s.p.engine && s.p.engine.multi);
+      if (cylBtn) {
+        cylBtn.style.display = mod === 'engine' ? 'inline-flex' : 'none';
+        cylBtn.textContent = 'Inline-4: ' + (multi ? 'ON (1-3-4-2)' : 'OFF (1-Cyl)');
+      }
+      if (!force && activeMod === mod && (mod !== 'engine' || lastMulti === multi)) return;
+      activeMod = mod;
+      lastMulti = multi;
+      const spec = mod === 'engine' ? buildEngineSpec(multi)
+                 : mod === 'turbine' ? buildTurbineSpec()
+                 : mod === 'vcr' ? buildVCRSpec()
+                 : buildPumpSpec();
+      viewer.mountMechanism(spec);
+      if (mod === 'engine') viewer.jumpToAngle(s.crank);
+    }
+
+    document.querySelectorAll('#module-tabs-3d .pill').forEach(b => {
+      b.addEventListener('click', () => bridge.setModule(b.dataset.module));
+    });
+    if (cylBtn) {
+      cylBtn.addEventListener('click', () => {
+        const s = bridge.getState();
+        s.p.engine.multi = !s.p.engine.multi;
+        bridge.syncAfterParam();
+        syncModule('engine', true);
+      });
+    }
+
+    window._EE_3D = {
+      viewer,
+      syncModule,
+      onEnter() {
+        syncModule(bridge.getState().module, false);
+        viewer.resize();
+      }
+    };
+
+    syncModule(bridge.getState().module, true);
   })();
   </script>
   <script src="../../shared/sidebar/sidebar.js"></script>
