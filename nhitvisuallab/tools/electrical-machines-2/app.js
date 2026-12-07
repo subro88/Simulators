@@ -2626,6 +2626,12 @@
     solveSynchronousMachine();
     solveRMF();
 
+    const urlPillar = new URLSearchParams(window.location.search).get('pillar');
+    if (urlPillar && ['induction', 'synchronous', 'rmf'].includes(urlPillar)) {
+      const targetTab = document.querySelector(`.pillar-tab[data-pillar="${urlPillar}"]`);
+      if (targetTab) targetTab.click();
+    }
+
     window.addEventListener('resize', () => {
       resizeMachineCanvas();
       resizePlotCanvas();
