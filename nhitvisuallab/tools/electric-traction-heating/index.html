@@ -3,328 +3,2689 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Utilization, Traction &amp; Heating Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Utilization, Traction, Heating & Drives Virtual Lab for WBSCTE 5th Sem EE (EE/S5/UTHD). Simulate Trapezoidal Speed-Time Curves, Specific Energy Consumption (SEC), High-Frequency Dielectric Heating, and inspect 3D Traction Bogie model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Utilization, Traction &amp; Heating Virtual Lab (EE/S5/UTHD) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Electric Traction Speed-Time Curves, Specific Energy Consumption (SEC), Regenerative Braking, Coreless Induction Heating & RF Dielectric Press Virtual Lab with InkworksV2 3D CAD.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #9ec0cc;
+      --muted: #6591a0;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--muted);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: clamp(1.22rem, 2.2vw, 1.65rem); font-weight: 800; color: #f0fdfa; letter-spacing: -0.015em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 860px; margin-top: 3px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill, .subtab {
+      font-family: var(--sans); font-size: 0.77rem; font-weight: 600;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim);
+      padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.16s ease; min-height: 36px; text-decoration: none;
+    }
+    .btn:hover, .pill:hover, .subtab:hover { background: var(--surface-hover); border-color: var(--accent); color: #f0fdfa; }
+    .btn:focus-visible, .pill:focus-visible, .subtab:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn.primary { background: #0284c7; border-color: var(--accent); color: #fff; font-weight: 700; }
+    .btn.primary:hover { background: #0369a1; }
+    .btn.success { background: rgba(16, 185, 129, 0.18); border-color: var(--accent-2); color: #a7f3d0; }
+    .btn.success:hover { background: rgba(16, 185, 129, 0.30); }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: var(--danger); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.active, .pill.active {
+      background: rgba(56, 189, 248, 0.2); border-color: var(--accent);
+      color: #fff; font-weight: 700; box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    }
+    .pill.sm, .btn.sm { min-height: 30px; padding: 4px 9px; font-size: 0.72rem; }
+    .svg-ic { width: 15px; height: 15px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 8px 12px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .status-pill {
+      font: 600 0.75rem var(--mono); padding: 6px 11px; border-radius: 8px;
+      background: var(--bg-deep); border: 1px solid var(--border); color: var(--amber);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+
+    .pillar-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 8px 12px;
+    }
+    .pillar-pill {
+      font: 700 0.78rem var(--sans); padding: 7px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+      cursor: pointer; transition: all 0.16s; min-height: 36px; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .pillar-pill:hover { border-color: var(--accent); color: #fff; }
+    .pillar-pill.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+    }
+    .heating-submode {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+    }
+
+    /* Strict 3:2 VisualLab V2 Ratio */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .dual-viewport { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 10px 26px rgba(0, 8, 12, 0.35);
+    }
+    .card-hdr {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 7px; }
+    .card-sub { font: 500 0.72rem var(--mono); color: var(--muted); }
+
+    .canvas-workbench.is-fullscreen {
+      position: fixed; inset: 0; z-index: 1000; border-radius: 0; margin: 0;
+      width: 100vw; height: 100vh; border: none; background: var(--bg-deep);
+    }
+    .canvas-stage {
+      position: relative; background: var(--bg-deep); flex: 1 1 auto; min-height: 430px; overflow: hidden;
+    }
+    .canvas-workbench.is-fullscreen .canvas-stage { min-height: calc(100vh - 135px); }
+    #uth-canvas {
+      width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+    }
+    #uth-canvas.is-panning { cursor: grabbing; }
+    #uth-canvas.is-hover-entity { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 22, 29, 0.88); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; backdrop-filter: blur(8px);
+    }
+    .cam-btn {
+      font: 700 0.71rem var(--mono); color: var(--dim); background: transparent;
+      border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer;
+    }
+    .cam-btn:hover { background: var(--surface-hover); color: #fff; border-color: var(--border-hi); }
+    .cam-btn.active { background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent); }
+    .cam-readout { font: 600 0.69rem var(--mono); color: var(--muted); padding: 0 5px; min-width: 44px; text-align: center; }
+
+    .canvas-legend {
+      position: absolute; bottom: 9px; left: 10px; z-index: 15;
+      font: 600 0.69rem var(--mono); color: var(--dim);
+      background: rgba(0, 22, 29, 0.86); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 9px; pointer-events: none;
+    }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .tray-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .tray-label { font: 700 0.71rem var(--mono); color: var(--muted); }
+
+    .subtabs {
+      display: flex; align-items: center; gap: 5px; padding: 8px 12px;
+      background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .subtab.active {
+      background: var(--surface-2); border-color: var(--accent); color: #fff; font-weight: 700;
+    }
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; }
+    .subpane { display: flex; flex-direction: column; gap: 11px; }
+    .subpane.hidden { display: none !important; }
+
+    .plot-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden; position: relative;
+    }
+    .plot-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; background: rgba(0, 43, 56, 0.75); border-bottom: 1px solid var(--border);
+      font: 700 0.71rem var(--mono); color: var(--accent);
+    }
+    #plot-canvas { width: 100%; height: 220px; display: block; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .metric {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .metric-lbl { font: 700 0.65rem var(--mono); color: var(--muted); }
+    .metric-val { font: 700 0.90rem var(--mono); color: #f0fdfa; margin-top: 2px; }
+    .metric-val.ok { color: var(--accent-2); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.bad { color: var(--danger); }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.80rem; overflow-x: auto;
+    }
+    .katex-box .k-title { font: 700 0.68rem var(--mono); color: var(--accent); margin-bottom: 5px; }
+
+    .ctrl-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    .ctrl-card {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-card h4 { font: 700 0.72rem var(--mono); color: var(--accent); }
+    .slider-row {
+      display: grid; grid-template-columns: minmax(120px, 1fr) 1.35fr 72px; align-items: center; gap: 8px;
+    }
+    .slider-row label { font-size: 0.75rem; color: var(--dim); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .num-in, select.sel-in {
+      background: var(--surface-3); color: #f0fdfa; border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 7px; font: 700 0.74rem var(--mono); width: 100%;
+    }
+    select.sel-in { padding: 6px 8px; cursor: pointer; }
+    .unit-tag { font: 600 0.69rem var(--mono); color: var(--muted); }
+
+    .status-banner {
+      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(52, 211, 153, 0.12); color: #a7f3d0; font: 700 0.75rem var(--mono);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .status-banner.fault { background: rgba(244, 63, 94, 0.18); border-color: var(--danger); color: #fecdd3; }
+    .status-banner.warn { background: rgba(251, 191, 36, 0.16); border-color: var(--amber); color: #fde68a; }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; max-height: 220px; overflow-y: auto; font: 500 0.72rem var(--mono);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .log-line { display: flex; gap: 8px; border-bottom: 1px dashed rgba(12, 77, 97, 0.45); padding-bottom: 4px; }
+    .log-t { color: var(--muted); flex: 0 0 auto; }
+    .log-m.ok { color: var(--accent-2); }
+    .log-m.warn { color: var(--amber); }
+    .log-m.bad { color: var(--danger); }
+
+    /* Bottom Workbench: Challenges & Observation Ledger */
+    .bottom-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .lab-num {
+      font: 700 0.72rem var(--mono); padding: 4px 9px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--dim); cursor: pointer;
+    }
+    .lab-num.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.22); color: #fff; }
+    .lab-num.done { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.14); }
+    .chk-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 7px; background: var(--bg-deep);
+      border: 1px solid var(--border); font-size: 0.77rem;
+    }
+    .chk-tag { font: 700 0.67rem var(--mono); padding: 2px 7px; border-radius: 4px; flex: 0 0 auto; }
+    .chk-tag.pass { background: rgba(52, 211, 153, 0.22); color: var(--accent-2); }
+    .chk-tag.wait { background: rgba(101, 145, 160, 0.2); color: var(--dim); }
+
+    .progress-rail {
+      height: 8px; background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0%; transition: width 0.25s ease;
+    }
+
+    .ledger-wrap { overflow-x: auto; max-height: 290px; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    table.ledger th, table.ledger td {
+      text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.ledger th { color: var(--accent); background: var(--surface-3); position: sticky; top: 0; }
+    table.ledger tr.active-row td { background: rgba(56, 189, 248, 0.08); }
+
+    /* Mode Panels: 3D CAD, Theory, Quiz */
+    .panel.hidden { display: none !important; }
+    .cad-hdr-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    #uth-3d-stage {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; min-height: 460px;
+    }
+    .theory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 960px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p, .theory-card li { font-size: 0.83rem; color: var(--dim); line-height: 1.58; }
+
+    .quiz-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 13px;
+    }
+    .q-opt {
+      text-align: left; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 9px; padding: 10px 13px; font-size: 0.84rem;
+      cursor: pointer; display: flex; gap: 9px; transition: all 0.15s;
+    }
+    .q-opt:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.2); }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.2); }
+    .q-exp {
+      display: none; background: var(--bg-deep); border-left: 3px solid var(--accent-2);
+      border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: var(--dim);
+    }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" title="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="30" height="30">
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 5th Semester (EE/S5/UTHD)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical Engineering · 5th Semester (<code style="color:var(--accent)">EE/S5/UTHD</code>)</span>
+    </nav>
 
-  <header>
-    <h1>Utilization, Traction &amp; Heating Virtual Lab</h1>
-    <p class="subtitle">Trapezoidal Speed-Time Curve, Specific Energy Consumption (SEC) &amp; Dielectric Induction Heating</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">EE/S5/UTHD · Utilization &amp; Traction</span>
+          <span class="badge green">25 kV AC EMU &amp; Regen</span>
+          <span class="badge amber">InkworksV2 3D CAD</span>
+        </div>
+        <h1>Utilization, Traction &amp; Heating Virtual Lab</h1>
+        <p>Simulate Trapezoidal &amp; Quadrilateral Speed–Time Kinematics, Specific Energy Consumption (SEC) with Regenerative Braking, Coreless Induction Furnace Skin Depth (&delta;), and High-Frequency RF Dielectric Press Breakdown.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn active" id="btn-audio-sfx" type="button" title="Toggle UI &amp; arc/alarm sound effects">
+          <svg class="svg-ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Sound FX: ON</span>
+        </button>
+        <button class="btn" id="btn-audio-hum" type="button" title="Opt-in continuous VVVF motor &amp; RF coil hum">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M2 12h2l3-7 4 14 4-10 3 5h4"/></svg>
+          <span>Motor/Coil Hum: OFF</span>
+        </button>
+        <button class="btn danger" id="btn-reset-all" type="button">Reset Lab</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Traction Dynamics</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <div class="mode-bar">
+      <div class="pill-row" id="mode-tabs">
+        <button class="pill active" data-mode="simulate" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="status-pill">
+        <span id="hdr-progress">Completed Labs: 0 / 9</span>
+        <span>&bull;</span>
+        <span id="hdr-rank">Rank: Traction Trainee</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; Traction Mechanics</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Electric Locomotive Pantograph &amp; Bogie</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Locomotive Overhead Pantograph Arm, Traction Wheel Bogie Axle, Induction Heating Coil, and Dielectric Heated Workpiece.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ══════════════════════════════════════════════════ -->
+    <section id="panel-simulate" class="panel">
+      <div class="pillar-strip">
+        <div class="pill-row" id="pillar-tabs">
+          <button class="pillar-pill active" data-pillar="curves" type="button">01 &middot; Speed&ndash;Time Curves</button>
+          <button class="pillar-pill" data-pillar="sec" type="button">02 &middot; SEC &amp; Regen Braking</button>
+          <button class="pillar-pill" data-pillar="heating" type="button">03 &middot; Induction &amp; Dielectric Heating</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <div class="pill-row">
+          <div class="heating-submode hidden" id="heating-submode-wrap">
+            <button class="pill sm active" id="btn-heat-induction" type="button">Induction Coil</button>
+            <button class="pill sm" id="btn-heat-dielectric" type="button">RF Dielectric Press</button>
+          </div>
+          <span class="badge green" id="sim-top-badge">Trapezoidal Case A &middot; Va = 48.00 km/h</span>
+        </div>
+      </div>
+
+      <!-- STRICT 3:2 DUAL VIEWPORT -->
+      <div class="dual-viewport" style="margin-top:12px;">
+        <!-- LEFT PANE (3FR / 60%): Interactive Canvas Workbench -->
+        <div class="card canvas-workbench" id="canvas-card">
+          <div class="card-hdr">
+            <div class="card-title">
+              <span id="canvas-title">25 kV AC EMU Corridor &amp; Kinematic Track Profile</span>
+              <span class="card-sub" id="canvas-sub">Click equipment to inspect · Drag to pan · Wheel to zoom</span>
+            </div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-sim-run" type="button">Run</button>
+              <button class="btn sm" id="btn-sim-pause" type="button">Pause</button>
+              <button class="btn sm" id="btn-sim-reset" type="button">Reset T=0</button>
+              <button class="btn sm" id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="uth-canvas" width="900" height="500"></canvas>
+            <div class="cam-hud">
+              <button class="cam-btn" id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button class="cam-btn" id="cam-out" type="button" title="Zoom Out (-)">&minus;</button>
+              <span class="cam-readout" id="cam-zoom-lbl">100%</span>
+              <button class="cam-btn" id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button class="cam-btn" id="cam-fit" type="button" title="Fit Viewport">Fit</button>
+              <button class="cam-btn active" id="cam-grid" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+            <div class="canvas-legend" id="canvas-legend">Space+Drag: Pan · Wheel: Zoom · F: Fullscreen · G: Grid</div>
+          </div>
+
+          <div class="tray" id="left-tray"></div>
+        </div>
+
+        <!-- RIGHT PANE (2FR / 40%): Analysis Plots, Telemetry & Parameters -->
+        <div class="card">
+          <div class="subtabs" id="right-subtabs">
+            <button class="subtab active" data-sub="plots" type="button">Curves &amp; Telemetry</button>
+            <button class="subtab" data-sub="params" type="button">Parameters &amp; Limits</button>
+            <button class="subtab" data-sub="proof" type="button">KaTeX &amp; Event Log</button>
+          </div>
+
+          <div class="right-body">
+            <!-- Subtab 1: Synchronized Curve + Telemetry + Quick Sliders -->
+            <div class="subpane" id="subpane-plots">
+              <div class="plot-box">
+                <div class="plot-hdr">
+                  <span id="plot-title">Speed–Time Curve V(t) &amp; Phase Envelope</span>
+                  <span id="plot-unit">km/h vs s</span>
+                </div>
+                <canvas id="plot-canvas" width="540" height="230"></canvas>
+              </div>
+
+              <div class="status-banner" id="right-status-banner">
+                <span id="banner-msg">Benchmark Case A Validated: Va = 48.00 km/h · Vm = 57.95 km/h</span>
+                <span id="banner-tag">NOMINAL</span>
+              </div>
+
+              <div class="metrics-grid" id="metrics-grid"></div>
+
+              <div class="katex-box" id="quick-katex"></div>
+            </div>
+
+            <!-- Subtab 2: Full Parameter Controls -->
+            <div class="subpane hidden" id="subpane-params">
+              <div class="ctrl-grid" id="params-container"></div>
+            </div>
+
+            <!-- Subtab 3: Live Proof + Event Console -->
+            <div class="subpane hidden" id="subpane-proof">
+              <div class="katex-box" id="full-katex"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="tray-label">Hardware &amp; Solver Event Console</span>
+                <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+              </div>
+              <div class="console-log" id="console-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM WORKBENCH: 9-Lab Challenge Engine & Observation Ledger -->
+      <div class="bottom-grid" style="margin-top:14px;">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Progressive 9-Lab Energy &amp; Thermal Challenge Engine</div>
+            <span class="badge" id="lab-track-tag">Track 1 · Traction Kinematics</span>
+          </div>
+          <div class="right-body">
+            <div class="lab-tabs" id="lab-tabs"></div>
+            <p id="lab-obj" style="font-size:0.83rem;color:var(--text);"></p>
+            <div id="lab-checks" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-lab-load" type="button">Load Lab Setup</button>
+              <button class="btn success sm" id="btn-lab-fix" type="button">Apply Optimal Solution</button>
+              <button class="btn sm" id="btn-lab-verify" type="button">Verify &amp; Log</button>
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;justify-content:space-between;font:700 0.72rem var(--mono);color:var(--dim);">
+                <span id="lab-score-text">Score: 0% · 0 / 9 Cleared</span>
+                <span id="lab-proof-note" style="color:var(--accent);"></span>
+              </div>
+              <div class="progress-rail"><div class="progress-fill" id="lab-progress-bar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Observation &amp; Verification Ledger</div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-log-point" type="button">+ Log Point</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+              <button class="btn danger sm" id="btn-clear-ledger" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Pillar / Test</th>
+                  <th>Configuration</th>
+                  <th>Measured Output</th>
+                  <th>Energy / Margin</th>
+                  <th>Audit</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (InkworksV2) ════════════════════════════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-hdr-bar">
+        <div class="pill-row" id="cad-view-tabs">
+          <button class="pill active" data-cad="emu-bogie" type="button">01 &middot; 25 kV EMU Bogie &amp; Pantograph</button>
+          <button class="pill" data-cad="induction-furnace" type="button">02 &middot; Coreless Induction Furnace</button>
+          <button class="pill" data-cad="dielectric-press" type="button">03 &middot; RF Dielectric Plate Press</button>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live State</button>
+          <span class="card-sub">Click any 3D component or callout to inspect &amp; test</span>
+        </div>
+      </div>
+      <div id="uth-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Trapezoidal Speed&ndash;Time Derivation</h3>
+          <p>For average run without stops over distance $D$ ($\text{km}$) in running time $T$ ($\text{s}$), with constant acceleration $\alpha$, free-running speed $V_m$, and braking retardation $\beta$ ($\text{km/h/s}$):</p>
+          <div class="katex-box" data-tex="t_1 = \frac{V_m}{\alpha}, \quad t_3 = \frac{V_m}{\beta}, \quad D = \frac{V_m}{3600}\left(T - \frac{t_1 + t_3}{2}\right)"></div>
+          <div class="katex-box" data-tex="K = \frac{1}{2\alpha} + \frac{1}{2\beta} \implies V_m = \frac{T}{2K} - \sqrt{\left(\frac{T}{2K}\right)^2 - \frac{3600 D}{K}}"></div>
+          <p>Average speed $V_a = 3600 D / T$ and schedule speed $V_s = 3600 D / (T + t_{\text{stop}})$.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>2. Quadrilateral Coasting Profile (Urban Service)</h3>
+          <p>Urban &amp; suburban EMUs replace free-running with a power-off coasting phase $t_c$ decelerating slowly at train resistance $\beta_c \approx 0.12\text{–}0.20\text{ km/h/s}$ from $V_m$ down to $V_2 = V_m - \beta_c t_c$ before final braking:</p>
+          <div class="katex-box" data-tex="C_0 = \frac{1}{2}\beta_c t_c^2\left(1 - \frac{\beta_c}{\beta}\right), \quad V_m = \frac{T}{2K} - \sqrt{\left(\frac{T}{2K}\right)^2 - \frac{3600 D + C_0}{K}}"></div>
+          <p>Coasting slashes kinetic energy dissipated during braking by lowering $V_2^2$ directly.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>3. Specific Energy Consumption (SEC) &amp; Regen Braking</h3>
+          <p>Accounting for effective rotating mass ratio $W_e / W$ (typically $1.08\text{–}1.20$), track resistance $r$ ($\text{N/t}$), powered distance $D' = D_1 + D_2$, and ruling gradient $G$ ($\%$):</p>
+          <div class="katex-box" data-tex="SEO = \frac{0.01072\, V_m^2}{D}\frac{W_e}{W} + 0.2778\, r \frac{D'}{D} + 27.25\, G \frac{D'}{D}\quad\left(\text{Wh/tonne-km}\right)"></div>
+          <div class="katex-box" data-tex="SEC_{\text{net}} = \frac{SEO}{\eta_{\text{drive}}} - \eta_{\text{regen}}\left(0.01072\frac{W_e}{W}\frac{V_2^2}{D} - 0.2778\,r\frac{D_3}{D} - 27.25\,G\frac{D_3}{D}\right)"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>4. Coreless Induction Heating &amp; Skin Depth (&delta;)</h3>
+          <p>Alternating magnetic flux links a conductive charge and induces azimuthal eddy currents decaying exponentially inside the radius with characteristic electromagnetic skin depth $\delta$:</p>
+          <div class="katex-box" data-tex="\delta = \sqrt{\frac{\rho}{\pi f \mu_0 \mu_r}}, \qquad J(x) = J_0\, e^{-x/\delta}"></div>
+          <p>Low frequencies ($50\text{ Hz}$) give large $\delta$ for uniform billet melting; high frequencies ($150\text{–}400\text{ kHz}$) crowd heating into a razor-thin case-hardening shell ($\delta \le 0.4\text{ mm}$).</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>5. High-Frequency RF Dielectric Heating &amp; Breakdown</h3>
+          <p>Non-conducting slabs (plywood, PVC, rubber) of plate area $A$ and thickness $d$ act as lossy parallel-plate capacitors whose volumetric heat originates uniformly across dipolar polarization lag ($\tan\delta$):</p>
+          <div class="katex-box" data-tex="C = \frac{\varepsilon_0 \varepsilon_r A}{d}, \qquad P_d = 2\pi f C V^2 \tan\delta = \omega \varepsilon_0 \varepsilon_r \tan\delta \, E^2 (A d)"></div>
+          <div class="katex-box" data-tex="E = \frac{V}{d} \le E_{\max}\quad (\text{Increase } f \text{ and lower } V \text{ to avoid arc-through!})"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>6. 25 kV AC Single-Phase EMU Drive &amp; Substation Link</h3>
+          <p>Single-phase $25\text{ kV}, 50\text{ Hz}$ overhead catenary feeds a roof vacuum breaker and step-down transformer into a 4-quadrant PWM VVVF inverter driving 3-phase asynchronous traction motors—enabling bi-directional regenerative power return during electric braking.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ═════════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="uth-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Service Type:</label>
-        <select id="traction-service-select" class="uth-select">
-          <option value="suburban">1. Urban / Suburban Service (Trapezoidal Curve, D = 1.5 km)</option>
-          <option value="mainline">2. Main Line Express Service (Quadrilateral Curve, D = 10.0 km)</option>
-          <option value="dielectric">3. High-Frequency Dielectric Heating Power (20 MHz)</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Crest Vm (km/h):</label>
-        <input type="number" id="vm-in" value="60" min="20" max="160" class="num-input">
-      </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const EPS0 = 8.854187817e-12;
+    const MU0 = 4 * Math.PI * 1e-7;
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Accel &alpha; (km/h/s):</label>
-        <input type="number" id="alpha-in" value="1.8" min="0.5" max="4.0" step="0.1" class="num-input">
-      </div>
+    const IND_MATS = {
+      steel:    { name: 'Carbon Steel', rho: 1.80e-7, mur: 100, cp: 490, density: 7850, glow: '#fb923c' },
+      copper:   { name: 'Copper',       rho: 1.72e-8, mur: 1,   cp: 385, density: 8960, glow: '#f59e0b' },
+      aluminum: { name: 'Aluminum',     rho: 2.82e-8, mur: 1,   cp: 897, density: 2700, glow: '#38bdf8' },
+      brass:    { name: 'Brass',        rho: 7.00e-8, mur: 1,   cp: 380, density: 8500, glow: '#eab308' }
+    };
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Braking &beta; (km/h/s):</label>
-        <input type="number" id="beta-in" value="2.5" min="0.5" max="5.0" step="0.1" class="num-input">
-      </div>
+    const DIEL_MATS = {
+      plywood: { name: 'Plywood (Phenolic)', epsR: 5.0, tanD: 0.050, eMaxKvCm: 15.0, cp: 1700, density: 650,  color: '#926239' },
+      pvc:     { name: 'PVC Sheet',          epsR: 3.5, tanD: 0.060, eMaxKvCm: 1.60, cp: 1050, density: 1380, color: '#3b82f6' },
+      rubber:  { name: 'Vulcanized Rubber',  epsR: 4.0, tanD: 0.040, eMaxKvCm: 12.0, cp: 1650, density: 1150, color: '#475569' },
+      sand:    { name: 'Foundry Sand Core',  epsR: 4.2, tanD: 0.035, eMaxKvCm: 10.0, cp: 840,  density: 1600, color: '#b48a5a' }
+    };
 
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-draw-curve">Calculate Speed Curve &#9654;</button>
-        <button class="btn-action success" id="btn-heating-calc">Dielectric Loss (kW)</button>
-      </div>
-    </div>
+    /* ── State ───────────────────────────────────────────────────────────────── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'curves',
+      heatSub: 'induction',
+      playing: true,
+      speedMult: 1,
+      sfx: true,
+      hum: false,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, lx: 0, ly: 0, moved: false, spaceDown: false, hoverId: null },
+      tr: {
+        preset: 'caseA',
+        D: 2.0,
+        T: 150,
+        alpha: 1.8,
+        beta: 3.0,
+        tc: 0,
+        betaC: 0.15,
+        tStop: 20,
+        gradePct: 0.0,
+        weRatio: 1.10,
+        rSpec: 45,
+        etaTotal: 80,
+        etaRegen: 0,
+        massT: 240,
+        tNow: 32.2,
+        wheelDeg: 0,
+        focusPart: null
+      },
+      ind: {
+        mat: 'steel',
+        f_Hz: 50,
+        I_A: 1200,
+        N: 10,
+        a_mm: 55
+      },
+      diel: {
+        mat: 'plywood',
+        f_MHz: 20.0,
+        V_rms: 1500,
+        A_m2: 0.020,
+        d_mm: 20
+      },
+      activeLabIdx: 0,
+      completedLabs: new Set(),
+      ledger: [],
+      logs: [],
+      cad: { view: 'emu-bogie', mounted: null, viewer: null, exploded: false },
+      hitboxes: []
+    };
 
-    <!-- Dual Canvas & Speed-Time Profile -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Trapezoidal Speed-Time Profile v(t) &amp; Acceleration Phases</span>
-          <span class="badge" id="sec-badge">SEC = 42.14 Wh/Ton-km</span>
-        </div>
-        <canvas id="uth-canvas" width="700" height="420"></canvas>
-      </div>
-
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Traction Energy &amp; Run Telemetry</span>
-        </div>
-        <div class="uth-grid">
-          <div class="uth-box"><span class="uth-lbl">Total Run Time (T)</span><span class="uth-val" id="disp-total-t">117.3 s</span></div>
-          <div class="uth-box"><span class="uth-lbl">Average Speed (V_avg)</span><span class="uth-val" id="disp-vavg">46.02 km/h</span></div>
-          <div class="uth-box"><span class="uth-lbl">Acceleration Time (t1)</span><span class="uth-val" id="disp-t1">33.3 s</span></div>
-          <div class="uth-box"><span class="uth-lbl">Free Running Time (t2)</span><span class="uth-val" id="disp-t2">60.0 s</span></div>
-          <div class="uth-box"><span class="uth-lbl">Braking Time (t3)</span><span class="uth-val" id="disp-t3">24.0 s</span></div>
-          <div class="uth-box"><span class="uth-lbl">Specific Energy Consumption</span><span class="uth-val" id="disp-sec" style="color:#10b981;font-weight:700;">42.14 Wh / Ton-km</span></div>
-        </div>
-
-        <div class="console-box">
-          <div class="console-title">Electric Locomotive Traction Diagnostics:</div>
-          <div class="console-log" id="uth-log">
-            &gt; Initialized Utilization, Traction &amp; Heating Virtual Lab.<br>
-            &gt; Suburban Train: Dead Weight = 120 Tons, Accelerating weight We = 132 Tons (1.10 W).<br>
-            &gt; Crest speed Vm = 60.0 km/h, &alpha; = 1.8 km/h/s, &beta; = 2.5 km/h/s, Inter-station D = 1.5 km.<br>
-            &gt; Total run time T = 117.3 s. Average speed = 46.02 km/h. Specific Energy Consumption = 42.14 Wh/Ton-km.
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S5/UTHD Utilization, Traction, Heating &amp; Drives</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. Mechanics of Train Movement</h3>
-          <p>Tractive effort for acceleration $F_a = 277.8 \frac{W_e \alpha}{v}$, tractive effort for track gradient $F_g = 98.1 W G$, and train resistance $F_r = W \cdot r$. Total tractive effort $F_t = F_a \pm F_g + F_r\text{ (N)}$.</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Specific Energy Consumption (SEC)</h3>
-          <p>$\text{SEC} = \frac{\text{Total Energy Consumption in Watt-hours}}{\text{Train Weight in Tons} \times \text{Distance in km}}$. Reduced by coasting and regenerative braking returning power to $25\text{kV}$ OHE.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Electric Heating Methods</h3>
-          <p><strong>Dielectric Heating:</strong> $P = 2\pi f C V^2 \tan \delta\text{ (Watts)}$ at radio frequencies ($10-40\text{MHz}$) for uniform heating of non-conductors (plastics, plywood).<br><strong>Induction Heating:</strong> Eddy currents and hysteresis for metal billet surface hardening.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Electric Arc &amp; Resistance Welding</h3>
-          <p>AC transformer vs DC inverter welding power sources. Seam, spot, and projection resistance welding heat generation $H = I^2 R t$.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
-
-const canvas = document.getElementById('uth-canvas');
-const ctx = canvas.getContext('2d');
-
-function calcTraction() {
-  const vm = parseFloat(document.getElementById('vm-in').value) || 60;
-  const alpha = parseFloat(document.getElementById('alpha-in').value) || 1.8;
-  const beta = parseFloat(document.getElementById('beta-in').value) || 2.5;
-  const distKm = 1.5;
-
-  const t1 = vm / alpha;
-  const t3 = vm / beta;
-  const dAccBrake = (vm / 7200.0) * (t1 + t3);
-  const dFree = Math.max(0, distKm - dAccBrake);
-  const t2 = (dFree * 3600.0) / Math.max(1, vm);
-  const totalT = t1 + t2 + t3;
-  const vavg = (distKm / Math.max(1, totalT)) * 3600.0;
-  const sec = (0.01072 * (vm * vm) / Math.max(0.1, distKm)) * 1.1 + (0.2778 * 40.0);
-
-  document.getElementById('disp-total-t').textContent = `${totalT.toFixed(1)} s`;
-  document.getElementById('disp-vavg').textContent = `${vavg.toFixed(2)} km/h`;
-  document.getElementById('disp-t1').textContent = `${t1.toFixed(1)} s`;
-  document.getElementById('disp-t2').textContent = `${t2.toFixed(1)} s`;
-  document.getElementById('disp-t3').textContent = `${t3.toFixed(1)} s`;
-  document.getElementById('disp-sec').textContent = `${sec.toFixed(2)} Wh / Ton-km`;
-  document.getElementById('sec-badge').textContent = `SEC = ${sec.toFixed(2)} Wh/Ton-km`;
-
-  return { vm, t1, t2, t3, totalT };
-}
-
-function drawTraction() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const res = calcTraction();
-  const cx = 60, cy = 350, w = 580, h = 260;
-
-  // Grid & Axes
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + w, cy); ctx.stroke(); // Time axis
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - h); ctx.stroke(); // Speed axis
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px monospace';
-  ctx.fillText('0', cx - 15, cy + 12);
-  ctx.fillText(`Vm (${res.vm} km/h)`, cx - 80, cy - h + 30);
-  ctx.fillText('Time t (seconds)', cx + w / 2 - 40, cy + 30);
-
-  // Time points
-  const p1X = cx + (res.t1 / res.totalT) * w;
-  const p2X = cx + ((res.t1 + res.t2) / res.totalT) * w;
-  const p3X = cx + w;
-  const topY = cy - (h * 0.8);
-
-  // Trapezoidal Speed Curve
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 3;
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
-
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(p1X, topY);
-  ctx.lineTo(p2X, topY);
-  ctx.lineTo(p3X, cy);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Phase Markers & Labels
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.textAlign = 'center';
-  ctx.fillText('1. Acceleration (α)', (cx + p1X) / 2, cy - 40);
-  ctx.fillText('2. Free Running', (p1X + p2X) / 2, topY - 15);
-  ctx.fillText('3. Braking (β)', (p2X + p3X) / 2, cy - 40);
-
-  // Time markers on X axis
-  ctx.fillStyle = '#fff';
-  ctx.font = '10px monospace';
-  ctx.fillText(`t1=${res.t1.toFixed(0)}s`, p1X, cy + 15);
-  ctx.fillText(`t2=${res.t2.toFixed(0)}s`, (p1X + p2X) / 2, cy + 15);
-  ctx.fillText(`T=${res.totalT.toFixed(0)}s`, p3X, cy + 15);
-}
-
-const vmIn = document.getElementById('vm-in');
-const alphaIn = document.getElementById('alpha-in');
-const betaIn = document.getElementById('beta-in');
-const logEl = document.getElementById('uth-log');
-
-[vmIn, alphaIn, betaIn].forEach(el => el.addEventListener('input', () => {
-  drawTraction();
-}));
-
-document.getElementById('btn-draw-curve').addEventListener('click', () => {
-  const res = calcTraction();
-  logEl.innerHTML += `<br>&gt; [RE-COMPUTE RUN] Vm = ${res.vm} km/h, &alpha; = ${alphaIn.value}, &beta; = ${betaIn.value} &rarr; Total Run Time = ${res.totalT.toFixed(1)} s.`;
-  drawTraction();
-});
-
-document.getElementById('btn-heating-calc').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [DIELECTRIC HEATING] Frequency = 20.0 MHz, E = 2.0 kV/cm, tan &delta; = 0.04 &rarr; Heat Power P = 201.06 kW generated uniformly inside dielectric load.';
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/electric_traction_heating.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio Synthesizer (Discrete FX + Opt-In Hum) ────────────────────── */
+    let audioCtx = null, humOsc = null, humGain = null, arcCooldown = 0;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playTone(freq, dur = 0.05, type = 'triangle', vol = 0.05) {
+      if (!S.sfx) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (_) {}
+    }
+    function playChime() {
+      playTone(587.3, 0.08, 'sine', 0.055);
+      setTimeout(() => playTone(880, 0.14, 'sine', 0.055), 70);
+    }
+    function playArcSound() {
+      const now = performance.now();
+      if (!S.sfx || now - arcCooldown < 950) return;
+      arcCooldown = now;
+      playTone(130, 0.16, 'sawtooth', 0.07);
+      setTimeout(() => playTone(92, 0.22, 'square', 0.06), 45);
+    }
+    function updateHumAudio(tr, indRes, dielRes) {
+      if (!S.hum || S.mode !== 'simulate' || !S.playing) {
+        if (humGain && audioCtx) humGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+        return;
+      }
+      ensureAudio();
+      if (!audioCtx) return;
+      if (!humOsc) {
+        humOsc = audioCtx.createOscillator();
+        humGain = audioCtx.createGain();
+        humOsc.type = 'sawtooth';
+        humGain.gain.value = 0.0001;
+        humOsc.connect(humGain);
+        humGain.connect(audioCtx.destination);
+        humOsc.start();
+      }
+      let fTarget = 85, gTarget = 0.012;
+      if (S.pillar === 'heating') {
+        if (S.heatSub === 'induction') {
+          fTarget = clamp(65 + Math.log10(Math.max(10, indRes.f_Hz)) * 42, 65, 310);
+          gTarget = 0.015;
+        } else {
+          fTarget = dielRes.arcThrough ? 145 : clamp(120 + dielRes.f_MHz * 4, 110, 320);
+          gTarget = dielRes.arcThrough ? 0.024 : 0.010;
+        }
+      } else {
+        const inst = sampleTractionAt(tr, S.tr.tNow);
+        fTarget = 55 + inst.v * 2.4;
+        gTarget = inst.v > 0.5 ? 0.014 : 0.002;
+      }
+      humOsc.frequency.setTargetAtTime(fTarget, audioCtx.currentTime, 0.08);
+      humGain.gain.setTargetAtTime(gTarget, audioCtx.currentTime, 0.08);
+    }
+
+    function addLog(msg, cls = 'ok') {
+      const d = new Date();
+      const ts = d.toTimeString().slice(0, 8);
+      S.logs.unshift({ ts, msg, cls });
+      if (S.logs.length > 45) S.logs.pop();
+      const el = $('console-log');
+      if (el) {
+        el.innerHTML = S.logs.map(l => `<div class="log-line"><span class="log-t">${l.ts}</span><span class="log-m ${l.cls}">${l.msg}</span></div>`).join('');
+      }
+    }
+
+    /* ── Solvers (Verified Benchmark Mathematics) ───────────────────────────── */
+    function solveTraction() {
+      const { D, T, alpha, beta, tc, betaC, tStop, gradePct, weRatio, rSpec, etaTotal, etaRegen, massT } = S.tr;
+      const K = 1 / (2 * alpha) + 1 / (2 * beta);
+      const C0 = 0.5 * betaC * tc * tc * (1 - betaC / beta);
+      const halfB = T / (2 * K);
+      const disc = halfB * halfB - (3600 * D + C0) / K;
+      let feasible = disc >= 0;
+      let Vm = feasible ? (halfB - Math.sqrt(disc)) : Math.min(halfB, Math.sqrt((3600 * D) / Math.max(0.05, K)));
+      let t1 = Vm / alpha;
+      let V2 = Vm - betaC * tc;
+      if (V2 < 0 || t1 + tc + V2 / beta > T + 0.02) {
+        feasible = false;
+        V2 = Math.max(0, V2);
+      }
+      const t3 = V2 / beta;
+      const t2 = Math.max(0, T - t1 - tc - t3);
+      const Va = (3600 * D) / T;
+      const Vs = (3600 * D) / (T + tStop);
+
+      const D1 = 0.5 * (Vm / 3600) * t1;
+      const D2 = (Vm / 3600) * t2;
+      const Dc = 0.5 * ((Vm + V2) / 3600) * tc;
+      const D3 = 0.5 * (V2 / 3600) * t3;
+      const Dp = D1 + D2;
+
+      const E_kin = 0.01072 * weRatio * (Vm * Vm) / D;
+      const E_res = 0.2778 * rSpec * (Dp / D);
+      const E_grad = 27.25 * gradePct * (Dp / D);
+      const SEO = Math.max(0, E_kin + E_res + E_grad);
+      const eta = Math.max(0.1, etaTotal / 100);
+      const SEC_gross = SEO / eta;
+
+      const E_brake_kin = 0.01072 * weRatio * (V2 * V2) / D;
+      const E_brake_res = 0.2778 * rSpec * (D3 / D);
+      const E_brake_grad = 27.25 * gradePct * (D3 / D); // negative gradePct aids regeneration
+      const E_avail = Math.max(0, E_brake_kin - E_brake_res - E_brake_grad);
+      const E_regen = (etaRegen / 100) * E_avail;
+      const SEC_net = Math.max(0, SEC_gross - E_regen);
+
+      // Forces per tonne (N/t) & Max traction power
+      const Ft_accel_Nt = 277.8 * weRatio * alpha + rSpec + 98.1 * gradePct;
+      const Ft_free_Nt = Math.max(0, rSpec + 98.1 * gradePct);
+      const Ft_brake_Nt = 277.8 * weRatio * beta - rSpec - 98.1 * gradePct;
+      const maxPower_kW = (Ft_accel_Nt * massT * (Vm / 3.6)) / (1000 * eta);
+      const maxCat_A = (maxPower_kW * 1000) / (25000 * 0.92);
+
+      return {
+        D, T, Va, Vs, Vm, V2, t1, t2, tc, t3, D1, D2, Dc, D3, Dp, feasible,
+        E_kin, E_res, E_grad, SEO, SEC_gross, E_regen, SEC_net,
+        Ft_accel_Nt, Ft_free_Nt, Ft_brake_Nt, maxPower_kW, maxCat_A,
+        isQuad: tc > 0.5
+      };
+    }
+
+    function sampleTractionAt(tr, t) {
+      const tC = clamp(t, 0, tr.T);
+      const e1 = tr.t1, e2 = tr.t1 + tr.t2, e3 = e2 + tr.tc;
+      let v = 0, s_km = 0, phase = 'ACCEL', ft_Nt = tr.Ft_accel_Nt, p_kW = 0;
+      const { alpha, betaC, beta, massT, etaTotal, etaRegen, rSpec, gradePct } = S.tr;
+      const eta = etaTotal / 100;
+      if (tC <= e1 && e1 > 0) {
+        phase = 'ACCEL';
+        v = alpha * tC;
+        s_km = 0.5 * (v / 3600) * tC;
+        ft_Nt = tr.Ft_accel_Nt;
+        p_kW = (ft_Nt * massT * (v / 3.6)) / (1000 * eta);
+      } else if (tC <= e2) {
+        phase = 'FREE-RUN';
+        const dt = tC - e1;
+        v = tr.Vm;
+        s_km = tr.D1 + (tr.Vm / 3600) * dt;
+        ft_Nt = tr.Ft_free_Nt;
+        p_kW = (ft_Nt * massT * (v / 3.6)) / (1000 * eta);
+      } else if (tC <= e3) {
+        phase = 'COASTING';
+        const dt = tC - e2;
+        v = Math.max(0, tr.Vm - betaC * dt);
+        s_km = tr.D1 + tr.D2 + 0.5 * ((tr.Vm + v) / 3600) * dt;
+        ft_Nt = -(rSpec + 98.1 * gradePct);
+        p_kW = 0;
+      } else {
+        phase = etaRegen > 0 ? 'REGEN BRAKE' : 'MECH BRAKE';
+        const dt = tC - e3;
+        v = Math.max(0, tr.V2 - beta * dt);
+        s_km = tr.D - 0.5 * (v / 3600) * Math.max(0, tr.T - tC);
+        ft_Nt = -tr.Ft_brake_Nt;
+        p_kW = -(etaRegen / 100) * Math.max(0, tr.Ft_brake_Nt) * massT * (v / 3.6) / 1000;
+      }
+      const i_cat_A = (p_kW * 1000) / (25000 * 0.92);
+      return { t: tC, v, s_km, frac: tr.D > 0 ? clamp(s_km / tr.D, 0, 1) : 0, phase, ft_Nt, p_kW, i_cat_A };
+    }
+
+    function solveInduction() {
+      const m = IND_MATS[S.ind.mat] || IND_MATS.steel;
+      const { f_Hz, I_A, N, a_mm } = S.ind;
+      const a_m = a_mm / 1000;
+      const delta_m = Math.sqrt(m.rho / (Math.PI * f_Hz * MU0 * m.mur));
+      const delta_mm = delta_m * 1000;
+      const coilLen_m = Math.max(0.10, a_m * 2.8);
+      const H0 = (N * I_A) / coilLen_m;
+      const depthFactor = 1 - Math.exp(-2 * a_m / Math.max(1e-6, delta_m));
+      const pSurf = H0 * H0 * Math.sqrt(Math.PI * f_Hz * MU0 * m.mur * m.rho) * 0.5 * depthFactor;
+      const areaCyl = 2 * Math.PI * a_m * coilLen_m;
+      const P_eddy_kW = (pSurf * areaCyl) / 1000;
+      // Copper tube coil resistance rises with sqrt(f)
+      const delta_cu = Math.sqrt(1.72e-8 / (Math.PI * f_Hz * MU0));
+      const coilPeri = 2 * Math.PI * (a_m + 0.018) * N;
+      const rCoil = (1.72e-8 * coilPeri) / (0.016 * Math.min(0.004, delta_cu));
+      const P_coil_kW = (I_A * I_A * rCoil) / 1000;
+      const eta_ind = (P_eddy_kW / Math.max(0.01, P_eddy_kW + P_coil_kW)) * 100;
+      const vol = Math.PI * a_m * a_m * coilLen_m;
+      const rateC_s = (P_eddy_kW * 1000) / (vol * m.density * m.cp);
+      const regime = delta_mm >= 1.5 ? 'DEEP CORE MELTING' : delta_mm <= 0.40 ? 'SURFACE CASE HARDENING' : 'MEDIUM PENETRATION';
+      return { mat: m, f_Hz, I_A, N, a_mm, delta_mm, H0, P_eddy_kW, P_coil_kW, eta_ind, rateC_s, regime };
+    }
+
+    function solveDielectric() {
+      const m = DIEL_MATS[S.diel.mat] || DIEL_MATS.plywood;
+      const { f_MHz, V_rms, A_m2, d_mm } = S.diel;
+      const d_m = d_mm / 1000;
+      const d_cm = d_mm / 10;
+      const C_F = (EPS0 * m.epsR * A_m2) / d_m;
+      const C_pF = C_F * 1e12;
+      const f_Hz = f_MHz * 1e6;
+      const Pd_W = 2 * Math.PI * f_Hz * C_F * V_rms * V_rms * m.tanD;
+      const E_kV_cm = (V_rms / 1000) / d_cm;
+      const arcThrough = E_kV_cm > m.eMaxKvCm;
+      const I_rf_A = 2 * Math.PI * f_Hz * C_F * V_rms;
+      const rateC_s = Pd_W / (A_m2 * d_m * m.density * m.cp);
+      const marginPct = ((m.eMaxKvCm - E_kV_cm) / m.eMaxKvCm) * 100;
+      return { mat: m, f_MHz, V_rms, A_m2, d_mm, d_cm, C_pF, Pd_W, E_kV_cm, arcThrough, I_rf_A, rateC_s, marginPct };
+    }
+
+    /* ── Presets ────────────────────────────────────────────────────────────── */
+    function applyTractionPreset(name) {
+      S.tr.preset = name;
+      if (name === 'caseA') {
+        Object.assign(S.tr, { D: 2.0, T: 150, alpha: 1.8, beta: 3.0, tc: 0, betaC: 0.15, tStop: 20, gradePct: 0, weRatio: 1.10, rSpec: 45, etaTotal: 80, etaRegen: 0, tNow: 32.2 });
+        addLog('Loaded Benchmark Case A (Trapezoidal, D=2.0 km, T=150 s).', 'ok');
+      } else if (name === 'quad') {
+        Object.assign(S.tr, { D: 1.6, T: 120, alpha: 2.4, beta: 3.0, tc: 35, betaC: 0.15, tStop: 20, gradePct: 0, weRatio: 1.10, rSpec: 45, etaTotal: 80, etaRegen: 65, tNow: 52.0 });
+        addLog('Loaded Suburban Quadrilateral Coasting + 65% Regen preset.', 'ok');
+      } else if (name === 'mainline') {
+        Object.assign(S.tr, { D: 8.5, T: 360, alpha: 1.2, beta: 2.0, tc: 40, betaC: 0.12, tStop: 45, gradePct: 0.5, weRatio: 1.08, rSpec: 38, etaTotal: 84, etaRegen: 45, tNow: 110 });
+        addLog('Loaded Mainline Express preset (D=8.5 km, +0.5% gradient).', 'ok');
+      }
+      renderControls();
+      updateUI();
+    }
+
+    /* ── Interactive 2D Simulation Canvas (#uth-canvas) ─────────────────────── */
+    function resizeCanvases() {
+      const c = $('uth-canvas');
+      if (c && c.parentElement) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.round(r.width));
+        const h = Math.max(300, Math.round(r.height));
+        if (c.width !== w * dpr || c.height !== h * dpr) {
+          c.width = w * dpr; c.height = h * dpr;
+        }
+      }
+      const p = $('plot-canvas');
+      if (p && p.parentElement) {
+        const r = p.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(260, Math.round(r.width));
+        const h = 220;
+        if (p.width !== w * dpr || p.height !== h * dpr) {
+          p.width = w * dpr; p.height = h * dpr;
+        }
+      }
+    }
+
+    function drawEngineeringGrid(ctx, W, H) {
+      if (!S.cam.grid) return;
+      const step = 40;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 116, 145, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = -W; x < W * 2; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, -H); ctx.lineTo(x, H * 2); ctx.stroke();
+      }
+      for (let y = -H; y < H * 2; y += step) {
+        ctx.beginPath(); ctx.moveTo(-W, y); ctx.lineTo(W * 2, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function regHitbox(id, label, x, y, w, h, fn) {
+      S.hitboxes.push({ id, label, x, y, w, h, fn });
+    }
+
+    function drawCurvedArrow(ctx, x1, y1, x2, y2, color, lw = 2.5) {
+      ctx.save();
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 9 * Math.cos(ang - 0.45), y2 - 9 * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - 9 * Math.cos(ang + 0.45), y2 - 9 * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTractionScene(ctx, W, H, tr, nowMs) {
+      const inst = sampleTractionAt(tr, S.tr.tNow);
+      const slopeRad = clamp(-S.tr.gradePct * 0.032, -0.14, 0.14); // Visual uphill climbs rightwards
+      const xL = 78, xR = W - 78;
+      const yMid = H * 0.64;
+      const yL = yMid - Math.sin(slopeRad) * (xR - xL) * 0.45;
+      const yR = yMid + Math.sin(slopeRad) * (xR - xL) * 0.45;
+
+      // Sky gradient & Distant substation silhouette
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#00151c');
+      grad.addColorStop(1, '#002430');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      drawEngineeringGrid(ctx, W, H);
+
+      // Station Markers at A & B
+      const drawStation = (sx, sy, title, km) => {
+        ctx.fillStyle = '#073545';
+        ctx.strokeStyle = '#147491';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(sx - 34, sy - 68, 68, 48);
+        ctx.strokeRect(sx - 34, sy - 68, 68, 48);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, sx, sy - 48);
+        ctx.fillStyle = '#9ec0cc';
+        ctx.fillText(km, sx, sy - 33);
+      };
+      drawStation(xL, yL, 'STA A', '0.00 km');
+      drawStation(xR, yR, 'STA B', `${tr.D.toFixed(2)} km`);
+
+      // Track & 25 kV Overhead Catenary along track angle
+      const tx = xL + (xR - xL) * inst.frac;
+      const ty = yL + (yR - yL) * inst.frac;
+
+      // Embankment under track
+      ctx.beginPath();
+      ctx.moveTo(xL - 30, yL + 8);
+      ctx.lineTo(xR + 30, yR + 8);
+      ctx.lineTo(xR + 30, H + 40);
+      ctx.lineTo(xL - 30, H + 40);
+      ctx.closePath();
+      ctx.fillStyle = '#031e28';
+      ctx.fill();
+
+      // Overhead OHE Masts & 25 kV Catenary
+      const catOff = -108;
+      const masts = 5;
+      for (let i = 0; i <= masts; i++) {
+        const f = i / masts;
+        const mx = xL + (xR - xL) * f;
+        const my = yL + (yR - yL) * f;
+        ctx.strokeStyle = '#31687a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(mx, my + 4); ctx.lineTo(mx, my + catOff - 22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx - 12, my + catOff - 14); ctx.lineTo(mx + 14, my + catOff - 14); ctx.stroke();
+      }
+      // Messenger & Contact Wire
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xL - 20, yL + catOff); ctx.lineTo(xR + 20, yR + catOff); ctx.stroke();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(xL - 20, yL + catOff - 16); ctx.lineTo(xR + 20, yR + catOff - 16); ctx.stroke();
+
+      // Track Ballast & Rail
+      ctx.strokeStyle = '#9ec0cc'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xL - 30, yL + 4); ctx.lineTo(xR + 30, yR + 4); ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xL - 30, yL + 8); ctx.lineTo(xR + 30, yR + 8); ctx.stroke();
+
+      // Grade Angle Badge
+      ctx.fillStyle = Math.abs(S.tr.gradePct) > 0.05 ? '#fbbf24' : '#34d399';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Track Grade: ${S.tr.gradePct >= 0 ? '+' : ''}${S.tr.gradePct.toFixed(1)}% · Dist ${inst.s_km.toFixed(2)} / ${tr.D.toFixed(2)} km`, W * 0.5, Math.max(yL, yR) + 42);
+
+      // Draw Locomotive / EMU centered at (tx, ty) rotated by slopeRad
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(slopeRad);
+
+      // Locomotive Chassis & Streamlined Cab
+      const bw = 152, bh = 46;
+      ctx.fillStyle = S.tr.focusPart === 'vvvf' ? '#075985' : '#0b4459';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-bw / 2, -bh - 14, bw, bh, [12, 16, 4, 4]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Nose Windshield & Yellow Visibility Stripe
+      ctx.fillStyle = inst.phase === 'REGEN BRAKE' ? '#34d399' : '#fbbf24';
+      ctx.fillRect(-bw / 2 + 8, -32, bw - 16, 6);
+      ctx.fillStyle = '#011922';
+      ctx.fillRect(bw / 2 - 26, -bh - 6, 18, 16);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('25 kV AC EMU', -bw / 2 + 12, -41);
+      ctx.fillStyle = inst.phase.includes('BRAKE') ? '#fb923c' : '#e2f1f6';
+      ctx.fillText(`${inst.phase} · ${inst.v.toFixed(1)} km/h`, -bw / 2 + 12, -21);
+
+      // Pantograph Arm reaching exact contact wire catOff = -108
+      const pBaseY = -bh - 14;
+      const pMidX = -28, pMidY = -86;
+      const pTopX = -10, pTopY = catOff;
+      ctx.strokeStyle = S.tr.focusPart === 'panto' ? '#fbbf24' : '#e2f1f6';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-18, pBaseY);
+      ctx.lineTo(pMidX, pMidY);
+      ctx.lineTo(pTopX, pTopY);
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(pTopX - 16, pTopY - 2, 32, 4);
+
+      // Pantograph Electric Arc Shimmer during high current
+      if (Math.abs(inst.i_cat_A) > 45 && (Math.sin(nowMs * 0.03) > 0.3)) {
+        ctx.fillStyle = inst.p_kW < 0 ? 'rgba(52,211,153,0.9)' : 'rgba(56,189,248,0.95)';
+        ctx.beginPath(); ctx.arc(pTopX, pTopY, 5 + Math.random() * 4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Flanged Bogie Wheelsets spinning smoothly
+      const wheelXs = [-52, -26, 26, 52];
+      wheelXs.forEach(wx => {
+        ctx.save();
+        ctx.translate(wx, -9);
+        ctx.rotate(S.tr.wheelDeg);
+        ctx.fillStyle = '#041a23';
+        ctx.strokeStyle = S.tr.focusPart === 'bogie' ? '#fbbf24' : '#94a3b8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
+        ctx.restore();
+      });
+
+      // Dynamic Force Vector Arrows (Ft & Grade/Resist)
+      if (inst.ft_Nt > 15) {
+        drawCurvedArrow(ctx, bw / 2 + 12, -32, bw / 2 + 58, -32, '#34d399', 3);
+        ctx.fillStyle = '#34d399'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`Ft +${inst.ft_Nt.toFixed(0)} N/t`, bw / 2 + 12, -40);
+      } else if (inst.ft_Nt < -15) {
+        drawCurvedArrow(ctx, -bw / 2 - 12, -32, -bw / 2 - 58, -32, inst.phase === 'REGEN BRAKE' ? '#38bdf8' : '#f43f5e', 3);
+        ctx.fillStyle = inst.phase === 'REGEN BRAKE' ? '#38bdf8' : '#f43f5e';
+        ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'right';
+        ctx.fillText(`Fb ${inst.ft_Nt.toFixed(0)} N/t`, -bw / 2 - 12, -40);
+      }
+      // Power Flow along Pantograph
+      if (Math.abs(inst.p_kW) > 10) {
+        if (inst.p_kW > 0) drawCurvedArrow(ctx, pTopX + 26, pTopY + 8, pTopX + 26, pBaseY - 4, '#fbbf24', 2.4);
+        else drawCurvedArrow(ctx, pTopX + 26, pBaseY - 4, pTopX + 26, pTopY + 8, '#34d399', 2.4);
+      }
+      ctx.restore();
+
+      // Register Interactive Click Hitboxes (world coords inside translated canvas)
+      regHitbox('panto', 'Inspect 25 kV Pantograph Collector', tx - 35, ty - 115, 70, 50, () => {
+        S.tr.focusPart = 'panto';
+        addLog(`Pantograph @ 25 kV AC: Draw = ${inst.i_cat_A.toFixed(1)} A (${inst.p_kW.toFixed(0)} kW).`, 'ok');
+        playTone(740, 0.05);
+      });
+      regHitbox('vvvf', 'Inspect VVVF IGBT Traction Drive', tx - 70, ty - 62, 140, 40, () => {
+        S.tr.focusPart = 'vvvf';
+        addLog(`VVVF Drive η = ${S.tr.etaTotal}% · Phase = ${inst.phase} · Speed = ${inst.v.toFixed(1)} km/h.`, 'ok');
+        playTone(580, 0.05);
+      });
+      regHitbox('bogie', 'Inspect Motor Bogie & Inertia Ratio', tx - 65, ty - 22, 130, 26, () => {
+        S.tr.focusPart = 'bogie';
+        addLog(`Wheel Bogie Inertia We/W = ${S.tr.weRatio.toFixed(2)} · Resist = ${S.tr.rSpec} N/t.`, 'ok');
+        playTone(480, 0.05);
+      });
+
+      // Top Kinematic Status Overlay inside Canvas (offset right of floating sidebar toggle)
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.86)';
+      ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(56, 14, 355, 58, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`SERVICE: ${tr.isQuad ? 'QUADRILATERAL (COAST)' : 'TRAPEZOIDAL'}  |  t = ${inst.t.toFixed(1)} / ${tr.T} s`, 68, 34);
+      ctx.fillStyle = '#e2f1f6';
+      ctx.fillText(`V = ${inst.v.toFixed(2)} km/h  |  Va = ${tr.Va.toFixed(2)}  |  Vm = ${tr.Vm.toFixed(2)} km/h`, 68, 54);
+      ctx.restore();
+    }
+
+    function drawSecSankeyScene(ctx, W, H, tr, nowMs) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#00151c'); grad.addColorStop(1, '#002430');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      drawEngineeringGrid(ctx, W, H);
+
+      const inst = sampleTractionAt(tr, S.tr.tNow);
+      const sM = 36, sGap = 24, sW = Math.floor((W - sM * 2 - sGap * 3) / 4);
+      const sX = i => sM + i * (sW + sGap);
+      const boxes = [
+        { id: 'sub',   x: sX(0), y: 95,  w: sW, h: 90, title: '25 kV AC GRID',    sub: `Gross ${tr.SEC_gross.toFixed(2)} Wh/t-km`, c: '#fbbf24' },
+        { id: 'xfmr',  x: sX(1), y: 95,  w: sW, h: 90, title: 'VVVF CONVERTER',   sub: `Eff η = ${S.tr.etaTotal}%`,             c: '#38bdf8' },
+        { id: 'motor', x: sX(2), y: 95,  w: sW, h: 90, title: 'AC TRACTION MOTOR',sub: `SEO = ${tr.SEO.toFixed(2)} Wh/t-km`,     c: '#34d399' },
+        { id: 'wheel', x: sX(3), y: 95,  w: sW, h: 90, title: 'TRAIN / WHEEL RIM',sub: `Net SEC ${tr.SEC_net.toFixed(2)} Wh/t-km`,c: '#a7f3d0' }
+      ];
+
+      // Animated Power Flow Links
+      const phasePulse = (nowMs * 0.004) % 1;
+      for (let i = 0; i < boxes.length - 1; i++) {
+        const a = boxes[i], b = boxes[i + 1];
+        const y = a.y + a.h / 2;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(a.x + a.w, y); ctx.lineTo(b.x, y); ctx.stroke();
+        const px = a.x + a.w + (b.x - (a.x + a.w)) * phasePulse;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(px, y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      boxes.forEach(b => {
+        ctx.fillStyle = '#042733'; ctx.strokeStyle = b.c; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = b.c; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(b.title, b.x + b.w / 2, b.y + 34);
+        ctx.fillStyle = '#e2f1f6'; ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText(b.sub, b.x + b.w / 2, b.y + 58);
+        regHitbox(b.id, `Inspect ${b.title}`, b.x, b.y, b.w, b.h, () => {
+          addLog(`${b.title}: ${b.sub} | Net SEC = ${tr.SEC_net.toFixed(2)} Wh/t-km.`, 'ok');
+          playTone(620, 0.05);
+        });
+      });
+
+      // Lower Energy Partition Bars + Regenerative Loop Back to Substation
+      const yReg = 285;
+      const regenActive = S.tr.etaRegen > 0;
+      ctx.strokeStyle = regenActive ? '#34d399' : '#335361';
+      ctx.lineWidth = regenActive ? 4 : 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(boxes[3].x + 90, boxes[3].y + boxes[3].h);
+      ctx.lineTo(boxes[3].x + 90, yReg);
+      ctx.lineTo(boxes[0].x + 70, yReg);
+      ctx.lineTo(boxes[0].x + 70, boxes[0].y + boxes[0].h + 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (regenActive) {
+        const rx = (boxes[3].x + 90) - ((boxes[3].x + 90) - (boxes[0].x + 70)) * phasePulse;
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(rx, yReg, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#011922'; ctx.strokeStyle = regenActive ? '#34d399' : '#147491';
+      ctx.beginPath(); ctx.roundRect(245, yReg - 22, 390, 44, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = regenActive ? '#34d399' : '#9ec0cc';
+      ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(
+        regenActive
+          ? `REGEN RECOVERY (${S.tr.etaRegen}%): −${tr.E_regen.toFixed(2)} Wh/t-km → Net SEC ${tr.SEC_net.toFixed(2)}`
+          : `REGEN OFF (η_regen = 0%) · Kinetic Loss in Brakes: ${tr.E_kin.toFixed(2)} Wh/t-km`,
+        440, yReg + 5
+      );
+      regHitbox('regen-bar', 'Toggle Regenerative Braking', 245, yReg - 22, 390, 44, () => {
+        S.tr.etaRegen = S.tr.etaRegen > 0 ? 0 : 65;
+        addLog(`Regenerative Braking set to ${S.tr.etaRegen}%.`, S.tr.etaRegen > 0 ? 'ok' : 'warn');
+        playTone(720, 0.05);
+        renderControls();
+        updateUI();
+      });
+
+      // Breakdown Horizontal Stacked Bar at bottom
+      const bx = 60, by = 356, bw = W - 120, bh = 36;
+      const tot = Math.max(1, tr.E_kin + tr.E_res + Math.max(0, tr.E_grad));
+      const wKin = (tr.E_kin / tot) * bw;
+      const wRes = (tr.E_res / tot) * bw;
+      const wGrd = Math.max(0, (tr.E_grad / tot) * bw);
+      ctx.fillStyle = '#021a22'; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx, by, wKin, bh);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(bx + wKin, by, wRes, bh);
+      if (wGrd > 1) { ctx.fillStyle = '#fb923c'; ctx.fillRect(bx + wKin + wRes, by, wGrd, bh); }
+      ctx.strokeStyle = '#147491'; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = '#e2f1f6'; ctx.textAlign = 'left'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`Wheel Output Split (SEO = ${tr.SEO.toFixed(2)}): Kinetic ${tr.E_kin.toFixed(2)} + Resist ${tr.E_res.toFixed(2)} + Grade ${tr.E_grad.toFixed(2)} Wh/t-km`, bx, by - 9);
+      ctx.restore();
+    }
+
+    function drawInductionScene(ctx, W, H, indRes, nowMs) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#00151c'); grad.addColorStop(1, '#002430');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      drawEngineeringGrid(ctx, W, H);
+
+      const cx = W * 0.40, cy = H * 0.52;
+      const billW = 148, billH = 228;
+
+      // Refractory Crucible Outer Sleeve
+      ctx.fillStyle = '#1a2f3a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx - billW / 2 - 28, cy - billH / 2 - 16, billW + 56, billH + 34, 8);
+      ctx.fill(); ctx.stroke();
+
+      // Metallic Billet Core & Electromagnetic Skin Depth Annulus
+      ctx.fillStyle = '#0d2630';
+      ctx.fillRect(cx - billW / 2, cy - billH / 2, billW, billH);
+      const visSkin = clamp((indRes.delta_mm / indRes.a_mm) * (billW * 0.5), 4, billW * 0.49);
+      const heatAlpha = clamp(0.35 + indRes.P_eddy_kW / 25, 0.35, 0.92);
+      ctx.fillStyle = indRes.f_Hz >= 50000 ? `rgba(251, 146, 60, ${heatAlpha})` : `rgba(245, 158, 11, ${heatAlpha * 0.85})`;
+      // Left & Right Glowing Skin Shells
+      ctx.fillRect(cx - billW / 2, cy - billH / 2, visSkin, billH);
+      ctx.fillRect(cx + billW / 2 - visSkin, cy - billH / 2, visSkin, billH);
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2;
+      ctx.strokeRect(cx - billW / 2, cy - billH / 2, billW, billH);
+
+      // Helical Copper Coil Turns on Left & Right of Crucible
+      const turns = Math.min(12, Math.max(4, Math.round(S.ind.N / 2)));
+      for (let i = 0; i < turns; i++) {
+        const ty = (cy - billH / 2 + 12) + i * ((billH - 24) / Math.max(1, turns - 1));
+        [-1, 1].forEach(side => {
+          const tx = cx + side * (billW / 2 + 44);
+          ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(tx, ty, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#082f49';
+          ctx.beginPath(); ctx.arc(tx, ty, 4, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Axial Magnetic Flux Lines pulsing with frequency
+      const fluxPhase = Math.sin(nowMs * 0.008 * Math.log10(Math.max(10, indRes.f_Hz)));
+      ctx.strokeStyle = fluxPhase >= 0 ? 'rgba(56, 189, 248, 0.72)' : 'rgba(52, 211, 153, 0.65)';
+      ctx.setLineDash([7, 5]); ctx.lineWidth = 1.8;
+      [-42, 0, 42].forEach(ox => {
+        ctx.beginPath(); ctx.moveTo(cx + ox, cy + billH / 2 + 34); ctx.lineTo(cx + ox, cy - billH / 2 - 34); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      regHitbox('ind-coil', 'Inspect Copper Induction Coil', cx - billW / 2 - 60, cy - billH / 2, 42, billH, () => {
+        addLog(`Coil: N=${indRes.N} turns · I=${indRes.I_A} A · f=${indRes.f_Hz} Hz · P_eddy=${indRes.P_eddy_kW.toFixed(2)} kW.`, 'ok');
+        playTone(620, 0.05);
+      });
+      regHitbox('ind-billet', 'Inspect Billet Skin Shell δ', cx - billW / 2, cy - billH / 2, billW, billH, () => {
+        addLog(`${indRes.mat.name}: Skin depth δ = ${indRes.delta_mm.toFixed(3)} mm (${indRes.regime}).`, 'ok');
+        playTone(540, 0.05);
+      });
+
+      // Right-Side Radial Skin-Depth Inset Card inside Canvas
+      const ix = W * 0.61, iy = 66, iw = W * 0.34, ih = H - 125;
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText('SKIN EFFECT PROFILE J(x) = J₀ e^(-x/δ)', ix + 14, iy + 24);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`Material: ${indRes.mat.name} (μ_r = ${indRes.mat.mur})`, ix + 14, iy + 45);
+      ctx.fillStyle = indRes.delta_mm <= 0.4 ? '#fb923c' : '#34d399';
+      ctx.fillText(`Skin Depth δ = ${indRes.delta_mm.toFixed(3)} mm`, ix + 14, iy + 66);
+      ctx.fillStyle = '#e2f1f6';
+      ctx.fillText(`Regime: ${indRes.regime}`, ix + 14, iy + 86);
+
+      // Exponential Decay Mini Curve inside Inset
+      const gx = ix + 18, gy = iy + 115, gw = iw - 36, gh = ih - 145;
+      ctx.strokeStyle = '#147491'; ctx.strokeRect(gx, gy, gw, gh);
+      ctx.beginPath();
+      const maxX = Math.max(4, indRes.delta_mm * 3.5);
+      for (let k = 0; k <= 60; k++) {
+        const xmm = (k / 60) * maxX;
+        const jFrac = Math.exp(-xmm / Math.max(1e-4, indRes.delta_mm));
+        const px = gx + (k / 60) * gw;
+        const py = gy + gh - jFrac * (gh - 12);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5; ctx.stroke();
+      // x = δ line at 36.8%
+      const dX = gx + (indRes.delta_mm / maxX) * gw;
+      ctx.strokeStyle = '#34d399'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(dX, gy); ctx.lineTo(dX, gy + gh); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#34d399'; ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(`δ (${indRes.delta_mm.toFixed(2)} mm · 36.8%)`, Math.min(gx + gw - 125, dX + 4), gy + 18);
+      ctx.restore();
+    }
+
+    function drawDielectricScene(ctx, W, H, dielRes, nowMs) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#00151c'); grad.addColorStop(1, '#002430');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      drawEngineeringGrid(ctx, W, H);
+
+      const cx = W * 0.45, cy = H * 0.53;
+      const pW = 310;
+      const slabH = clamp(dielRes.d_mm * 3.4, 34, 155);
+      const yTop = cy - slabH / 2 - 22;
+      const yBot = cy + slabH / 2;
+
+      // Press Hydraulic Frame & Ram
+      ctx.fillStyle = '#1e3a47'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+      ctx.fillRect(cx - 28, yTop - 92, 56, 92);
+      ctx.strokeRect(cx - 28, yTop - 92, 56, 92);
+
+      // Upper RF Brass Electrode Platen
+      ctx.fillStyle = dielRes.arcThrough ? '#9f1239' : '#d97706';
+      ctx.strokeStyle = dielRes.arcThrough ? '#f43f5e' : '#fbbf24';
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(cx - pW / 2, yTop, pW, 22);
+      ctx.strokeRect(cx - pW / 2, yTop, pW, 22);
+      ctx.fillStyle = '#fef3c7'; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`UPPER RF ELECTRODE (+${dielRes.V_rms} V @ ${dielRes.f_MHz.toFixed(2)} MHz)`, cx, yTop + 15);
+
+      // Compressed Dielectric Slab
+      ctx.fillStyle = dielRes.arcThrough ? 'rgba(244, 63, 94, 0.35)' : `${dielRes.mat.color}66`;
+      ctx.strokeStyle = dielRes.arcThrough ? '#f43f5e' : '#fb923c';
+      ctx.fillRect(cx - pW / 2 + 12, cy - slabH / 2, pW - 24, slabH);
+      ctx.strokeRect(cx - pW / 2 + 12, cy - slabH / 2, pW - 24, slabH);
+
+      // Rotating Dipole Molecules inside Slab
+      const cols = 6, rows = 2;
+      const dipAng = Math.sin(nowMs * 0.015 * Math.min(8, dielRes.f_MHz * 0.25)) * 0.75;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const dx = cx - pW / 2 + 42 + c * ((pW - 84) / (cols - 1));
+          const dy = cy - slabH / 2 + (r + 0.5) * (slabH / rows);
+          ctx.save(); ctx.translate(dx, dy); ctx.rotate(dipAng);
+          ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(-6, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(6, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#e2f1f6'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Arc-Through Plasma Channel when E > E_max!
+      if (dielRes.arcThrough) {
+        playArcSound();
+        const ax = cx + Math.sin(nowMs * 0.02) * 35;
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(ax, cy - slabH / 2);
+        ctx.lineTo(ax - 12, cy - slabH * 0.15);
+        ctx.lineTo(ax + 14, cy + slabH * 0.15);
+        ctx.lineTo(ax - 4, cy + slabH / 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fecdd3'; ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText(`ARC-THROUGH BREAKDOWN! E = ${dielRes.E_kV_cm.toFixed(2)} > ${dielRes.mat.eMaxKvCm.toFixed(2)} kV/cm`, cx, yTop - 104);
+      }
+
+      // Lower Grounded Platen
+      ctx.fillStyle = '#1e3a47'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.fillRect(cx - pW / 2, yBot, pW, 22);
+      ctx.strokeRect(cx - pW / 2, yBot, pW, 22);
+      ctx.fillStyle = '#a7f3d0'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`LOWER GROUND PLATEN (GND) · C = ${dielRes.C_pF.toFixed(2)} pF`, cx, yBot + 15);
+
+      // Summary telemetry banner right side (placed below floating camera HUD)
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = dielRes.arcThrough ? '#f43f5e' : '#0c4d61';
+      ctx.beginPath(); ctx.roundRect(W - 256, 62, 238, 130, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'left'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`${dielRes.mat.name}`, W - 242, 84);
+      ctx.fillStyle = '#e2f1f6';
+      ctx.fillText(`C  = ${dielRes.C_pF.toFixed(2)} pF`, W - 242, 106);
+      ctx.fillText(`Pd = ${dielRes.Pd_W.toFixed(1)} W`, W - 242, 126);
+      ctx.fillStyle = dielRes.arcThrough ? '#f43f5e' : '#34d399';
+      ctx.fillText(`E  = ${dielRes.E_kV_cm.toFixed(2)} kV/cm (${dielRes.arcThrough ? 'ARC' : 'SAFE'})`, W - 242, 146);
+      ctx.fillStyle = '#9ec0cc';
+      ctx.fillText(`Limit E_max = ${dielRes.mat.eMaxKvCm.toFixed(2)} kV/cm`, W - 242, 166);
+
+      regHitbox('diel-slab', 'Inspect Dielectric Slab', cx - pW / 2 + 12, cy - slabH / 2, pW - 24, slabH, () => {
+        addLog(`${dielRes.mat.name}: C=${dielRes.C_pF.toFixed(2)} pF, Pd=${dielRes.Pd_W.toFixed(1)} W, E=${dielRes.E_kV_cm.toFixed(2)} kV/cm.`, dielRes.arcThrough ? 'bad' : 'ok');
+        playTone(dielRes.arcThrough ? 180 : 660, 0.05);
+      });
+      ctx.restore();
+    }
+
+    function renderMainCanvas(nowMs) {
+      const canvas = $('uth-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = canvas.width / dpr, H = canvas.height / dpr;
+      S.hitboxes = [];
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+
+      const tr = solveTraction();
+      const indRes = solveInduction();
+      const dielRes = solveDielectric();
+      if (S.pillar === 'curves') drawTractionScene(ctx, W, H, tr, nowMs);
+      else if (S.pillar === 'sec') drawSecSankeyScene(ctx, W, H, tr, nowMs);
+      else if (S.heatSub === 'induction') drawInductionScene(ctx, W, H, indRes, nowMs);
+      else drawDielectricScene(ctx, W, H, dielRes, nowMs);
+
+      ctx.restore();
+      updateHumAudio(tr, indRes, dielRes);
+    }
+
+    /* ── Right-Pane Synchronized Plot (#plot-canvas) ────────────────────────── */
+    function renderPlotCanvas() {
+      const c = $('plot-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = c.width / dpr, H = c.height / dpr;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d';
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = { l: 44, r: 18, t: 16, b: 28 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(20, 116, 145, 0.22)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#147491';
+      ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+      const tr = solveTraction();
+      if (S.pillar === 'curves') {
+        $('plot-title').textContent = tr.isQuad ? 'Quadrilateral Speed–Time Curve V(t)' : 'Trapezoidal Speed–Time Curve V(t)';
+        $('plot-unit').textContent = `Vm ${tr.Vm.toFixed(2)} km/h`;
+        const maxV = Math.max(20, tr.Vm * 1.18);
+        const toX = t => pad.l + (t / tr.T) * pw;
+        const toY = v => pad.t + ph - (v / maxV) * ph;
+
+        // Filled shaded area
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        ctx.lineTo(toX(tr.t1), toY(tr.Vm));
+        ctx.lineTo(toX(tr.t1 + tr.t2), toY(tr.Vm));
+        if (tr.tc > 0.1) ctx.lineTo(toX(tr.t1 + tr.t2 + tr.tc), toY(tr.V2));
+        ctx.lineTo(toX(tr.T), toY(0));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)'; ctx.fill();
+
+        // V(t) curve
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        ctx.lineTo(toX(tr.t1), toY(tr.Vm));
+        ctx.lineTo(toX(tr.t1 + tr.t2), toY(tr.Vm));
+        if (tr.tc > 0.1) ctx.lineTo(toX(tr.t1 + tr.t2 + tr.tc), toY(tr.V2));
+        ctx.lineTo(toX(tr.T), toY(0));
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; ctx.stroke();
+
+        // Va dashed line
+        ctx.strokeStyle = '#34d399'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pad.l, toY(tr.Va)); ctx.lineTo(pad.l + pw, toY(tr.Va)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Live time cursor dot
+        const inst = sampleTractionAt(tr, S.tr.tNow);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(toX(inst.t), pad.t); ctx.lineTo(toX(inst.t), pad.t + ph); ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(toX(inst.t), toY(inst.v), 5, 0, Math.PI * 2); ctx.fill();
+
+        // Axis ticks
+        ctx.fillStyle = '#9ec0cc'; ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${maxV.toFixed(0)}`, pad.l - 5, pad.t + 9);
+        ctx.fillText(`Va ${tr.Va.toFixed(1)}`, pad.l - 5, toY(tr.Va) + 3);
+        ctx.textAlign = 'center';
+        ctx.fillText('0 s', pad.l, H - 8);
+        ctx.fillText(`t1 ${tr.t1.toFixed(1)}s`, toX(tr.t1), H - 8);
+        ctx.fillText(`${tr.T} s`, pad.l + pw - 8, H - 8);
+      } else if (S.pillar === 'sec') {
+        $('plot-title').textContent = 'Tractive Effort Ft(t) & Instantaneous Power';
+        $('plot-unit').textContent = `N/t vs s`;
+        const maxF = Math.max(400, Math.abs(tr.Ft_accel_Nt), Math.abs(tr.Ft_brake_Nt)) * 1.15;
+        const toX = t => pad.l + (t / tr.T) * pw;
+        const toY = f => pad.t + ph * 0.55 - (f / maxF) * (ph * 0.48);
+
+        ctx.strokeStyle = '#6591a0'; ctx.beginPath(); ctx.moveTo(pad.l, toY(0)); ctx.lineTo(pad.l + pw, toY(0)); ctx.stroke();
+        ctx.beginPath();
+        for (let k = 0; k <= 120; k++) {
+          const ts = (k / 120) * tr.T;
+          const s = sampleTractionAt(tr, ts);
+          if (k === 0) ctx.moveTo(toX(ts), toY(s.ft_Nt)); else ctx.lineTo(toX(ts), toY(s.ft_Nt));
+        }
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.stroke();
+        const inst = sampleTractionAt(tr, S.tr.tNow);
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(toX(inst.t), toY(inst.ft_Nt), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9ec0cc'; ctx.font = '600 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`+Ft ${tr.Ft_accel_Nt.toFixed(0)} N/t`, pad.l + 6, pad.t + 14);
+        ctx.fillText(`-Fb -${tr.Ft_brake_Nt.toFixed(0)} N/t`, pad.l + 6, pad.t + ph - 6);
+      } else if (S.heatSub === 'induction') {
+        const ind = solveInduction();
+        $('plot-title').textContent = `Log–Log Skin Depth δ(f) · ${ind.mat.name}`;
+        $('plot-unit').textContent = `δ ${ind.delta_mm.toFixed(3)} mm`;
+        const toX = f => pad.l + ((Math.log10(f) - Math.log10(50)) / (Math.log10(500000) - Math.log10(50))) * pw;
+        const toY = d => pad.t + ph - clamp((Math.log10(Math.max(0.01, d)) - (-2)) / (1.3 - (-2)), 0, 1) * ph;
+        ctx.beginPath();
+        for (let k = 0; k <= 80; k++) {
+          const f = Math.pow(10, Math.log10(50) + (k / 80) * (Math.log10(500000) - Math.log10(50)));
+          const dmm = Math.sqrt(ind.mat.rho / (Math.PI * f * MU0 * ind.mat.mur)) * 1000;
+          if (k === 0) ctx.moveTo(toX(f), toY(dmm)); else ctx.lineTo(toX(f), toY(dmm));
+        }
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(toX(ind.f_Hz), toY(ind.delta_mm), 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9ec0cc'; ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText('50 Hz', pad.l + 6, H - 8);
+        ctx.textAlign = 'right'; ctx.fillText('500 kHz', pad.l + pw - 4, H - 8);
+      } else {
+        const dl = solveDielectric();
+        $('plot-title').textContent = `RF Dielectric Loss Pd(V) · Limit E_max = ${dl.mat.eMaxKvCm} kV/cm`;
+        $('plot-unit').textContent = `${dl.Pd_W.toFixed(1)} W`;
+        const maxV = 6000, vArc = dl.mat.eMaxKvCm * dl.d_cm * 1000;
+        const pMax = Math.max(1500, 2 * Math.PI * (dl.f_MHz * 1e6) * (dl.C_pF * 1e-12) * maxV * maxV * dl.mat.tanD);
+        const toX = v => pad.l + (v / maxV) * pw;
+        const toY = p => pad.t + ph - clamp(p / pMax, 0, 1) * ph;
+        ctx.beginPath();
+        for (let k = 0; k <= 60; k++) {
+          const vv = (k / 60) * maxV;
+          const pp = 2 * Math.PI * (dl.f_MHz * 1e6) * (dl.C_pF * 1e-12) * vv * vv * dl.mat.tanD;
+          if (k === 0) ctx.moveTo(toX(vv), toY(pp)); else ctx.lineTo(toX(vv), toY(pp));
+        }
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.stroke();
+        if (vArc <= maxV) {
+          ctx.strokeStyle = '#f43f5e'; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(toX(vArc), pad.t); ctx.lineTo(toX(vArc), pad.t + ph); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.fillStyle = dl.arcThrough ? '#f43f5e' : '#34d399';
+        ctx.beginPath(); ctx.arc(toX(dl.V_rms), toY(dl.Pd_W), 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9ec0cc'; ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText('0 V', pad.l + 4, H - 8);
+        ctx.textAlign = 'right'; ctx.fillText('6000 V', pad.l + pw - 4, H - 8);
+      }
+      ctx.restore();
+    }
+
+    /* ── Controls Builders & Telemetry Rendering ────────────────────────────── */
+    function sliderHtml(id, label, val, min, max, step, unit = '') {
+      return `<div class="slider-row">
+        <label for="${id}">${label}</label>
+        <input type="range" id="${id}-rng" min="${min}" max="${max}" step="${step}" value="${val}">
+        <input type="number" id="${id}" class="num-in" min="${min}" max="${max}" step="${step}" value="${val}">
+      </div>`;
+    }
+    function bindSliderPair(id, setter) {
+      const r = $(id + '-rng'), n = $(id);
+      if (!r || !n) return;
+      r.oninput = () => { n.value = r.value; setter(parseFloat(r.value)); updateUI(); };
+      n.onchange = () => {
+        const v = clamp(parseFloat(n.value) || parseFloat(r.min), parseFloat(r.min), parseFloat(r.max));
+        n.value = v; r.value = v; setter(v); updateUI();
+      };
+    }
+
+    function renderControls() {
+      const pc = $('params-container'), tray = $('left-tray');
+      if (S.pillar === 'curves' || S.pillar === 'sec') {
+        pc.innerHTML = `
+          <div class="ctrl-card">
+            <h4>Track &amp; Service Profile Parameters</h4>
+            ${sliderHtml('p-D', 'Run Distance D (km)', S.tr.D, 0.5, 12.0, 0.1)}
+            ${sliderHtml('p-T', 'Run Time T (s)', S.tr.T, 60, 480, 1)}
+            ${sliderHtml('p-alpha', 'Accel α (km/h/s)', S.tr.alpha, 0.6, 3.6, 0.1)}
+            ${sliderHtml('p-beta', 'Braking β (km/h/s)', S.tr.beta, 0.8, 4.5, 0.1)}
+            ${sliderHtml('p-tc', 'Coasting tc (s)', S.tr.tc, 0, 75, 1)}
+            ${sliderHtml('p-tstop', 'Stop Time (s)', S.tr.tStop, 0, 90, 5)}
+          </div>
+          <div class="ctrl-card">
+            <h4>Gradient, Inertia &amp; Drive Energy</h4>
+            ${sliderHtml('p-grade', 'Gradient G (%)', S.tr.gradePct, -3.0, 3.0, 0.1)}
+            ${sliderHtml('p-we', 'Inertia Ratio We/W', S.tr.weRatio, 1.00, 1.30, 0.02)}
+            ${sliderHtml('p-rspec', 'Train Resist r (N/t)', S.tr.rSpec, 20, 90, 1)}
+            ${sliderHtml('p-eta', 'Drive Eff η (%)', S.tr.etaTotal, 60, 95, 1)}
+            ${sliderHtml('p-regen', 'Regen Eff η_r (%)', S.tr.etaRegen, 0, 85, 5)}
+          </div>`;
+        [
+          ['p-D', v => { S.tr.D = v; S.tr.preset = 'custom'; }],
+          ['p-T', v => { S.tr.T = v; S.tr.preset = 'custom'; }],
+          ['p-alpha', v => S.tr.alpha = v],
+          ['p-beta', v => S.tr.beta = v],
+          ['p-tc', v => S.tr.tc = v],
+          ['p-tstop', v => S.tr.tStop = v],
+          ['p-grade', v => S.tr.gradePct = v],
+          ['p-we', v => S.tr.weRatio = v],
+          ['p-rspec', v => S.tr.rSpec = v],
+          ['p-eta', v => S.tr.etaTotal = v],
+          ['p-regen', v => S.tr.etaRegen = v]
+        ].forEach(([id, fn]) => bindSliderPair(id, fn));
+
+        tray.innerHTML = `
+          <div class="tray-group">
+            <span class="tray-label">Presets:</span>
+            <button class="pill sm ${S.tr.preset === 'caseA' ? 'active' : ''}" id="pre-caseA" type="button">Case A (Trapezoidal)</button>
+            <button class="pill sm ${S.tr.preset === 'quad' ? 'active' : ''}" id="pre-quad" type="button">Quadrilateral Coast</button>
+            <button class="pill sm ${S.tr.preset === 'mainline' ? 'active' : ''}" id="pre-main" type="button">Mainline Express</button>
+          </div>
+          <div class="tray-group">
+            <span class="tray-label">Speed:</span>
+            <button class="pill sm ${S.speedMult === 1 ? 'active' : ''}" data-spd="1" type="button">1x</button>
+            <button class="pill sm ${S.speedMult === 2 ? 'active' : ''}" data-spd="2" type="button">2x</button>
+            <button class="pill sm ${S.speedMult === 5 ? 'active' : ''}" data-spd="5" type="button">5x</button>
+          </div>`;
+        $('pre-caseA').onclick = () => { playTone(520, 0.04); applyTractionPreset('caseA'); };
+        $('pre-quad').onclick = () => { playTone(520, 0.04); applyTractionPreset('quad'); };
+        $('pre-main').onclick = () => { playTone(520, 0.04); applyTractionPreset('mainline'); };
+        tray.querySelectorAll('[data-spd]').forEach(b => b.onclick = () => { S.speedMult = +b.dataset.spd; renderControls(); });
+      } else if (S.heatSub === 'induction') {
+        const logF = Math.log10(S.ind.f_Hz).toFixed(3);
+        pc.innerHTML = `
+          <div class="ctrl-card">
+            <h4>Coreless Induction Furnace</h4>
+            <div class="slider-row">
+              <label for="ind-mat">Charge Material</label>
+              <select id="ind-mat" class="sel-in" style="grid-column:span 2">
+                ${Object.entries(IND_MATS).map(([k, v]) => `<option value="${k}" ${S.ind.mat === k ? 'selected' : ''}>${v.name} (μ_r=${v.mur})</option>`).join('')}
+              </select>
+            </div>
+            <div class="slider-row">
+              <label for="ind-f">Frequency f (Hz)</label>
+              <input type="range" id="ind-f-log" min="1.699" max="5.699" step="0.01" value="${logF}">
+              <input type="number" id="ind-f" class="num-in" min="50" max="500000" step="10" value="${S.ind.f_Hz}">
+            </div>
+            ${sliderHtml('ind-I', 'Coil Current I (A)', S.ind.I_A, 100, 3000, 50)}
+            ${sliderHtml('ind-N', 'Coil Turns N', S.ind.N, 4, 24, 1)}
+            ${sliderHtml('ind-a', 'Billet Radius a (mm)', S.ind.a_mm, 15, 140, 5)}
+          </div>`;
+        $('ind-mat').onchange = e => { S.ind.mat = e.target.value; updateUI(); };
+        $('ind-f-log').oninput = e => { S.ind.f_Hz = Math.round(Math.pow(10, parseFloat(e.target.value))); $('ind-f').value = S.ind.f_Hz; updateUI(); };
+        $('ind-f').onchange = e => { S.ind.f_Hz = clamp(parseFloat(e.target.value) || 50, 50, 500000); $('ind-f-log').value = Math.log10(S.ind.f_Hz).toFixed(3); updateUI(); };
+        bindSliderPair('ind-I', v => S.ind.I_A = v);
+        bindSliderPair('ind-N', v => S.ind.N = v);
+        bindSliderPair('ind-a', v => S.ind.a_mm = v);
+
+        tray.innerHTML = `
+          <div class="tray-group">
+            <span class="tray-label">Quick Frequency f:</span>
+            <button class="pill sm ${S.ind.f_Hz <= 60 ? 'active' : ''}" data-fq="50" type="button">50 Hz (Deep Melt)</button>
+            <button class="pill sm ${S.ind.f_Hz === 1000 ? 'active' : ''}" data-fq="1000" type="button">1 kHz</button>
+            <button class="pill sm ${S.ind.f_Hz === 10000 ? 'active' : ''}" data-fq="10000" type="button">10 kHz</button>
+            <button class="pill sm ${S.ind.f_Hz >= 200000 ? 'active' : ''}" data-fq="200000" type="button">200 kHz (Case Hardening)</button>
+          </div>`;
+        tray.querySelectorAll('[data-fq]').forEach(b => b.onclick = () => {
+          S.ind.f_Hz = +b.dataset.fq; playTone(600, 0.04); renderControls(); updateUI();
+        });
+      } else {
+        pc.innerHTML = `
+          <div class="ctrl-card">
+            <h4>High-Frequency RF Dielectric Press</h4>
+            <div class="slider-row">
+              <label for="dl-mat">Dielectric Workpiece</label>
+              <select id="dl-mat" class="sel-in" style="grid-column:span 2">
+                ${Object.entries(DIEL_MATS).map(([k, v]) => `<option value="${k}" ${S.diel.mat === k ? 'selected' : ''}>${v.name} (εr=${v.epsR}, E_max=${v.eMaxKvCm} kV/cm)</option>`).join('')}
+              </select>
+            </div>
+            ${sliderHtml('dl-f', 'RF Frequency f (MHz)', S.diel.f_MHz, 1.0, 50.0, 0.1)}
+            ${sliderHtml('dl-V', 'Electrode Voltage V (V)', S.diel.V_rms, 200, 6000, 50)}
+            ${sliderHtml('dl-A', 'Platen Area A (m²)', S.diel.A_m2, 0.005, 0.100, 0.001)}
+            ${sliderHtml('dl-d', 'Slab Thickness d (mm)', S.diel.d_mm, 5, 60, 1)}
+          </div>`;
+        $('dl-mat').onchange = e => { S.diel.mat = e.target.value; updateUI(); };
+        bindSliderPair('dl-f', v => S.diel.f_MHz = v);
+        bindSliderPair('dl-V', v => S.diel.V_rms = v);
+        bindSliderPair('dl-A', v => S.diel.A_m2 = v);
+        bindSliderPair('dl-d', v => S.diel.d_mm = v);
+
+        tray.innerHTML = `
+          <div class="tray-group">
+            <span class="tray-label">Dielectric Scenarios:</span>
+            <button class="pill sm" id="pre-caseB" type="button">Case B (Plywood 20 MHz / 1500 V)</button>
+            <button class="pill sm" id="pre-arc" type="button">PVC Arc-Through Test (2 MHz / 4000 V)</button>
+            <button class="pill sm" id="pre-ism" type="button">PVC Safe ISM Cure (27.12 MHz / 1350 V)</button>
+          </div>`;
+        $('pre-caseB').onclick = () => { Object.assign(S.diel, { mat: 'plywood', f_MHz: 20.0, V_rms: 1500, A_m2: 0.020, d_mm: 20 }); renderControls(); updateUI(); };
+        $('pre-arc').onclick = () => { Object.assign(S.diel, { mat: 'pvc', f_MHz: 2.0, V_rms: 4000, A_m2: 0.020, d_mm: 20 }); renderControls(); updateUI(); };
+        $('pre-ism').onclick = () => { Object.assign(S.diel, { mat: 'pvc', f_MHz: 27.12, V_rms: 1350, A_m2: 0.020, d_mm: 20 }); renderControls(); updateUI(); };
+      }
+    }
+
+    function renderKaTeXElement(el, tex) {
+      if (!el) return;
+      if (window.katex) {
+        try { katex.render(tex, el, { displayMode: false, throwOnError: false }); return; } catch (_) {}
+      }
+      el.textContent = tex;
+    }
+
+    function updateMetricsAndProofs() {
+      const tr = solveTraction();
+      const ind = solveInduction();
+      const dl = solveDielectric();
+      const mg = $('metrics-grid');
+      const sb = $('right-status-banner');
+      const topB = $('sim-top-badge');
+
+      if (S.pillar === 'curves' || S.pillar === 'sec') {
+        topB.textContent = `${tr.isQuad ? 'Quadrilateral' : 'Trapezoidal'} · Va=${tr.Va.toFixed(2)} km/h · SEC=${tr.SEC_net.toFixed(2)} Wh/t-km`;
+        sb.className = `status-banner ${tr.feasible ? '' : 'fault'}`;
+        $('banner-msg').textContent = tr.feasible
+          ? `Va = ${tr.Va.toFixed(2)} km/h · Vm = ${tr.Vm.toFixed(2)} km/h · t1/t2/t3 = ${tr.t1.toFixed(2)}/${tr.t2.toFixed(2)}/${tr.t3.toFixed(2)} s`
+          : 'Schedule Infeasible for (D, T, α, β, tc) — Increase T or Accel/Brake!';
+        $('banner-tag').textContent = tr.feasible ? 'CONVERGED' : 'INFEASIBLE';
+
+        if (S.pillar === 'curves') {
+          mg.innerHTML = `
+            <div class="metric"><div class="metric-lbl">Average Speed Va</div><div class="metric-val ok">${tr.Va.toFixed(2)} km/h</div></div>
+            <div class="metric"><div class="metric-lbl">Crest Speed Vm</div><div class="metric-val">${tr.Vm.toFixed(2)} km/h</div></div>
+            <div class="metric"><div class="metric-lbl">Accel / Free / Brake (s)</div><div class="metric-val">${tr.t1.toFixed(2)} / ${tr.t2.toFixed(2)} / ${tr.t3.toFixed(2)}</div></div>
+            <div class="metric"><div class="metric-lbl">Schedule Speed Vs</div><div class="metric-val">${tr.Vs.toFixed(2)} km/h</div></div>
+            <div class="metric"><div class="metric-lbl">Wheel SEO (Kin+Res)</div><div class="metric-val">${tr.SEO.toFixed(2)} Wh/t-km</div></div>
+            <div class="metric"><div class="metric-lbl">Gross / Net SEC</div><div class="metric-val ok">${tr.SEC_net.toFixed(2)} Wh/t-km</div></div>`;
+        } else {
+          mg.innerHTML = `
+            <div class="metric"><div class="metric-lbl">Wheel Output SEO</div><div class="metric-val">${tr.SEO.toFixed(2)} Wh/t-km</div></div>
+            <div class="metric"><div class="metric-lbl">Gross SEC (no regen)</div><div class="metric-val">${tr.SEC_gross.toFixed(2)} Wh/t-km</div></div>
+            <div class="metric"><div class="metric-lbl">Kinetic / Resist Split</div><div class="metric-val">${tr.E_kin.toFixed(2)} + ${tr.E_res.toFixed(2)}</div></div>
+            <div class="metric"><div class="metric-lbl">Gradient Component</div><div class="metric-val ${tr.E_grad > 5 ? 'warn' : ''}">${tr.E_grad >= 0 ? '+' : ''}${tr.E_grad.toFixed(2)} Wh/t-km</div></div>
+            <div class="metric"><div class="metric-lbl">Regen Recovered</div><div class="metric-val ok">&minus;${tr.E_regen.toFixed(2)} Wh/t-km</div></div>
+            <div class="metric"><div class="metric-lbl">Net SEC Consumed</div><div class="metric-val ok">${tr.SEC_net.toFixed(2)} Wh/t-km</div></div>`;
+        }
+        const texQ = `V_a=${tr.Va.toFixed(2)},\\; V_m=${tr.Vm.toFixed(2)}\\text{ km/h},\\; SEO=${tr.E_kin.toFixed(2)}+${tr.E_res.toFixed(2)}=${tr.SEO.toFixed(2)}\\text{ Wh/t-km}`;
+        $('quick-katex').innerHTML = `<div class="k-title">Live Closed-Form Kinematic &amp; Energy Substitution</div><div id="qk-math"></div>`;
+        renderKaTeXElement($('qk-math'), texQ);
+        $('full-katex').innerHTML = `<div class="k-title">Step-by-Step SEC &amp; Time Breakdown</div><div id="fk-math"></div>`;
+        renderKaTeXElement($('fk-math'), `t_1=${tr.t1.toFixed(2)}\\text{ s},\\; t_2=${tr.t2.toFixed(2)}\\text{ s},\\; t_c=${tr.tc.toFixed(0)}\\text{ s},\\; t_3=${tr.t3.toFixed(2)}\\text{ s},\\; SEC_{\\text{net}}=${tr.SEC_net.toFixed(2)}\\text{ Wh/t-km}`);
+      } else if (S.heatSub === 'induction') {
+        topB.textContent = `Induction · ${ind.mat.name} · δ = ${ind.delta_mm.toFixed(3)} mm`;
+        sb.className = 'status-banner';
+        $('banner-msg').textContent = `${ind.regime}: δ = ${ind.delta_mm.toFixed(3)} mm @ ${(ind.f_Hz >= 1000 ? (ind.f_Hz/1000).toFixed(1)+' kHz' : ind.f_Hz+' Hz')}`;
+        $('banner-tag').textContent = ind.delta_mm <= 0.4 ? 'SURFACE SKIN' : 'CORE MELT';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Skin Depth δ</div><div class="metric-val ok">${ind.delta_mm.toFixed(3)} mm</div></div>
+          <div class="metric"><div class="metric-lbl">Eddy Heat P_eddy</div><div class="metric-val">${ind.P_eddy_kW.toFixed(2)} kW</div></div>
+          <div class="metric"><div class="metric-lbl">Field H₀ (NI/L)</div><div class="metric-val">${ind.H0.toFixed(0)} A/m</div></div>
+          <div class="metric"><div class="metric-lbl">Coil Eff η_ind</div><div class="metric-val">${ind.eta_ind.toFixed(1)} %</div></div>
+          <div class="metric"><div class="metric-lbl">Temp Rise dT/dt</div><div class="metric-val warn">${ind.rateC_s.toFixed(2)} °C/s</div></div>
+          <div class="metric"><div class="metric-lbl">Thermal Regime</div><div class="metric-val">${ind.delta_mm >= 1.5 ? 'Deep Melt' : 'Surface'}</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">Skin Depth Formula</div><div id="qk-math"></div>`;
+        renderKaTeXElement($('qk-math'), `\\delta = \\sqrt{\\frac{${ind.mat.rho.toExponential(2)}}{\\pi\\cdot ${ind.f_Hz}\\cdot\\mu_0\\cdot ${ind.mat.mur}}} = ${ind.delta_mm.toFixed(3)}\\text{ mm}`);
+        $('full-katex').innerHTML = `<div class="k-title">Induction Efficiency &amp; Power</div><div id="fk-math"></div>`;
+        renderKaTeXElement($('fk-math'), `P_{\\text{eddy}}=${ind.P_eddy_kW.toFixed(2)}\\text{ kW},\\; P_{\\text{coil}}=${ind.P_coil_kW.toFixed(2)}\\text{ kW},\\; \\eta=${ind.eta_ind.toFixed(1)}\\%`);
+      } else {
+        topB.textContent = `Dielectric Press · ${dl.mat.name} · Pd = ${dl.Pd_W.toFixed(1)} W · E = ${dl.E_kV_cm.toFixed(2)} kV/cm`;
+        sb.className = `status-banner ${dl.arcThrough ? 'fault' : ''}`;
+        $('banner-msg').textContent = dl.arcThrough
+          ? `ARC-THROUGH BREAKDOWN! E = ${dl.E_kV_cm.toFixed(2)} kV/cm > E_max ${dl.mat.eMaxKvCm.toFixed(2)} kV/cm`
+          : `DIELECTRIC SAFE: C = ${dl.C_pF.toFixed(2)} pF · Pd = ${dl.Pd_W.toFixed(1)} W · E = ${dl.E_kV_cm.toFixed(2)} kV/cm`;
+        $('banner-tag').textContent = dl.arcThrough ? 'ARC-THROUGH' : 'SAFE';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Capacitance C</div><div class="metric-val">${dl.C_pF.toFixed(2)} pF</div></div>
+          <div class="metric"><div class="metric-lbl">Dielectric Power Pd</div><div class="metric-val ok">${dl.Pd_W.toFixed(1)} W</div></div>
+          <div class="metric"><div class="metric-lbl">Field Gradient E</div><div class="metric-val ${dl.arcThrough ? 'bad' : 'ok'}">${dl.E_kV_cm.toFixed(2)} kV/cm</div></div>
+          <div class="metric"><div class="metric-lbl">Safety Status</div><div class="metric-val ${dl.arcThrough ? 'bad' : 'ok'}">${dl.arcThrough ? 'ARC-THROUGH' : 'SAFE'}</div></div>
+          <div class="metric"><div class="metric-lbl">HF Platen Current</div><div class="metric-val">${dl.I_rf_A.toFixed(2)} A</div></div>
+          <div class="metric"><div class="metric-lbl">Cure Heating Rate</div><div class="metric-val">${dl.rateC_s.toFixed(3)} °C/s</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">Live RF Dielectric Substitution</div><div id="qk-math"></div>`;
+        renderKaTeXElement($('qk-math'), `C=${dl.C_pF.toFixed(2)}\\text{ pF},\\; P_d=2\\pi f C V^2 \\tan\\delta = ${dl.Pd_W.toFixed(1)}\\text{ W},\\; E=${dl.E_kV_cm.toFixed(2)}\\text{ kV/cm}`);
+        $('full-katex').innerHTML = `<div class="k-title">Dielectric Field Limit Check</div><div id="fk-math"></div>`;
+        renderKaTeXElement($('fk-math'), `E = \\frac{${dl.V_rms}\\text{ V}}{${dl.d_cm.toFixed(1)}\\text{ cm}} = ${dl.E_kV_cm.toFixed(2)}\\text{ kV/cm} ${dl.arcThrough ? '>' : '\\le'} ${dl.mat.eMaxKvCm.toFixed(2)}\\text{ kV/cm}`);
+      }
+    }
+
+    /* ── 9-Lab Energy & Thermal Challenge Engine ────────────────────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: Benchmark Case A Trapezoidal Curve',
+        track: 'Track 1 · Traction Kinematics',
+        obj: 'Configure Benchmark Case A (D=2.0 km, T=150 s, α=1.8, β=3.0, tc=0) and verify Va=48.00 km/h & Vm=57.95 km/h.',
+        load: () => { setPillar('curves'); applyTractionPreset('caseA'); },
+        fix:  () => { setPillar('curves'); Object.assign(S.tr, { D: 2.0, T: 150, alpha: 1.8, beta: 3.0, tc: 0, gradePct: 0, weRatio: 1.10, rSpec: 45, etaTotal: 80, etaRegen: 0 }); renderControls(); updateUI(); },
+        checks: [
+          ['Trapezoidal run (tc = 0, D = 2.0 km, T = 150 s)', () => S.tr.tc === 0 && Math.abs(S.tr.D - 2.0) < 0.05 && Math.abs(S.tr.T - 150) < 1],
+          ['Va = 48.00 km/h & Vm = 57.95 km/h (±0.15)', () => { const r = solveTraction(); return Math.abs(r.Va - 48.0) < 0.15 && Math.abs(r.Vm - 57.95) < 0.15; }]
+        ],
+        proof: () => 'Exact quadratic gives K=0.4444, Vm=57.95 km/h, t1=32.19 s, t2=98.49 s, t3=19.32 s.'
+      },
+      {
+        title: 'Lab 2: Urban Quadrilateral Coasting Profile',
+        track: 'Track 1 · Traction Kinematics',
+        obj: 'Switch to Suburban Quadrilateral curve with coasting tc ≥ 25 s (D=1.5–1.7 km) so V2 drops noticeably below Vm.',
+        load: () => { setPillar('curves'); applyTractionPreset('caseA'); Object.assign(S.tr, { D: 1.5, T: 125, alpha: 2.0, beta: 2.8, tc: 0, betaC: 0.15 }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('curves'); applyTractionPreset('caseA'); Object.assign(S.tr, { D: 1.5, T: 125, alpha: 2.0, beta: 2.8, tc: 30, betaC: 0.15 }); renderControls(); updateUI(); },
+        checks: [
+          ['Quadrilateral Coasting enabled (tc ≥ 25 s)', () => S.tr.tc >= 25 && S.tr.D <= 1.7],
+          ['Coasting reduces final braking speed (Vm − V2 ≥ 3.5 km/h)', () => { const r = solveTraction(); return r.feasible && (r.Vm - r.V2) >= 3.5; }]
+        ],
+        proof: () => 'Coasting disconnects traction motor power while decelerating gently along r, cutting braking loss V2².'
+      },
+      {
+        title: 'Lab 3: Steep Ruling Up-Gradient (+2.0% Grade)',
+        track: 'Track 1 · Traction Kinematics',
+        obj: 'Climb a +2.0% ruling up-gradient (G ≥ +2.0%, α = 2.0 km/h/s) over D=2.0 km and observe tractive effort exceed 820 N/t during acceleration.',
+        load: () => { setPillar('curves'); applyTractionPreset('caseA'); },
+        fix:  () => { setPillar('curves'); applyTractionPreset('caseA'); S.tr.alpha = 2.0; S.tr.gradePct = 2.0; renderControls(); updateUI(); },
+        checks: [
+          ['Up-gradient G ≥ +2.0% configured', () => S.tr.gradePct >= 2.0],
+          ['Peak accelerating Ft ≥ 820 N/t & gradient energy SEO ≥ 75 Wh/t-km', () => { const r = solveTraction(); return r.Ft_accel_Nt >= 820 && r.SEO >= 75; }]
+        ],
+        proof: () => '+2.0% grade adds 196.2 N/t gravity pull and +54.5 Wh/t-km per km powered.'
+      },
+      {
+        title: 'Lab 4: Urban Energy Saver (SEC < 32 Wh/t-km)',
+        track: 'Track 2 · SEC & Regen Braking',
+        obj: 'Meet exact T=120 s over D=1.6 km (α=2.4) while using coasting tc ≥ 30 s and Regen ≥ 60% to cut net SEC < 32 Wh/t-km.',
+        load: () => { setPillar('sec'); applyTractionPreset('caseA'); Object.assign(S.tr, { D: 1.6, T: 120, alpha: 2.4, beta: 3.0, tc: 0, etaRegen: 0 }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('sec'); applyTractionPreset('caseA'); Object.assign(S.tr, { D: 1.6, T: 120, alpha: 2.4, beta: 3.0, tc: 35, betaC: 0.15, etaRegen: 65 }); renderControls(); updateUI(); },
+        checks: [
+          ['D = 1.6 km, T = 120 s, tc ≥ 30 s & Regen ≥ 60%', () => Math.abs(S.tr.D - 1.6) < 0.05 && Math.abs(S.tr.T - 120) < 1 && S.tr.tc >= 30 && S.tr.etaRegen >= 60],
+          ['Net SEC lowered cleanly below 32.0 Wh/t-km', () => solveTraction().SEC_net < 32.0]
+        ],
+        proof: () => 'Combining 35 s coasting with 65% regenerative return drops net SEC to ~28.3 Wh/t-km at exact 120.0 s.'
+      },
+      {
+        title: 'Lab 5: Downhill Regenerative Energy Recovery',
+        track: 'Track 2 · SEC & Regen Braking',
+        obj: 'Descend a -1.5% downgrade (G ≤ -1.5%) with Regenerative Braking η_regen ≥ 70% to recover ≥ 15.0 Wh/t-km to catenary.',
+        load: () => { setPillar('sec'); applyTractionPreset('caseA'); S.tr.gradePct = -1.5; S.tr.etaRegen = 0; renderControls(); updateUI(); },
+        fix:  () => { setPillar('sec'); applyTractionPreset('caseA'); S.tr.gradePct = -1.5; S.tr.etaRegen = 75; renderControls(); updateUI(); },
+        checks: [
+          ['Downhill gradient G ≤ -1.5% with Regen ≥ 70%', () => S.tr.gradePct <= -1.5 && S.tr.etaRegen >= 70],
+          ['Substation return E_regen ≥ 15.0 Wh/t-km', () => solveTraction().E_regen >= 15.0]
+        ],
+        proof: () => 'Gravity potential assists kinetic recovery during braking, feeding >15 Wh/t-km back onto the 25 kV catenary.'
+      },
+      {
+        title: 'Lab 6: Heavy Rotational Inertia & Freight Resistance',
+        track: 'Track 2 · SEC & Regen Braking',
+        obj: 'Raise inertia allowance We/W ≥ 1.22 and specific resistance r ≥ 65 N/t with regen OFF, pushing gross SEC ≥ 50 Wh/t-km.',
+        load: () => { setPillar('sec'); applyTractionPreset('caseA'); },
+        fix:  () => { setPillar('sec'); applyTractionPreset('caseA'); S.tr.weRatio = 1.24; S.tr.rSpec = 70; renderControls(); updateUI(); },
+        checks: [
+          ['Inertia We/W ≥ 1.22 & resistance r ≥ 65 N/t', () => S.tr.weRatio >= 1.22 && S.tr.rSpec >= 65],
+          ['Net SEC climbs ≥ 50.0 Wh/t-km', () => solveTraction().SEC_net >= 50.0]
+        ],
+        proof: () => 'Higher axle/gear rotational inertia and rolling drag scale both SEO terms directly.'
+      },
+      {
+        title: 'Lab 7: Deep Core Billet Induction Melting (50 Hz)',
+        track: 'Track 3 · Electric Heating',
+        obj: 'Configure Coreless Induction Coil for Carbon Steel at low frequency f ≤ 200 Hz (50 Hz) achieving deep penetration δ ≥ 1.5 mm.',
+        load: () => { setPillar('heating'); setHeatSub('induction'); Object.assign(S.ind, { mat: 'steel', f_Hz: 50000 }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('heating'); setHeatSub('induction'); Object.assign(S.ind, { mat: 'steel', f_Hz: 50, I_A: 1400 }); renderControls(); updateUI(); },
+        checks: [
+          ['Induction mode · Carbon Steel · f ≤ 200 Hz', () => S.pillar === 'heating' && S.heatSub === 'induction' && S.ind.mat === 'steel' && S.ind.f_Hz <= 200],
+          ['Deep electromagnetic skin depth δ ≥ 1.50 mm', () => solveInduction().delta_mm >= 1.50]
+        ],
+        proof: () => 'At 50 Hz mains frequency, steel skin depth δ = 3.02 mm penetrates deeply into the core for bulk melting.'
+      },
+      {
+        title: 'Lab 8: High-Frequency Surface Case Hardening (δ ≤ 0.40 mm)',
+        track: 'Track 3 · Electric Heating',
+        obj: 'Raise Induction frequency to f ≥ 150 kHz on Carbon Steel so eddy currents crowd into a thin hardened skin δ ≤ 0.40 mm.',
+        load: () => { setPillar('heating'); setHeatSub('induction'); Object.assign(S.ind, { mat: 'steel', f_Hz: 50 }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('heating'); setHeatSub('induction'); Object.assign(S.ind, { mat: 'steel', f_Hz: 200000 }); renderControls(); updateUI(); },
+        checks: [
+          ['Induction mode · Carbon Steel · f ≥ 150 kHz', () => S.ind.mat === 'steel' && S.ind.f_Hz >= 150000],
+          ['Razor-thin hardening shell δ ≤ 0.40 mm', () => solveInduction().delta_mm <= 0.40]
+        ],
+        proof: () => 'Raising f by 4000x shrinks δ by √4000 ≈ 63x down to ~0.048 mm at 200 kHz.'
+      },
+      {
+        title: 'Lab 9: Safe RF Dielectric Cure vs. PVC Arc-Through',
+        track: 'Track 3 · Electric Heating',
+        obj: 'For PVC Sheet (d=20 mm, A=0.02 m²), cure at ISM 27.12 MHz with safe V ≤ 1500 V achieving Pd ≥ 450 W without arc-through!',
+        load: () => { setPillar('heating'); setHeatSub('dielectric'); Object.assign(S.diel, { mat: 'pvc', f_MHz: 2.0, V_rms: 4000, A_m2: 0.020, d_mm: 20 }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('heating'); setHeatSub('dielectric'); Object.assign(S.diel, { mat: 'pvc', f_MHz: 27.12, V_rms: 1350, A_m2: 0.020, d_mm: 20 }); renderControls(); updateUI(); },
+        checks: [
+          ['PVC Sheet cured at high frequency f ≥ 25 MHz & SAFE field E ≤ 1.60 kV/cm', () => { const r = solveDielectric(); return S.diel.mat === 'pvc' && S.diel.f_MHz >= 25 && !r.arcThrough; }],
+          ['High cure power Pd ≥ 450 W maintained safely', () => { const r = solveDielectric(); return r.Pd_W >= 450 && !r.arcThrough; }]
+        ],
+        proof: () => 'At 27.12 MHz & 1350 V, E drops to 0.68 kV/cm (SAFE) while Pd reaches ~577 W!'
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-tabs').innerHTML = LABS.map((l, i) => {
+        const done = S.completedLabs.has(i);
+        return `<button class="lab-num ${i === S.activeLabIdx ? 'active' : ''} ${done ? 'done' : ''}" data-li="${i}" type="button">${i + 1}${done ? ' ✓' : ''}</button>`;
+      }).join('');
+      $('lab-tabs').querySelectorAll('.lab-num').forEach(b => b.onclick = () => {
+        S.activeLabIdx = +b.dataset.li;
+        LABS[S.activeLabIdx].load();
+        playTone(540, 0.04);
+      });
+      $('lab-track-tag').textContent = lab.track;
+      $('lab-obj').textContent = lab.obj;
+      let allPass = true;
+      $('lab-checks').innerHTML = lab.checks.map(([txt, fn]) => {
+        const ok = !!fn();
+        if (!ok) allPass = false;
+        return `<div class="chk-row"><span>${txt}</span><span class="chk-tag ${ok ? 'pass' : 'wait'}">${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+
+      if (allPass && !S.completedLabs.has(S.activeLabIdx)) {
+        S.completedLabs.add(S.activeLabIdx);
+        playChime();
+        addLog(`Cleared ${lab.title}!`, 'ok');
+      }
+      const done = S.completedLabs.size;
+      const pct = Math.round((done / LABS.length) * 100);
+      $('lab-score-text').textContent = `Score: ${pct}% · ${done} / ${LABS.length} Cleared`;
+      $('lab-progress-bar').style.width = `${pct}%`;
+      $('lab-proof-note').textContent = allPass ? lab.proof() : '';
+      $('hdr-progress').textContent = `Completed Labs: ${done} / ${LABS.length}`;
+      $('hdr-rank').textContent = `Rank: ${done >= 9 ? 'Chief Traction & Thermal Eng' : done >= 6 ? 'Senior EMU Drives Eng' : done >= 3 ? 'Substation Operator II' : 'Traction Trainee'}`;
+    }
+
+    /* ── Observation Ledger & Exports ───────────────────────────────────────── */
+    function renderLedger() {
+      $('ledger-body').innerHTML = S.ledger.map((r, i) => `
+        <tr class="${i === 0 ? 'active-row' : ''}">
+          <td><b>${r.p}</b></td><td>${r.cfg}</td><td>${r.out}</td><td>${r.margin}</td><td>${r.aud}</td>
+        </tr>`).join('');
+    }
+    function seedBenchmarks() {
+      S.ledger = [
+        { p: 'Benchmark Case A', cfg: 'D=2.0km · T=150s · α=1.8 · β=3.0 · η=80%', out: 'Va=48.00 · Vm=57.95 km/h', margin: 'SEO=31.33 · SEC=39.16 Wh/t-km', aud: 'PASS' },
+        { p: 'Benchmark Case B', cfg: 'Plywood · A=0.02m² · d=20mm · 20MHz · 1500V', out: 'C=44.27 pF · Pd=625.8 W', margin: 'E=0.75 / 15.0 kV/cm', aud: 'SAFE' }
+      ];
+      renderLedger();
+    }
+    function logCurrentPoint(tag = 'LOGGED') {
+      const tr = solveTraction(), ind = solveInduction(), dl = solveDielectric();
+      let row;
+      if (S.pillar === 'curves' || S.pillar === 'sec') {
+        row = { p: tr.isQuad ? 'Quad SEC' : 'Trap Curve', cfg: `D=${tr.D}km T=${tr.T}s G=${S.tr.gradePct}%`, out: `Va=${tr.Va.toFixed(2)} Vm=${tr.Vm.toFixed(2)} km/h`, margin: `SEO=${tr.SEO.toFixed(2)} SEC=${tr.SEC_net.toFixed(2)}`, aud: tag };
+      } else if (S.heatSub === 'induction') {
+        row = { p: 'Induction', cfg: `${ind.mat.name} f=${ind.f_Hz}Hz I=${ind.I_A}A`, out: `δ=${ind.delta_mm.toFixed(3)}mm P=${ind.P_eddy_kW.toFixed(1)}kW`, margin: `η=${ind.eta_ind.toFixed(1)}%`, aud: ind.delta_mm <= 0.4 ? 'SKIN' : 'MELT' };
+      } else {
+        row = { p: 'Dielectric', cfg: `${dl.mat.name} ${dl.f_MHz}MHz ${dl.V_rms}V`, out: `C=${dl.C_pF.toFixed(2)}pF Pd=${dl.Pd_W.toFixed(1)}W`, margin: `E=${dl.E_kV_cm.toFixed(2)} kV/cm`, aud: dl.arcThrough ? 'ARC' : 'SAFE' };
+      }
+      S.ledger.unshift(row);
+      renderLedger();
+      addLog(`Logged observation: ${row.p} -> ${row.out}`, 'ok');
+    }
+    function downloadBlob(name, text, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+      a.download = name; a.click();
+    }
+
+    /* ── Navigation, Mode, Pillar & Camera ──────────────────────────────────── */
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      ['simulate', '3d', 'theory', 'quiz'].forEach(k => $(`panel-${k}`).classList.toggle('hidden', k !== m));
+      if (m === '3d') {
+        const autoCad = S.pillar === 'heating' ? (S.heatSub === 'dielectric' ? 'dielectric-press' : 'induction-furnace') : 'emu-bogie';
+        selectCadView(S.cad.mounted || autoCad, !S.cad.viewer);
+      } else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      }
+      playTone(460, 0.04);
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      $('heating-submode-wrap').classList.toggle('hidden', p !== 'heating');
+      const titles = {
+        curves: '25 kV AC EMU Corridor & Kinematic Track Profile',
+        sec: 'Substation-to-Wheel Energy Sankey & Regenerative Return',
+        heating: S.heatSub === 'induction' ? 'Coreless Induction Furnace & Skin Depth δ Cutaway' : 'High-Frequency RF Dielectric Plate Press'
+      };
+      $('canvas-title').textContent = titles[p];
+      renderControls();
+      updateUI();
+    }
+    function setHeatSub(sub) {
+      S.heatSub = sub;
+      $('btn-heat-induction').classList.toggle('active', sub === 'induction');
+      $('btn-heat-dielectric').classList.toggle('active', sub === 'dielectric');
+      if (S.pillar === 'heating') {
+        $('canvas-title').textContent = sub === 'induction' ? 'Coreless Induction Furnace & Skin Depth δ Cutaway' : 'High-Frequency RF Dielectric Plate Press';
+      }
+      renderControls();
+      updateUI();
+    }
+
+    function setCamZoom(nz, cx, cy) {
+      const prev = S.cam.z;
+      S.cam.z = clamp(nz, 0.4, 3.0);
+      if (cx !== undefined && cy !== undefined) {
+        const ratio = S.cam.z / prev;
+        S.cam.x = cx - ratio * (cx - S.cam.x);
+        S.cam.y = cy - ratio * (cy - S.cam.y);
+      }
+      $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+    }
+    function toggleFullscreen(force) {
+      const card = $('canvas-card');
+      const on = typeof force === 'boolean' ? force : !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', on);
+      document.body.classList.toggle('is-canvas-fullscreen', on);
+      $('btn-fullscreen').textContent = on ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(resizeCanvases, 30);
+    }
+
+    function initCanvasInteraction() {
+      const c = $('uth-canvas');
+      const toLocal = e => {
+        const r = c.getBoundingClientRect();
+        const sx = e.clientX - r.left, sy = e.clientY - r.top;
+        const x = (sx - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2;
+        const y = (sy - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2;
+        return { x, y, sx: sx - r.width / 2, sy: sy - r.height / 2 };
+      };
+      c.addEventListener('mousedown', e => {
+        if (e.button === 0 || e.button === 1 || S.cam.spaceDown) {
+          S.cam.drag = true; S.cam.lx = e.clientX; S.cam.ly = e.clientY; S.cam.moved = false;
+          c.classList.add('is-panning');
+        }
+      });
+      window.addEventListener('mousemove', e => {
+        if (S.cam.drag) {
+          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
+          if (Math.abs(dx) + Math.abs(dy) > 3) S.cam.moved = true;
+          S.cam.x += dx; S.cam.y += dy; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          return;
+        }
+        if (e.target === c) {
+          const p = toLocal(e);
+          const hit = S.hitboxes.find(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h);
+          c.classList.toggle('is-hover-entity', !!hit);
+          c.title = hit ? hit.label : '';
+        }
+      });
+      window.addEventListener('mouseup', e => {
+        if (S.cam.drag) {
+          c.classList.remove('is-panning');
+          if (!S.cam.moved && e.target === c) {
+            const p = toLocal(e);
+            const hit = S.hitboxes.find(h => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h);
+            if (hit) hit.fn();
+          }
+          S.cam.drag = false;
+        }
+      });
+      c.addEventListener('wheel', e => {
+        e.preventDefault();
+        const r = c.getBoundingClientRect();
+        const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2;
+        setCamZoom(S.cam.z * (e.deltaY < 0 ? 1.12 : 0.89), cx, cy);
+      }, { passive: false });
+
+      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18);
+      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84);
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); };
+      $('btn-fullscreen').onclick = () => toggleFullscreen();
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && e.target === document.body) { S.cam.spaceDown = true; e.preventDefault(); }
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen(false);
+        else if (e.key === 'g' || e.key === 'G') $('cam-grid').click();
+        else if (e.key === '+' || e.key === '=') $('cam-in').click();
+        else if (e.key === '-' || e.key === '_') $('cam-out').click();
+        else if (e.key === '0') $('cam-1to1').click();
+      });
+      window.addEventListener('keyup', e => { if (e.code === 'Space') S.cam.spaceDown = false; });
+    }
+
+    /* ── InkworksV2 3D CAD Models (3 Dedicated Hardware Assemblies) ──────────── */
+    function syncCadTabs() {
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.cad === S.cad.view));
+    }
+
+    function buildEmuBogieSpec() {
+      return {
+        id: 'emu-bogie', fig: 'Fig. 01',
+        title: '25 kV AC EMU Traction Bogie, VVVF Inverter & Single-Arm Pantograph',
+        caption: 'Overhead 25 kV Catenary · Faiveley Collector Pan · VVVF IGBT Pack · 3-Phase Induction Motor · Flanged Wheelsets',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.3, 0], dir: [6.2, 3.6, 8.8], dist: 10.6, minDist: 5, maxDist: 24 },
+        instances: { label: 'Traction Unit', short: 'EMU Bogie', offsets: [0] },
+        actions: [{
+          key: 'explode',
+          label: S.cad.exploded ? 'Assemble' : 'Explode',
+          active: S.cad.exploded,
+          onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); }
+        }],
+        degPerSec() { const inst = sampleTractionAt(solveTraction(), S.tr.tNow); return Math.max(40, inst.v * 4.5); },
+        phases: [
+          { name: 'Constant-Torque Accel', nick: 'Accel', key: 'ACCEL', color: 'blue', text: 'Pantograph draws 25 kV AC into VVVF inverter; high motor torque accelerates axle at α.' },
+          { name: 'Free-Run Cruise', nick: 'Cruise', key: 'FREE-RUN', color: 'green', text: 'Speed holds at Vm overcoming train resistance r and gradient G.' },
+          { name: 'Power-Off Coasting', nick: 'Coast', key: 'COAST', color: 'ochre', text: 'VVVF gates blocked; kinetic inertia carries EMU silently saving traction energy.' },
+          { name: 'Regenerative / Mech Brake', nick: 'Brake', key: 'BRAKE', color: 'red', text: 'Induction motors operate as generators feeding recovered power up into 25 kV catenary.' }
+        ],
+        readouts() {
+          const tr = solveTraction(), inst = sampleTractionAt(tr, S.tr.tNow);
+          return [
+            { label: 'Instant Speed V', value: `${inst.v.toFixed(1)} km/h`, cls: 'on' },
+            { label: 'Crest / Avg Vm/Va', value: `${tr.Vm.toFixed(1)} / ${tr.Va.toFixed(1)} km/h`, cls: '' },
+            { label: 'Net SEC', value: `${tr.SEC_net.toFixed(2)} Wh/t-km`, cls: 'on' },
+            { label: 'Regen Return', value: `${S.tr.etaRegen}% (${tr.E_regen.toFixed(1)} Wh)`, cls: S.tr.etaRegen > 0 ? 'on' : '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Twin Steel I-Rails & Sleepers
+          [-0.95, 0.95].forEach(z => {
+            const rail = kit.part(new T.BoxGeometry(7.2, 0.14, 0.14), kit.M.steel);
+            rail.position.set(0, 0.07, z); root.add(rail);
+          });
+          for (let sx = -3.0; sx <= 3.0; sx += 1.0) {
+            const slp = kit.part(new T.BoxGeometry(0.32, 0.08, 2.4), kit.M.dark);
+            slp.position.set(sx, 0.0, 0); root.add(slp);
+          }
+
+          // Two Flanged Wheelsets & Helical Gear Pinion Drive
+          const wheels = [], axles = [];
+          [-1.55, 1.55].forEach(ax => {
+            const axle = kit.part(kit.xCyl(0.11, 2.15), kit.M.alloy);
+            axle.position.set(ax, 0.65, 0);
+            [-0.95, 0.95].forEach(wz => {
+              const disc = kit.part(new T.CylinderGeometry(0.56, 0.56, 0.14, 28), kit.M.steel);
+              disc.rotation.x = Math.PI / 2; disc.position.set(0, 0, wz);
+              const spoke = kit.part(new T.BoxGeometry(0.85, 0.10, 0.16), kit.M.brass);
+              spoke.position.set(0, 0, wz);
+              axle.add(disc, spoke);
+            });
+            root.add(axle); axles.push(axle); wheels.push(axle);
+          });
+
+          // Bogie Frame Sidebars + Primary Coil Springs
+          const bogieFrame = new T.Group();
+          [-1.08, 1.08].forEach(z => {
+            const side = kit.part(new T.BoxGeometry(3.8, 0.22, 0.18), kit.M.iron);
+            side.position.set(0, 0.88, z); bogieFrame.add(side);
+          });
+          const bolster = kit.part(new T.BoxGeometry(1.2, 0.28, 2.2), kit.M.dark);
+          bolster.position.set(0, 0.95, 0); bogieFrame.add(bolster);
+          [-1.55, 1.55].forEach(sx => [-1.05, 1.05].forEach(sz => {
+            const sp = kit.part(kit.springGeometry(0.11, 4, 0.03, 0.36), kit.M.copper, { outline: false });
+            sp.position.set(sx, 0.72, sz); bogieFrame.add(sp);
+          }));
+          root.add(bogieFrame);
+
+          // 3-Phase Squirrel-Cage Traction Motor (left-center) & VVVF IGBT Pack (right-center)
+          const motorMat = kit.toon('copper');
+          const tractionMotor = kit.part(kit.xCyl(0.42, 1.15), motorMat);
+          tractionMotor.position.set(-0.65, 0.78, 0);
+          const vvvfMat = kit.toon('steel');
+          const vvvfBox = kit.part(new T.BoxGeometry(1.35, 0.62, 1.25), vvvfMat);
+          vvvfBox.position.set(0.85, 1.62, 0);
+          root.add(tractionMotor, vvvfBox);
+
+          // Semi-Transparent Coach Roof Shell
+          const roofShell = kit.ghost(new T.BoxGeometry(5.6, 0.18, 2.35));
+          roofShell.position.set(0, 2.15, 0);
+          ghostGrp.add(roofShell);
+
+          // Roof Insulators + Faiveley Single-Arm Pantograph Assembly (upper)
+          const pantoGroup = new T.Group();
+          const lowArm = kit.part(new T.BoxGeometry(1.35, 0.10, 0.14), kit.M.brass);
+          lowArm.position.set(-0.35, 0.35, 0); lowArm.rotation.z = 0.45;
+          const upArm = kit.part(new T.BoxGeometry(1.35, 0.09, 0.12), kit.M.steel);
+          upArm.position.set(-0.32, 0.95, 0); upArm.rotation.z = -0.40;
+          const panHead = kit.part(new T.BoxGeometry(0.28, 0.08, 1.45), kit.M.copper);
+          panHead.position.set(0.28, 1.22, 0);
+          pantoGroup.add(lowArm, upArm, panHead);
+          pantoGroup.position.set(0.0, 2.28, 0);
+          root.add(pantoGroup);
+
+          // 25 kV Overhead Contact Wire
+          const catWire = kit.part(new T.CylinderGeometry(0.03, 0.03, 7.6, 12), kit.M.brass);
+          catWire.rotation.z = Math.PI / 2; catWire.position.set(0, 3.55, 0);
+          root.add(catWire);
+
+          const pwrStm = kit.stream([[0.28, 3.55, 0], [0.28, 2.55, 0], [0.85, 1.85, 0], [-0.55, 0.95, 0]], kit.HUES.blue, { count: 16, size: 0.15, parent: streamGrp });
+          const pantoSpark = kit.flash(0.9); pantoSpark.position.set(0.28, 3.50, 0); streamGrp.add(pantoSpark);
+
+          return {
+            root,
+            clickables: [
+              { obj: pantoGroup, label: 'Toggle Regen Braking & Inspect 25 kV Pantograph', onClick() { S.tr.etaRegen = S.tr.etaRegen > 0 ? 0 : 65; renderControls(); updateUI(); playTone(720, 0.05); } },
+              { obj: vvvfBox, label: 'Cycle VVVF Drive Profile (Trapezoidal / Quadrilateral)', onClick() { applyTractionPreset(S.tr.tc > 0 ? 'caseA' : 'quad'); playTone(600, 0.05); } },
+              { obj: tractionMotor, label: 'Toggle +2.0% Up-Gradient Climb Test', onClick() { S.tr.gradePct = S.tr.gradePct >= 1.5 ? 0 : 2.0; renderControls(); updateUI(); playTone(520, 0.05); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const exp = S.cad.exploded ? 1 : 0;
+              pantoGroup.position.y = 2.28 + exp * 0.72;
+              vvvfBox.position.y = 1.62 + exp * 0.35;
+              roofShell.position.y = 2.15 + exp * 0.45;
+              axles.forEach(a => { a.rotation.z -= ((dTheta || 0) * kit.D2R); });
+              const inst = sampleTractionAt(solveTraction(), S.tr.tNow);
+              const regen = S.tr.etaRegen > 0 && (inst.phase === 'REGEN BRAKE' || theta > 250);
+              vvvfMat.color.setHex(regen ? 0x34d399 : 0x38bdf8);
+              pwrStm.mat.color.set(regen ? kit.HUES.green : kit.HUES.blue);
+              pwrStm.advance(((dTheta || 0) / 360) * (regen ? -1.4 : 1.4));
+              pantoSpark.material.opacity = 0.25 + 0.55 * Math.abs(Math.sin(theta * 3 * kit.D2R));
+            },
+            callouts: [
+              { n: 1, name: '25 kV Single-Arm Pantograph', desc: 'Click to toggle Regenerative Braking; draws 25 kV AC or feeds kW back.', at(v) { panHead.localToWorld(v.set(0, 0, 0.45)); } },
+              { n: 2, name: 'VVVF IGBT Converter Pack', desc: 'Click to toggle Trapezoidal Case A vs Quadrilateral Coasting.', at(v) { vvvfBox.localToWorld(v.set(0, 0.2, 0.5)); } },
+              { n: 3, name: '3-Phase AC Traction Motor', desc: 'Click to toggle +2.0% Ruling Gradient load.', at(v) { tractionMotor.localToWorld(v.set(0, 0.25, 0.3)); } },
+              { n: 4, name: 'Flanged Bogie Wheelset', desc: 'Spins synchronously with V(t); rotational inertia scales We/W.', at(v) { axles[0].localToWorld(v.set(0, 0.1, 0.95)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildInduction3dSpec() {
+      return {
+        id: 'induction-furnace', fig: 'Fig. 02',
+        title: 'Coreless Induction Heating Furnace, Copper Coil & Skin-Depth Billet',
+        caption: 'Hollow Water-Cooled Helical Coil · Silica Crucible · Heated Billet Shell (δ) · Magnetic Flux Shunts',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.15, 0], dir: [5.2, 3.6, 7.6], dist: 8.6, minDist: 4, maxDist: 20 },
+        instances: { label: 'HF Excitation', short: 'Induction', offsets: [0] },
+        actions: [{
+          key: 'explode',
+          label: S.cad.exploded ? 'Assemble' : 'Explode',
+          active: S.cad.exploded,
+          onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); }
+        }],
+        degPerSec() { return 180; },
+        phases: [
+          { name: 'Low-Freq Deep Melt (50 Hz)', nick: '50 Hz Melt', key: 'MELT', color: 'ochre', text: 'Large skin depth δ (~3 mm) warms the billet core evenly for bulk crucible melting.' },
+          { name: 'Medium Preheat (1–10 kHz)', nick: 'Preheat', key: 'MEDIUM', color: 'blue', text: 'Intermediate eddy penetration balances throughput and thermal gradient.' },
+          { name: 'HF Case Hardening (200 kHz)', nick: '200 kHz Skin', key: 'SKIN', color: 'red', text: 'High frequency confines eddy currents to a thin surface layer (δ ≤ 0.05 mm) for surface quenching.' }
+        ],
+        readouts() {
+          const r = solveInduction();
+          return [
+            { label: 'Frequency f', value: r.f_Hz >= 1000 ? `${(r.f_Hz/1000).toFixed(1)} kHz` : `${r.f_Hz} Hz`, cls: 'on' },
+            { label: 'Skin Depth δ', value: `${r.delta_mm.toFixed(3)} mm`, cls: r.delta_mm <= 0.4 ? 'hot' : 'on' },
+            { label: 'Eddy Power', value: `${r.P_eddy_kW.toFixed(2)} kW`, cls: 'on' },
+            { label: 'Coil Eff η', value: `${r.eta_ind.toFixed(1)} %`, cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const base = kit.part(new T.CylinderGeometry(2.3, 2.45, 0.22, 32), kit.M.dark);
+          base.position.set(0, -0.1, 0); root.add(base);
+
+          // Metallic Billet Core + Surface Skin Shell (δ)
+          const core = kit.part(new T.CylinderGeometry(0.68, 0.68, 2.05, 28), kit.M.iron);
+          core.position.set(0, 1.15, 0);
+          const skinMat = kit.toon('copper');
+          const skinShell = kit.part(new T.CylinderGeometry(0.76, 0.76, 2.0, 28, 1, true), skinMat);
+          skinShell.position.set(0, 1.15, 0);
+          root.add(core, skinShell);
+
+          // Ghost Refractory Silica Crucible
+          const crucible = kit.ghost(new T.CylinderGeometry(0.95, 0.95, 2.3, 28));
+          crucible.position.set(0, 1.2, 0); ghostGrp.add(crucible);
+
+          // Helical Copper Coil Rings (9 coaxial turns)
+          const coilGroup = new T.Group();
+          for (let i = 0; i < 9; i++) {
+            const ring = kit.part(new T.TorusGeometry(1.18, 0.085, 14, 32), kit.M.brass);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.35 + i * 0.21;
+            coilGroup.add(ring);
+          }
+          root.add(coilGroup);
+
+          // Magnetic Flux Return Laminated Yoke Packs (4 radial columns)
+          const yokes = [];
+          [[1.65, 0], [-1.65, 0], [0, 1.65], [0, -1.65]].forEach(([yx, yz]) => {
+            const yk = kit.part(new T.BoxGeometry(0.26, 2.15, 0.26), kit.M.steel);
+            yk.position.set(yx, 1.15, yz);
+            root.add(yk); yokes.push({ obj: yk, bx: yx, bz: yz });
+          });
+
+          const eddyStm = kit.stream([[0.78, 0.6, 0], [0, 1.15, 0.78], [-0.78, 1.65, 0], [0, 1.9, -0.78]], kit.HUES.ochre, { count: 16, size: 0.16, parent: streamGrp });
+
+          return {
+            root,
+            clickables: [
+              { obj: coilGroup, label: 'Toggle 50 Hz Melt vs 200 kHz Case Hardening', onClick() { setPillar('heating'); setHeatSub('induction'); S.ind.f_Hz = S.ind.f_Hz >= 100000 ? 50 : 200000; renderControls(); updateUI(); playTone(640, 0.05); } },
+              { obj: skinShell, label: 'Cycle Workpiece Material (Steel / Copper / Aluminum)', onClick() { const ks = ['steel', 'copper', 'aluminum']; S.ind.mat = ks[(ks.indexOf(S.ind.mat) + 1) % ks.length]; renderControls(); updateUI(); playTone(560, 0.05); } },
+              { obj: yokes[0].obj, label: 'Increase Coil Current (+300 A)', onClick() { S.ind.I_A = S.ind.I_A >= 2400 ? 800 : S.ind.I_A + 300; renderControls(); updateUI(); playTone(500, 0.04); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const r = solveInduction(), exp = S.cad.exploded ? 1 : 0;
+              coilGroup.position.y = exp * 0.65;
+              crucible.position.y = 1.2 + exp * 0.35;
+              yokes.forEach(y => { y.obj.position.set(y.bx * (1 + exp * 0.45), 1.15, y.bz * (1 + exp * 0.45)); });
+              const glow = r.f_Hz >= 50000 ? 0xfb923c : 0xfbbf24;
+              skinMat.color.setHex(glow);
+              eddyStm.mat.color.set(r.f_Hz >= 50000 ? kit.HUES.red : kit.HUES.ochre);
+              eddyStm.advance(((dTheta || 0) / 360) * 1.8);
+            },
+            callouts: [
+              { n: 1, name: 'Water-Cooled Copper Coil', desc: 'Click to toggle 50 Hz Deep Melting vs 200 kHz Surface Hardening.', at(v) { coilGroup.localToWorld(v.set(1.18, 1.55, 0)); } },
+              { n: 2, name: 'Billet Skin Shell (δ)', desc: 'Click to cycle Steel (μr=100), Copper & Aluminum.', at(v) { skinShell.localToWorld(v.set(-0.76, 0.25, 0.3)); } },
+              { n: 3, name: 'Silica Refractory Crucible', desc: 'Electrically transparent lining containing molten metal.', at(v) { crucible.localToWorld(v.set(0, 0.85, 0.92)); } },
+              { n: 4, name: 'Magnetic Yoke Shunts', desc: 'Click to step Coil Excitation Current (A).', at(v) { yokes[0].obj.localToWorld(v.set(0.1, 0.4, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildDielectric3dSpec() {
+      return {
+        id: 'dielectric-press', fig: 'Fig. 03',
+        title: 'High-Frequency RF Dielectric Plate Press & Arc-Through Diagnostics',
+        caption: 'Movable Upper RF Electrode · Dielectric Slab (tan δ) · Grounded Platen · PTFE HV Standoffs · Breakdown Arc',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.1, 0], dir: [5.4, 3.6, 8.2], dist: 9.0, minDist: 4, maxDist: 22 },
+        instances: { label: 'Platen Duty', short: 'RF Press', offsets: [0] },
+        actions: [{
+          key: 'explode',
+          label: S.cad.exploded ? 'Assemble' : 'Explode',
+          active: S.cad.exploded,
+          onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); }
+        }],
+        degPerSec() { return 180; },
+        phases: [
+          { name: 'Safe Benchmark Case B Cure', nick: 'Case B SAFE', key: 'SAFE', color: 'green', text: 'Plywood at 20 MHz, 1500 V develops C=44.27 pF, Pd=625.8 W with safe gradient 0.75 kV/cm.' },
+          { name: 'Dipole Polarization Oscillations', nick: 'Dipole Heat', key: 'HEAT', color: 'blue', text: 'Rapidly reversing E-field forces polar bonds through tan δ hysteresis heating uniformly throughout thickness d.' },
+          { name: 'Arc-Through Overvoltage Fault', nick: 'ARC FAULT', key: 'ARC', color: 'red', text: 'When V/d exceeds material E_max (e.g., PVC > 1.6 kV/cm), plasma punctures the dielectric slab.' }
+        ],
+        readouts() {
+          const r = solveDielectric();
+          return [
+            { label: 'Capacitance C', value: `${r.C_pF.toFixed(2)} pF`, cls: '' },
+            { label: 'Dielectric Power Pd', value: `${r.Pd_W.toFixed(1)} W`, cls: 'on' },
+            { label: 'Field Gradient E', value: `${r.E_kV_cm.toFixed(2)} kV/cm`, cls: r.arcThrough ? 'hot' : 'on' },
+            { label: 'Press Verdict', value: r.arcThrough ? 'ARC-THROUGH!' : 'SAFE CURE', cls: r.arcThrough ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Press Bed + 4 PTFE Standoffs
+          const bed = kit.part(new T.BoxGeometry(4.4, 0.22, 2.8), kit.M.dark);
+          bed.position.set(0, -0.1, 0); root.add(bed);
+          const ptfe = [];
+          [[-1.6, -1.0], [1.6, -1.0], [-1.6, 1.0], [1.6, 1.0]].forEach(([px, pz]) => {
+            const p = kit.part(new T.CylinderGeometry(0.14, 0.16, 0.55, 16), kit.M.iron);
+            p.position.set(px, 0.28, pz); root.add(p); ptfe.push(p);
+          });
+
+          // Lower Grounded Aluminum Platen
+          const lowPlate = kit.part(new T.BoxGeometry(3.4, 0.18, 2.2), kit.M.steel);
+          lowPlate.position.set(0, 0.65, 0); root.add(lowPlate);
+
+          // Compressed Dielectric Slab
+          const slabMat = kit.toon('brass');
+          const slab = kit.part(new T.BoxGeometry(3.0, 0.52, 1.85), slabMat);
+          slab.position.set(0, 1.02, 0); root.add(slab);
+
+          // Upper Movable RF Brass Electrode + Hydraulic Actuator Column
+          const upPlate = kit.part(new T.BoxGeometry(3.4, 0.18, 2.2), kit.M.copper);
+          upPlate.position.set(0, 1.40, 0);
+          const ramCol = kit.part(new T.CylinderGeometry(0.24, 0.24, 0.95, 20), kit.M.alloy);
+          ramCol.position.set(0, 1.98, 0);
+          const rfFeed = kit.part(kit.springGeometry(0.18, 5, 0.04, 0.65), kit.M.brass, { outline: false });
+          rfFeed.position.set(1.15, 1.85, 0);
+          root.add(upPlate, ramCol, rfFeed);
+
+          // Semi-transparent Safety Hood
+          const hood = kit.ghost(new T.BoxGeometry(4.1, 1.65, 2.5));
+          hood.position.set(0, 1.25, 0); ghostGrp.add(hood);
+
+          const arcFlash = kit.flash(1.25); arcFlash.position.set(0, 1.02, 0); streamGrp.add(arcFlash);
+          const eFieldStm = kit.stream([[0, 1.32, 0], [0, 1.02, 0.15], [0, 0.72, 0]], kit.HUES.blue, { count: 14, size: 0.14, parent: streamGrp });
+
+          return {
+            root,
+            clickables: [
+              { obj: upPlate, label: 'Toggle PVC Arc-Through Fault vs Safe 27.12 MHz Cure', onClick() { setPillar('heating'); setHeatSub('dielectric'); Object.assign(S.diel, S.diel.V_rms > 2500 ? { mat: 'pvc', f_MHz: 27.12, V_rms: 1350, d_mm: 20 } : { mat: 'pvc', f_MHz: 2.0, V_rms: 4000, d_mm: 20 }); renderControls(); updateUI(); playTone(620, 0.05); } },
+              { obj: slab, label: 'Load Benchmark Case B (Plywood 20 MHz / 1500 V)', onClick() { setPillar('heating'); setHeatSub('dielectric'); Object.assign(S.diel, { mat: 'plywood', f_MHz: 20.0, V_rms: 1500, A_m2: 0.020, d_mm: 20 }); renderControls(); updateUI(); playTone(700, 0.05); } },
+              { obj: lowPlate, label: 'Step Thickness d (10 / 20 / 35 mm)', onClick() { S.diel.d_mm = S.diel.d_mm === 20 ? 35 : S.diel.d_mm === 35 ? 10 : 20; renderControls(); updateUI(); playTone(520, 0.04); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const r = solveDielectric(), exp = S.cad.exploded ? 1 : 0;
+              const gapScale = clamp(r.d_mm / 20, 0.5, 2.0);
+              slab.scale.y = gapScale;
+              const slabTop = 0.76 + 0.52 * gapScale;
+              slab.position.y = 0.76 + 0.26 * gapScale;
+              upPlate.position.y = slabTop + 0.12 + exp * 0.65;
+              ramCol.position.y = upPlate.position.y + 0.55;
+              rfFeed.position.y = upPlate.position.y + 0.42;
+              hood.position.y = 1.25 + exp * 0.55;
+
+              slabMat.color.setHex(r.arcThrough ? 0xf43f5e : (S.diel.mat === 'pvc' ? 0x3b82f6 : 0xb45309));
+              arcFlash.material.opacity = r.arcThrough ? (0.45 + 0.45 * Math.abs(Math.sin(theta * 5 * kit.D2R))) : 0;
+              arcFlash.material.color.set(kit.HUES.red);
+              eFieldStm.mat.color.set(r.arcThrough ? kit.HUES.red : kit.HUES.blue);
+              eFieldStm.advance(((dTheta || 0) / 360) * 1.4);
+            },
+            callouts: [
+              { n: 1, name: 'Upper RF Brass Electrode', desc: 'Click to toggle PVC Arc-Through vs Safe 27.12 MHz ISM Cure.', at(v) { upPlate.localToWorld(v.set(0, 0.08, 1.0)); } },
+              { n: 2, name: 'Compressed Dielectric Slab', desc: 'Click to restore Benchmark Case B (Plywood 44.27 pF / 625.8 W).', at(v) { slab.localToWorld(v.set(-1.3, 0.05, 0.85)); } },
+              { n: 3, name: 'Lower Grounded Platen', desc: 'Click to step dielectric thickness d.', at(v) { lowPlate.localToWorld(v.set(1.4, 0, 0.95)); } },
+              { n: 4, name: 'RF Matching & PTFE Standoffs', desc: 'Isolates high-voltage RF electrode from grounded frame.', at(v) { rfFeed.localToWorld(v.set(0, 0.25, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function selectCadView(vName, force) {
+      S.cad.view = vName || 'emu-bogie';
+      syncCadTabs();
+      if (!S.cad.viewer) {
+        S.cad.viewer = window.InkworksV2.createViewer($('uth-3d-stage'), {
+          defaultTheme: 'dark',
+          height: 455,
+          syncSource() { return { simState: S, playing: S.mode === '3d' }; },
+          onAngleChange() {}
+        });
+      }
+      if (!force && S.cad.mounted === S.cad.view) { S.cad.viewer.resize(); return; }
+      S.cad.mounted = S.cad.view;
+      const spec = S.cad.view === 'induction-furnace' ? buildInduction3dSpec()
+                 : S.cad.view === 'dielectric-press'  ? buildDielectric3dSpec()
+                 : buildEmuBogieSpec();
+      S.cad.viewer.mountMechanism(spec);
+    }
+
+    /* ── 10-Question Certification Quiz ─────────────────────────────────────── */
+    const QUIZ = [
+      { q: 'For a trapezoidal run with D = 2.0 km and total run time T = 150 s, what is the average speed Va?', opts: ['40.00 km/h', '48.00 km/h', '57.95 km/h', '64.00 km/h'], a: 1, exp: 'Va = 3600 × D / T = 7200 / 150 = 48.00 km/h (Benchmark Case A).' },
+      { q: 'With D = 2.0 km, T = 150 s, α = 1.8 km/h/s, and β = 3.0 km/h/s (Trapezoidal), what is crest speed Vm?', opts: ['48.00 km/h', '52.50 km/h', '57.95 km/h', '72.00 km/h'], a: 2, exp: 'K = 1/(3.6) + 1/(6.0) = 0.4444; solving the trapezoidal quadratic gives Vm = 57.95 km/h.' },
+      { q: 'Why does rotational inertia allowance We/W exceed 1.0 (typically 1.08–1.20) during acceleration?', opts: ['Wind drag opposes braking', 'Extra torque is needed to angularly accelerate wheels, gears & motor armatures', 'Overhead catenary sags at mid-span', 'Track gauge widens on curves'], a: 1, exp: 'Effective accelerating mass equals translational mass W plus rotational inertia of wheels, pinions & rotors.' },
+      { q: 'In urban/suburban traction, why is the Quadrilateral speed-time curve preferred over Trapezoidal?', opts: ['Replaces free-run with power-off coasting, lowering speed V2² entering braking', 'Eliminates transformer step-down', 'Operates without overhead wires', 'Doubles braking deceleration β'], a: 0, exp: 'Coasting allows momentum to carry the train unpowered before braking, cutting kinetic brake losses.' },
+      { q: 'For Benchmark Case A (Vm=57.95, We/W=1.10, r=45 N/t, Dp=1.845 km, η=80%), what are SEO and SEC?', opts: ['SEO = 19.80, SEC = 24.75 Wh/t-km', 'SEO = 31.33, SEC = 39.16 Wh/t-km', 'SEO = 45.00, SEC = 56.25 Wh/t-km', 'SEO = 11.53, SEC = 14.41 Wh/t-km'], a: 1, exp: 'SEO = 19.80 (kinetic) + 11.53 (resistance) = 31.33 Wh/t-km; divided by η = 0.80 yields SEC = 39.16 Wh/t-km.' },
+      { q: 'How does Skin Depth δ vary with supply frequency f and relative permeability μ_r in induction heating?', opts: ['Proportional to f·μ_r', 'Inversely proportional to √(f·μ_r)', 'Independent of f', 'Proportional to f²'], a: 1, exp: 'δ = √(ρ / (π f μ0 μ_r)); raising frequency forces currents tightly to the metal surface for case hardening.' },
+      { q: 'Which induction frequency best achieves deep, uniform core melting of a thick steel billet?', opts: ['50 Hz – 200 Hz (large δ ≈ 1.5–3.0 mm)', '200 kHz', '27.12 MHz', '50 MHz'], a: 0, exp: 'Low mains/medium frequencies maximize electromagnetic penetration depth δ inside the billet.' },
+      { q: 'Which formula gives total power absorbed inside a lossy RF dielectric capacitor (Area A, gap d)?', opts: ['Pd = V² / R_dc', 'Pd = 2π f C V² tan δ', 'Pd = I² R_coil · μ_r', 'Pd = 0.01072 V² / D'], a: 1, exp: 'Dielectric loss power scales linearly with frequency f, capacitance C, loss tangent tan δ, and V².' },
+      { q: 'For Benchmark Case B (Plywood: A=0.02 m², d=20 mm, εr=5.0, tan δ=0.05, f=20 MHz, V=1500 V), what are C & Pd?', opts: ['C = 44.27 pF, Pd = 625.8 W', 'C = 8.85 pF, Pd = 125.0 W', 'C = 120 pF, Pd = 2500 W', 'C = 22.1 pF, Pd = 312.9 W'], a: 0, exp: 'C = ε0 εr A / d = 44.27 pF; Pd = 2π (20 MHz)(44.27 pF)(1500²)(0.05) = 625.8 W at E = 0.75 kV/cm.' },
+      { q: 'If high RF voltage V/d triggers dielectric arc-through in a PVC press, how do you maintain Pd safely?', opts: ['Lower frequency f and double V', 'Increase frequency f (e.g. 27.12 MHz ISM) and reduce electrode voltage V', 'Short-circuit both brass platens', 'Remove ε0 dielectric spacing'], a: 1, exp: 'Increasing f allows achieving the required power Pd at much lower V, keeping E = V/d well beneath E_max.' }
+    ];
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const q = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = q.q;
+      $('q-exp').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certificate' : 'Next Question →';
+      $('q-opts').innerHTML = q.opts.map((o, i) => `<button class="q-opt" data-i="${i}" type="button"><b>${'ABCD'[i]}.</b> <span>${o}</span></button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        if (!$('btn-q-next').disabled) return;
+        const pick = +b.dataset.i, ok = pick === q.a;
+        b.classList.add(ok ? 'correct' : 'wrong');
+        $('q-opts').children[q.a].classList.add('correct');
+        if (ok) { qScore++; playChime(); } else { playTone(210, 0.14); }
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = (ok ? 'Correct: ' : 'Note: ') + q.exp;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    function updateUI() {
+      updateMetricsAndProofs();
+      renderPlotCanvas();
+      renderChallengeHUD();
+      renderMainCanvas(performance.now());
+    }
+
+    /* ── Animation Loop & Boot ──────────────────────────────────────────────── */
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (S.playing && S.mode === 'simulate') {
+        const tr = solveTraction();
+        S.tr.tNow += dt * 10 * S.speedMult;
+        if (S.tr.tNow > tr.T) S.tr.tNow = 0;
+        const inst = sampleTractionAt(tr, S.tr.tNow);
+        S.tr.wheelDeg += inst.v * dt * 0.28;
+        renderMainCanvas(now);
+        renderPlotCanvas();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('#right-subtabs .subtab').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#right-subtabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'proof'].forEach(k => $(`subpane-${k}`).classList.toggle('hidden', k !== b.dataset.sub));
+      });
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.onclick = () => selectCadView(b.dataset.cad, true));
+
+      $('btn-heat-induction').onclick = () => { playTone(560, 0.04); setHeatSub('induction'); };
+      $('btn-heat-dielectric').onclick = () => { playTone(560, 0.04); setHeatSub('dielectric'); };
+
+      $('btn-sim-run').onclick = () => { S.playing = true; playTone(660, 0.04); };
+      $('btn-sim-pause').onclick = () => { S.playing = false; playTone(440, 0.04); };
+      $('btn-sim-reset').onclick = () => { S.tr.tNow = 0; playTone(500, 0.04); updateUI(); };
+
+      $('btn-audio-sfx').onclick = () => {
+        S.sfx = !S.sfx;
+        $('btn-audio-sfx').classList.toggle('active', S.sfx);
+        $('btn-audio-sfx').querySelector('span').textContent = `Sound FX: ${S.sfx ? 'ON' : 'OFF'}`;
+        if (S.sfx) playTone(660, 0.05);
+      };
+      $('btn-audio-hum').onclick = () => {
+        S.hum = !S.hum;
+        $('btn-audio-hum').classList.toggle('active', S.hum);
+        $('btn-audio-hum').querySelector('span').textContent = `Motor/Coil Hum: ${S.hum ? 'ON' : 'OFF'}`;
+        updateUI();
+      };
+      $('btn-reset-all').onclick = () => { applyTractionPreset('caseA'); addLog('Simulator reset to Benchmark Case A.', 'ok'); };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick  = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); logCurrentPoint('LAB CHECK'); playTone(720, 0.05); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+
+      $('btn-log-point').onclick = () => { logCurrentPoint(); playTone(640, 0.04); };
+      $('btn-clear-ledger').onclick = () => { S.ledger = []; renderLedger(); };
+      $('btn-exp-csv').onclick = () => {
+        const csv = 'Pillar,Configuration,Output,Energy_Margin,Audit\n' + S.ledger.map(r => `"${r.p}","${r.cfg}","${r.out}","${r.margin}","${r.aud}"`).join('\n');
+        downloadBlob('traction_heating_ledger.csv', csv, 'text/csv');
+      };
+      $('btn-exp-md').onclick = () => {
+        const md = '# NHIT VisualLab — Utilization, Traction & Heating Report\n\n| Pillar | Config | Output | Energy / Margin | Audit |\n|---|---|---|---|---|\n' +
+          S.ledger.map(r => `| ${r.p} | ${r.cfg} | ${r.out} | ${r.margin} | ${r.aud} |`).join('\n');
+        downloadBlob('traction_heating_report.md', md, 'text/markdown');
+      };
+
+      $('btn-cad-sync').onclick = () => {
+        if (S.cad.viewer) S.cad.viewer.mountMechanism(
+          S.cad.view === 'induction-furnace' ? buildInduction3dSpec() : S.cad.view === 'dielectric-press' ? buildDielectric3dSpec() : buildEmuBogieSpec()
+        );
+        playTone(620, 0.05);
+      };
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else {
+          $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`;
+          $('q-opts').innerHTML = `<div class="status-banner"><span>EE/S5/UTHD Certificate Verified · Utilization, Traction &amp; Heating</span><span>PASS</span></div>`;
+          $('btn-q-next').disabled = true;
+          playChime();
+        }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+      }
+
+      initCanvasInteraction();
+      seedBenchmarks();
+      renderControls();
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized NHIT VisualLab V2 Traction & Heating Lab (Case A seeded).', 'ok');
+      updateUI();
+      requestAnimationFrame(tick);
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawTraction();
-</script>
+  })();
+  </script>
 </body>
 </html>
