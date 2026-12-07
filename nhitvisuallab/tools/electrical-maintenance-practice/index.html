@@ -1,329 +1,2491 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Electrical Maintenance &amp; Practice Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Electrical Maintenance & Practice Virtual Lab for WBSCTE 4th Sem EE (EE/S4/PFII). Simulate Transformer Oil Breakdown Voltage (BDV) Sparkover, Motor Insulation Megger Testing, and inspect 3D Oil BDV Tester model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electrical Maintenance &amp; Practice Virtual Lab (EE/S4/PFII) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Electrical Maintenance &amp; Practice Virtual Laboratory: Transformer Oil Dielectric BDV Test Set (IS 6792), 3-Phase Motor Insulation Resistance &amp; Polarization Index Megger Bench (IEEE 43), and 11 kV LOTO &amp; FRP Capacitive Discharge Safety Bay." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 108%, rgba(52, 211, 153, 0.06), transparent 55%),
+        linear-gradient(rgba(125, 211, 220, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 220, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      padding: 20px 24px 56px 64px;
+    }
+    @media (max-width: 1180px) { body { padding: 18px 16px 48px; } }
+
+    .skip-link {
+      position: absolute; top: -120px; left: 16px; z-index: 99999;
+      padding: 10px 18px; background: var(--accent); color: var(--bg-deep);
+      font-weight: 700; font-size: 0.85rem; border-radius: 0 0 8px 8px;
+      text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    .logo-fixed {
+      position: fixed; top: 14px; left: 14px; z-index: 1200;
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border-hi);
+      box-shadow: 0 4px 18px rgba(0, 12, 16, 0.55); transition: transform 0.18s, border-color 0.18s;
+      text-decoration: none; cursor: pointer;
+    }
+    .logo-fixed:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .logo-fixed img { width: 32px; height: 32px; object-fit: contain; }
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop,
+    body.is-canvas-fullscreen .logo-fixed {
+      display: none !important;
+    }
+
+    #app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(5, 42, 53, 0.85); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.78rem; color: var(--dim);
+      flex-wrap: wrap; backdrop-filter: blur(8px); margin-bottom: 0;
+    }
+    .site-nav-back {
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+      color: var(--accent); text-decoration: none; padding: 4px 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08); transition: background 0.15s;
+    }
+    .site-nav-back:hover { background: rgba(34, 211, 238, 0.18); }
+    .nav-sep { color: var(--muted); }
+
+    .tool-header {
+      background: linear-gradient(135deg, rgba(5, 42, 53, 0.96), rgba(4, 36, 46, 0.92));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 22px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(0, 12, 16, 0.45);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font: 700 0.69rem var(--mono); letter-spacing: 0.04em; padding: 3px 9px; border-radius: 5px;
+    }
+    .badge-code { background: rgba(251, 113, 133, 0.14); color: var(--danger); border: 1px solid rgba(251, 113, 133, 0.32); }
+    .badge-topic { background: rgba(34, 211, 238, 0.12); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.3); }
+    .badge-wbscte { background: rgba(251, 191, 36, 0.12); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.28); }
+    h1 { font-size: clamp(1.32rem, 2.2vw, 1.85rem); font-weight: 800; letter-spacing: -0.02em; color: #f0fdfa; line-height: 1.2; }
+    .subtitle { margin-top: 6px; font-size: 0.86rem; color: var(--dim); max-width: 84ch; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn:focus-visible, .pill:focus-visible, .subtab:focus-visible, .zoom-btn:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: var(--accent); color: #00171f; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #00171f; }
+    .btn.amber { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .btn.amber:hover { background: rgba(251, 191, 36, 0.24); }
+    .btn.success { background: rgba(52, 211, 153, 0.16); border-color: var(--accent-2); color: var(--accent-2); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: var(--danger); }
+    .btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .mode-bar, .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 7px 12px;
+    }
+    .pill-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .group-lbl { font: 700 0.67rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pill:hover { color: var(--text); background: var(--surface-2); }
+    .pill.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(14, 116, 144, 0.38));
+      border-color: rgba(34, 211, 238, 0.5); color: #f0fdfa;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.16);
+    }
+
+    select, input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font: 600 0.78rem var(--font);
+      outline: none; cursor: pointer;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* MANDATORY STRICT 3:2 RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 12, 16, 0.42); min-width: 0;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    .canvas-card.is-fullscreen {
+      position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh;
+      border-radius: 0; background: var(--bg-deep); display: flex; flex-direction: column;
+    }
+    .canvas-card.is-fullscreen .canvas-viewport { flex: 1; height: auto !important; min-height: 0; }
+
+    .canvas-viewport { position: relative; height: 500px; background: #00141b; overflow: hidden; }
+    #emp-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #emp-canvas.is-dragging { cursor: grabbing; }
+    #emp-canvas.is-hover-interactive { cursor: pointer; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: none; z-index: 5;
+    }
+    .hud-chip {
+      background: rgba(0, 23, 31, 0.88); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; font: 600 0.68rem var(--mono); color: var(--dim);
+      backdrop-filter: blur(6px);
+    }
+    .hud-chip b { color: var(--amber); }
+    .hud-chip.good b { color: var(--accent-2); }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.danger b { color: var(--danger); }
+
+    .safety-banner {
+      display: none; position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%);
+      z-index: 8; background: rgba(159, 18, 57, 0.94); border: 1px solid #fb7185;
+      color: #fff1f2; padding: 7px 14px; border-radius: 8px; font: 700 0.75rem var(--mono);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); pointer-events: none; text-align: center;
+      max-width: 90%;
+    }
+    .safety-banner.show { display: block; }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 10px; left: 10px; z-index: 6;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      padding: 4px 6px; border-radius: 8px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 26px; padding: 0 7px; border-radius: 5px;
+      border: 1px solid transparent; background: var(--surface-2); color: var(--text);
+      font: 700 0.72rem var(--mono); cursor: pointer; transition: all 0.14s;
+    }
+    .zoom-btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .zoom-pct { font: 600 0.69rem var(--mono); color: var(--dim); padding: 0 6px; min-width: 44px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 10px; right: 10px; z-index: 5;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font: 600 0.69rem var(--mono);
+      color: var(--dim); pointer-events: none; line-height: 1.48; backdrop-filter: blur(8px);
+    }
+    .canvas-readout b { color: var(--text); }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: rgba(0, 23, 31, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.67rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    }
+    .tray-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim); font: 600 0.69rem var(--mono);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: #fff; }
+    .chip-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .chip-btn.ok { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.14); }
+    .chip-btn.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.12); }
+    .switch-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font: 600 0.7rem var(--mono); cursor: pointer;
+    }
+    .switch-chip input { accent-color: var(--accent-2); cursor: pointer; }
+
+    /* Right Pane Telemetry & Plots */
+    .right-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .subtab {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim); font-size: 0.71rem; font-weight: 700; cursor: pointer;
+    }
+    .subtab:hover { border-color: var(--accent); color: var(--text); }
+    .subtab.active { background: var(--accent); color: var(--bg-deep); border-color: var(--accent); }
+
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .chart-wrap {
+      height: 230px; background: #00141b; border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden; position: relative;
+    }
+    #right-canvas { width: 100%; height: 100%; display: block; }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .dmm {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .dmm.good { border-color: rgba(52, 211, 153, 0.42); background: rgba(52, 211, 153, 0.06); }
+    .dmm.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.06); }
+    .dmm.bad { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.07); }
+    .dmm-lbl { font: 700 0.62rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+    .dmm-val { font: 800 0.93rem var(--mono); color: #f0fdfa; }
+    .dmm.good .dmm-val { color: var(--accent-2); }
+    .dmm.warn .dmm-val { color: var(--amber); }
+    .dmm.bad .dmm-val { color: var(--danger); }
+    .dmm-sub { font: 500 0.63rem var(--mono); color: var(--muted); }
+
+    .formula-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 0.77rem; color: var(--text); overflow-x: auto;
+    }
+    .console-log {
+      background: #001218; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font: 500 0.71rem/1.46 var(--mono); color: var(--dim);
+      max-height: 112px; overflow-y: auto; flex: 1;
+    }
+
+    .bottom-deck { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 1120px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-wrap { max-height: 295px; overflow: auto; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    .ledger th {
+      position: sticky; top: 0; background: var(--surface-3); color: var(--accent);
+      text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border-hi);
+      font-size: 0.67rem; text-transform: uppercase; z-index: 2;
+    }
+    .ledger td { padding: 6px 9px; border-bottom: 1px solid rgba(125, 211, 220, 0.08); color: var(--text); }
+    .ledger tr.active-row { background: rgba(34, 211, 238, 0.12); }
+    .ledger tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    .challenge-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .challenge-brief {
+      background: rgba(34, 211, 238, 0.07); border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.78rem; color: var(--text); line-height: 1.45;
+    }
+    .audit-list { display: flex; flex-direction: column; gap: 5px; }
+    .audit-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 6px; background: var(--bg-deep);
+      border: 1px solid var(--border); font: 600 0.71rem var(--mono);
+    }
+    .audit-row.pass { border-color: rgba(52, 211, 153, 0.48); background: rgba(52, 211, 153, 0.08); }
+    .audit-tag { font-weight: 800; color: var(--amber); }
+    .audit-row.pass .audit-tag { color: var(--accent-2); }
+    .proof-box {
+      display: none; background: rgba(52, 211, 153, 0.08); border: 1px solid var(--accent-2);
+      border-radius: 8px; padding: 8px 11px; font: 500 0.72rem/1.45 var(--mono); color: #d1fae5;
+      white-space: pre-line;
+    }
+    .proof-box.show { display: block; }
+
+    .ov-badge {
+      padding: 4px 9px; border-radius: 6px; font: 700 0.71rem var(--mono);
+      background: rgba(0, 23, 31, 0.7); border: 1px solid var(--border); color: var(--dim);
+    }
+    .ov-badge.good { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.1); }
+    .ov-badge.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.1); }
+    .ov-badge.danger { border-color: var(--danger); color: var(--danger); background: rgba(251, 113, 133, 0.12); }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.active { display: flex; }
+
+    .three-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+    @media (max-width: 980px) { .three-grid { grid-template-columns: 1fr; } }
+    #three-viewport { width: 100%; height: 470px; display: block; background: #00141b; cursor: grab; border-radius: 8px; }
+    #three-viewport:active { cursor: grabbing; }
+    .comp-card {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); cursor: pointer; transition: all 0.16s;
+    }
+    .comp-card:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+    .comp-card.active { border-color: var(--accent); background: rgba(34, 211, 238, 0.16); box-shadow: 0 0 14px rgba(34, 211, 238, 0.14); }
+    .comp-card h4 { font-size: 0.82rem; color: #f0fdfa; margin-bottom: 3px; }
+    .comp-card p { font-size: 0.72rem; color: var(--dim); line-height: 1.42; }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1120px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px; min-width: 0;
+    }
+    .theory-card h3 { font-size: 0.91rem; color: var(--accent); }
+    .theory-card p { font-size: 0.79rem; color: var(--dim); line-height: 1.52; }
+    .theory-math {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; overflow-x: auto; font-size: 0.76rem;
+    }
+
+    .quiz-shell { max-width: 880px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-qcard {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .quiz-opt {
+      text-align: left; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--text); font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #fff; }
+    .quiz-opt.wrong { border-color: var(--danger); background: rgba(251, 113, 133, 0.16); color: #fff; }
+    .quiz-feedback { display: none; padding: 10px 12px; border-radius: 8px; font-size: 0.78rem; line-height: 1.48; }
+    .quiz-feedback.show { display: block; }
+
+    .user-guide {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px 20px; font-size: 0.81rem; color: var(--dim); line-height: 1.62;
+    }
+    .user-guide h3 { color: var(--accent); margin-bottom: 8px; font-size: 0.96rem; }
+    .user-guide ol { margin-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .site-footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding-top: 8px; }
+
+    .cert-modal {
+      position: fixed; inset: 0; z-index: 10000; background: rgba(0, 14, 19, 0.84);
+      display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(8px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: linear-gradient(155deg, #052a35, #00171f); border: 2px solid var(--amber);
+      border-radius: 14px; padding: 26px 28px; max-width: 520px; width: 100%; text-align: center;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a href="#app" class="skip-link">Skip to workbench</a>
+  <a class="logo-fixed" href="../../index.html" title="Return to NHIT VisualLab Home" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="32" height="32" />
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 4th Semester (EE/S4/PFII)</span>
-  </nav>
+  <main id="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a class="site-nav-back" href="../../index.html">&larr; All Tools</a>
+      <span class="nav-sep">/</span>
+      <span>Electrical Engineering</span>
+      <span class="nav-sep">/</span>
+      <span>Electrical Maintenance &amp; Practice (EE/S4/PFII)</span>
+      <span class="nav-sep">/</span>
+      <strong style="color:var(--accent);">Oil BDV (IS 6792), Motor PI/DAR (IEEE 43) &amp; 11 kV LOTO</strong>
+    </nav>
 
-  <header>
-    <h1>Electrical Maintenance &amp; Practice Virtual Lab</h1>
-    <p class="subtitle">Transformer Oil Dielectric BDV Testing, Motor Insulation Megger Diagnostic &amp; High-Voltage Safety</p>
-  </header>
-
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Maintenance Standards</button>
-        <button class="pill" data-value="quiz">Quiz</button>
-      </div>
-    </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; IS 6792 Standards</a>
-    </div>
-  </div>
-
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Oil BDV Tester &amp; Megger Tester</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Oil BDV Test Cell Cup, Spherical Spark Electrodes (2.5mm gap), Motor Insulation Megger Tester, and Earth Pit Test Clamp.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">EE/S4/PFII</span>
+          <span class="badge-topic">Transformer Oil BDV · Motor Megger PI/DAR · 11 kV LOTO</span>
+          <span class="badge-wbscte">WBSCTE 4th Semester · VisualLab V2</span>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <h1>Electrical Maintenance &amp; Practice Virtual Lab</h1>
+        <p class="subtitle">Preventive maintenance &amp; HV safety workbench: <strong>IS 6792 / IEC 60156</strong> 0–100 kV Motorized Oil BDV Test Set with Vacuum Purifier, <strong>IEEE 43</strong> 3-Phase Induction Motor 10-Min Megger PI/DAR Diagnostic Bench, and <strong>11 kV Feeder LOTO &amp; FRP Discharge Stick</strong> Bay.</p>
       </div>
-    </section>
-  </div>
-
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="emp-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Procedure:</label>
-        <select id="maint-select" class="emp-select">
-          <option value="oil_bdv">1. Transformer Oil Dielectric BDV Test (IS 6792, Gap = 2.5mm)</option>
-          <option value="megger">2. 3-Phase Motor Stator Insulation Megger Test (1000V DC)</option>
-          <option value="earth">3. Substation Earth Pit Grid Resistance Testing</option>
-        </select>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle Web Audio sparks, Megger tones & safety alarm">
+          <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-hv-audio" aria-pressed="false" title="Toggle continuous 50 Hz HV transformer step-up hum (opt-in)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h2l2-4 2 8 2-4h2"/></svg>
+          <span id="hv-audio-label">HV Hum: OFF</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>SOP Guide</span>
+        </button>
       </div>
+    </header>
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Voltage Ramp (kV):</label>
-        <input type="number" id="bdv-in" value="42" min="10" max="80" class="num-input">
+    <!-- Canonical 4-Mode Navigation -->
+    <div class="mode-bar" role="toolbar" aria-label="Laboratory mode selector">
+      <div class="pill-group" id="mode-tabs">
+        <button class="pill active" data-mode="sim">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Simulate</span>
+        </button>
+        <button class="pill" data-mode="3d">
+          <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>3D Model</span>
+        </button>
+        <button class="pill" data-mode="theory">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Theorems &amp; Proofs</span>
+        </button>
+        <button class="pill" data-mode="quiz">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Quiz &amp; Practice</span>
+        </button>
       </div>
-
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-fire-bdv">Apply High Voltage Ramp &#9654;</button>
-        <button class="btn-action success" id="btn-filter-oil">Purify / Dehydrate Oil</button>
+      <div class="pill-group">
+        <span class="ov-badge good" id="hdr-progress">Completed Maintenance Labs: 0 / 9</span>
+        <span class="ov-badge warn" id="hdr-rank">Rank: Junior Maintenance Tech</span>
       </div>
     </div>
 
-    <!-- Dual Canvas & Spark Animation -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Dielectric Breakdown Sparkover Cell &amp; Megger Dial</span>
-          <span class="badge" id="oil-badge" style="background:#10b981;">BDV: 42.0 kV (HEALTHY)</span>
+    <!-- ═══ VIEW 1: SIMULATE WORKBENCH ══════════════════════════════════════════════ -->
+    <section id="view-sim" class="view-section active">
+      <div class="pillar-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist" aria-label="Diagnostic Lab Pillar">
+          <span class="group-lbl">Station</span>
+          <button class="pill active" id="tab-p-oil" data-pillar="oil"><code>01</code> Transformer Oil BDV (IS 6792)</button>
+          <button class="pill" id="tab-p-megger" data-pillar="megger"><code>02</code> Motor Megger PI/DAR (IEEE 43)</button>
+          <button class="pill" id="tab-p-safety" data-pillar="safety"><code>03</code> 11 kV Safety &amp; LOTO</button>
         </div>
-        <canvas id="emp-canvas" width="700" height="420"></canvas>
+
+        <div class="pill-group">
+          <span class="group-lbl">SOP Mode</span>
+          <label class="switch-chip" title="Enforce strict sequential IS 6792 / IEEE 43 / IE Rules interlocks">
+            <input type="checkbox" id="chk-strict-sop" /> Strict SOP Interlock
+          </label>
+          <span class="group-lbl">Benchmark</span>
+          <select id="preset-sel" aria-label="Benchmark Case">
+            <option value="benchA_fresh">Bench A: Sample A Fresh Oil (64.33 kV PASS)</option>
+            <option value="benchA_wet">Bench A: Sample B Wet Oil (24.00 kV FAIL)</option>
+            <option value="benchB_healthy">Bench B: Healthy Dry Motor (PI 2.50, 130 MΩ)</option>
+            <option value="benchB_damp">Bench B: Damp Monsoon Motor (PI 1.20)</option>
+            <option value="benchB_hot">Bench B: Hot Healthy 60°C (R40 = 160 MΩ)</option>
+            <option value="safety_bay">11 kV Capacitor &amp; Feeder Bay (Charged 15.6 kV)</option>
+          </select>
+          <button class="btn primary" id="btn-apply-preset">Load Case</button>
+        </div>
       </div>
 
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Insulation Telemetry &amp; Serviceability</span>
-        </div>
-        <div class="emp-grid">
-          <div class="emp-box"><span class="emp-lbl">Breakdown Voltage (BDV)</span><span class="emp-val" id="disp-bdv">42.0 kV (2.5mm Gap)</span></div>
-          <div class="emp-box"><span class="emp-lbl">Oil Health Grade</span><span class="emp-val" id="disp-grade" style="color:#10b981;">GOOD (Serviceable)</span></div>
-          <div class="emp-box"><span class="emp-lbl">Insulation R (Motor)</span><span class="emp-val">&gt; 150.0 M&Omega; (Safe)</span></div>
-          <div class="emp-box"><span class="emp-lbl">Min Standard R_min</span><span class="emp-val">1.42 M&Omega; (IEEE 43)</span></div>
-          <div class="emp-box"><span class="emp-lbl">Transformer Status</span><span class="emp-val" style="color:#10b981;">APPROVED FOR SERVICE</span></div>
-          <div class="emp-box"><span class="emp-lbl">Moisture ppm</span><span class="emp-val">&lt; 15 ppm (Dry Oil)</span></div>
+      <!-- STRICT 3:2 DUAL-VIEWPORT WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr = 60%) -->
+        <div class="card canvas-card" id="canvas-card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot"></span><span id="left-title">Transformer Oil Dielectric BDV Test Set (IS 6792 / IEC 60156)</span></div>
+            <div class="pill-group">
+              <span class="ov-badge good" id="oil-hood-badge">HOOD INTERLOCK CLOSED</span>
+              <span class="ov-badge" id="left-sub-badge">Gap = 2.50 mm · 2.0 kV/s</span>
+              <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen Workbench (F)">
+                <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span id="fs-label">Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport">
+            <div class="canvas-hud">
+              <span class="hud-chip good" id="hud-c1">Mean BDV <b>64.33 kV</b></span>
+              <span class="hud-chip cyan" id="hud-c2">E_bd <b>25.7 kV/mm</b></span>
+              <span class="hud-chip" id="hud-c3">Shots <b>6 / 6</b></span>
+              <span class="hud-chip" id="hud-c4">CV <b>2.2% (&le;15%)</b></span>
+              <span class="hud-chip good" id="hud-c5">IS 1866 <b>PASS</b></span>
+            </div>
+
+            <div class="safety-banner" id="safety-banner">INTERLOCK VIOLATION: Follow SOP Sequence!</div>
+
+            <canvas id="emp-canvas" aria-label="Interactive Transformer Oil BDV Test Cell, 3-Phase Motor Megger Bench, and 11 kV HV LOTO Bay Canvas"></canvas>
+
+            <div class="canvas-zoom-bar" role="group" aria-label="Canvas Zoom Controls">
+              <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+              <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+              <button class="zoom-btn" id="btn-zoom-reset" title="Reset View (0)">1:1</button>
+              <button class="zoom-btn" id="btn-zoom-fit" title="Fit Workbench">Fit</button>
+              <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle Grid (G)">Grid</button>
+              <span class="zoom-pct" id="zoom-pct">100%</span>
+            </div>
+
+            <div class="canvas-readout" id="canvas-readout">
+              <div>Line 1: <b id="ov-line1">Oil Sample A: Mean 64.33 kV (Moisture 6 ppm)</b></div>
+              <div>Line 2: <b id="ov-line2">Electrodes: 2.50 mm Feeler Calibrated · Settled 10m</b></div>
+              <div>Line 3: <b id="ov-line3">Pan/Zoom: Drag / Wheel · Click Cell Controls</b></div>
+            </div>
+          </div>
+
+          <!-- CONTEXTUAL PARAMETER TRAYS -->
+          <div class="tray">
+            <!-- PILLAR 01 TRAY: Oil BDV (IS 6792) -->
+            <div class="tray-grid" id="tray-oil">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Sample &amp; Gap Calibration</span><span id="lbl-gap-stat" style="color:var(--accent-2);">2.50 mm Cal</span></div>
+                <div class="tray-row">
+                  <select id="oil-cond-sel" style="flex:1;" aria-label="Oil sample condition">
+                    <option value="fresh">Sample A: Fresh Filtered (64.3 kV, 6 ppm)</option>
+                    <option value="aged">In-Service Aged (42.1 kV, 18 ppm)</option>
+                    <option value="wet">Sample B: Wet Monsoon (24.0 kV, 34 ppm)</option>
+                    <option value="carbon">Carbonized Fault Oil (16.0 kV, 45 ppm)</option>
+                  </select>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);min-width:26px;">Gap</span>
+                  <input type="range" id="gap-rng" min="1.5" max="4.0" step="0.05" value="2.5" style="flex:1;" aria-label="Electrode gap mm" />
+                  <b id="lbl-gap" style="font:700 0.71rem var(--mono);min-width:52px;text-align:right;">2.50 mm</b>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. IS 6792 Pre-Test &amp; Ramp</span><span id="lbl-settle-stat" style="color:var(--accent-2);">Settled</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn active" id="btn-feeler">Feeler 2.50mm</button>
+                  <button class="chip-btn active" id="btn-settle">Settle 10 min</button>
+                  <button class="chip-btn active" id="btn-hood">Hood: Closed</button>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Ramp:</span>
+                  <button class="chip-btn active" data-ramp="2.0" id="btn-ramp-2">2.0 kV/s (Std)</button>
+                  <button class="chip-btn" data-ramp="5.0" id="btn-ramp-5">5.0 kV/s (Fast)</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. BDV Execute &amp; Purify</span><span id="lbl-bdv-mean" style="color:var(--amber);">64.33 kV</span></div>
+                <div class="tray-row">
+                  <button class="btn primary" id="btn-bdv-shot" style="min-height:28px;padding:4px 9px;font-size:0.71rem;">Ramp 1 Shot</button>
+                  <button class="btn" id="btn-bdv-6shots" style="min-height:28px;padding:4px 9px;font-size:0.71rem;">Run 6-Shot Audit</button>
+                </div>
+                <div class="tray-row">
+                  <button class="btn success" id="btn-vacuum-filter" style="min-height:28px;padding:4px 9px;font-size:0.71rem;width:100%;">Run Vacuum Oil Filtration</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PILLAR 02 TRAY: Motor Megger PI/DAR (IEEE 43) -->
+            <div class="tray-grid hidden" id="tray-megger">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Motor &amp; Winding State</span><span id="lbl-motor-rating" style="color:var(--accent-2);">415V · 500V DC</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn active" data-mv="0.415">415 V LV</button>
+                  <button class="chip-btn" data-mv="3.3">3.3 kV HV</button>
+                  <button class="chip-btn active" data-megg="500">500V</button>
+                  <button class="chip-btn" data-megg="1000">1kV</button>
+                  <button class="chip-btn" data-megg="2500">2.5kV</button>
+                </div>
+                <div class="tray-row">
+                  <select id="wind-cond-sel" style="flex:1;" aria-label="Winding insulation condition">
+                    <option value="healthy">Healthy Dry Stator (PI 2.50, 260 MΩ)</option>
+                    <option value="damp">Damp Monsoon Winding (PI 1.20, 18 MΩ)</option>
+                    <option value="hot">Hot Healthy Motor 60°C (40 MΩ → 160 MΩ)</option>
+                    <option value="fault">Carbon-Tracked / Fault (PI 0.95)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. Temp &amp; Terminal Links</span><span id="lbl-kt-val" style="color:var(--amber);">KT = 0.50</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);min-width:34px;">Temp</span>
+                  <input type="range" id="temp-rng" min="20" max="70" step="5" value="30" style="flex:1;" aria-label="Winding temperature Celsius" />
+                  <b id="lbl-temp" style="font:700 0.71rem var(--mono);min-width:44px;text-align:right;">30°C</b>
+                </div>
+                <div class="tray-row">
+                  <button class="chip-btn" id="btn-links">Links: Attached</button>
+                  <select id="pair-sel" style="flex:1;" aria-label="Megger lead test pair">
+                    <option value="U-E">Phase-Earth (U1–E)</option>
+                    <option value="V-E">Phase-Earth (V1–E)</option>
+                    <option value="W-E">Phase-Earth (W1–E)</option>
+                    <option value="U-V">Phase-Phase (U–V)</option>
+                    <option value="V-W">Phase-Phase (V–W)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. 10-Min PI &amp; Recovery</span><span id="lbl-pi-stat" style="color:var(--accent-2);">PI 2.50</span></div>
+                <div class="tray-row">
+                  <button class="btn primary" id="btn-run-pi" style="min-height:28px;padding:4px 9px;font-size:0.71rem;">Run 10-Min PI</button>
+                  <button class="btn amber" id="btn-bake-oven" style="min-height:28px;padding:4px 9px;font-size:0.71rem;">Bake 85°C</button>
+                </div>
+                <div class="tray-row">
+                  <button class="btn success" id="btn-wind-disch" style="min-height:28px;padding:4px 9px;font-size:0.71rem;width:100%;">Discharge Winding (4× Time)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PILLAR 03 TRAY: 11 kV HV Safety & LOTO -->
+            <div class="tray-grid hidden" id="tray-safety">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Switchgear Isolation &amp; LOTO</span><span id="lbl-iso-step" style="color:var(--amber);">0 / 6 Clear</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn" id="btn-vcb">1. Open VCB</button>
+                  <button class="chip-btn" id="btn-iso">2. Open Isolator</button>
+                  <button class="chip-btn" id="btn-loto">3. Apply LOTO</button>
+                </div>
+                <div class="tray-row">
+                  <button class="btn" id="btn-reset-bay" style="min-height:26px;padding:3px 9px;font-size:0.69rem;">Re-Energize 11 kV Bay</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. Verify &amp; FRP Bleed Earthing</span><span id="lbl-cap-v" style="color:var(--danger);">15.56 kV</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn" id="btn-prox">4. HV Prox Test</button>
+                  <button class="chip-btn" id="btn-frp">5. FRP Discharge</button>
+                </div>
+                <div class="tray-row">
+                  <button class="chip-btn" id="btn-earth">6. Local Earth</button>
+                  <button class="chip-btn" id="btn-mat">IS 15652 Mat + Gloves</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. Body Work &amp; Fault Safety</span><span id="lbl-body-i" style="color:var(--accent);">IEEE 80</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Soil ρs:</span>
+                  <input type="range" id="soil-rng" min="50" max="3000" step="50" value="3000" style="flex:1;" aria-label="Surface layer resistivity Ohm-m" />
+                  <b id="lbl-soil" style="font:700 0.7rem var(--mono);min-width:54px;text-align:right;">3000 Ωm</b>
+                </div>
+                <div class="tray-row">
+                  <button class="btn amber" id="btn-touch-bus" style="min-height:28px;padding:4px 9px;font-size:0.71rem;width:100%;">Touch Busbar / Remove Cover</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="console-box">
-          <div class="console-title">Maintenance Diagnostic Console:</div>
-          <div class="console-log" id="emp-log">
-            &gt; Initialized Electrical Maintenance &amp; Testing Virtual Lab.<br>
-            &gt; Oil Test Cell setup: Spherical electrodes with standard 2.50mm gauge gap.<br>
-            &gt; Applied voltage ramp rate: 2.0 kV/sec per IS 6792 standard.<br>
-            &gt; Dielectric flashover occurred at 42.0 kV. Oil is healthy and certified for 33kV transformer operation.
+        <!-- RIGHT PANE (2fr = 40%) -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);"></span>Diagnostic Curves &amp; Instrument Telemetry</div>
+            <div class="right-tabs" id="right-tabs" role="tablist">
+              <button class="subtab active" data-rtab="bdv">6-Shot BDV &amp; PPM</button>
+              <button class="subtab" data-rtab="pi">Megger R<sub>IR</sub>(t)</button>
+              <button class="subtab" data-rtab="discharge">HV Bleed &amp; IEEE 80</button>
+            </div>
+          </div>
+
+          <div class="right-body">
+            <div class="chart-wrap">
+              <canvas id="right-canvas" aria-label="6-Shot Oil BDV & Moisture Curve, Motor Polarization R_IR(t) Plot, and Capacitive Bleed Curve"></canvas>
+            </div>
+
+            <!-- 6 Precision Telemetry Tiles -->
+            <div class="dmm-grid">
+              <div class="dmm good" id="dmm-1">
+                <div class="dmm-lbl">6-Shot Mean BDV (<span style="text-transform:none;">IS 6792</span>)</div>
+                <div class="dmm-val" id="m-val-1">64.33 kV · PASS</div>
+                <div class="dmm-sub" id="m-sub-1">E_bd=25.7 kV/mm · σ=1.40 kV (CV 2.2%)</div>
+              </div>
+              <div class="dmm" id="dmm-2">
+                <div class="dmm-lbl">Moisture PPM &amp; Ramp</div>
+                <div class="dmm-val" id="m-val-2">6 ppm · Dry Oil</div>
+                <div class="dmm-sub" id="m-sub-2">Gap=2.50mm · Ramp=2.0 kV/s</div>
+              </div>
+              <div class="dmm good" id="dmm-3">
+                <div class="dmm-lbl">Motor <span style="text-transform:none;">PI &amp; DAR (IEEE 43)</span></div>
+                <div class="dmm-val" id="m-val-3">PI 2.50 · DAR 1.44</div>
+                <div class="dmm-sub" id="m-sub-3">R30=180M · R60=260M · R10m=650MΩ</div>
+              </div>
+              <div class="dmm good" id="dmm-4">
+                <div class="dmm-lbl">Temp Corrected <span style="text-transform:none;">R<sub>40°C</sub></span></div>
+                <div class="dmm-val" id="m-val-4">130.0 MΩ (KT=0.50)</div>
+                <div class="dmm-sub" id="m-sub-4">Min Std 1.42 MΩ · PASS Healthy</div>
+              </div>
+              <div class="dmm warn" id="dmm-5">
+                <div class="dmm-lbl">11 kV Cap Stored Charge</div>
+                <div class="dmm-val" id="m-val-5">15.56 kV (6.05 kJ)</div>
+                <div class="dmm-sub" id="m-sub-5">50 μF Bank · Discharge Needed!</div>
+              </div>
+              <div class="dmm" id="dmm-6">
+                <div class="dmm-lbl">PTW Status &amp; Touch Limit</div>
+                <div class="dmm-val" id="m-val-6">ENERGIZED · 901 V</div>
+                <div class="dmm-sub" id="m-sub-6">Steps 0/6 · Violations: 0</div>
+              </div>
+            </div>
+
+            <div class="formula-box" id="live-formula">
+              $$\bar{V}_{\text{bd}} = \frac{1}{6}\sum_{i=1}^{6} V_i = 64.33\text{ kV}, \quad E_{\text{bd}} = \frac{\bar{V}_{\text{bd}}}{2.5\text{ mm}} = 25.73\text{ kV/mm}, \quad R_{40} = K_T R_T = 130.0\text{ M}\Omega$$
+            </div>
+
+            <div class="console-log" id="emp-log" aria-live="polite"></div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S4/PFII Electrical Maintenance &amp; Practice</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. Transformer Oil Testing (IS 6792)</h3>
-          <p>Dielectric breakdown voltage (BDV) indicates oil purity and moisture content. New untreated oil must withstand $\ge 30\text{kV}$, filtered treated oil $\ge 60\text{kV}$. Other tests: Acidity, Tan delta, Flash point, and Dissolved Gas Analysis (DGA).</p>
+      <!-- BOTTOM PANE: Maintenance Logbook & 9-Lab Diagnostic Challenge Engine -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--accent-2);"></span>Maintenance Register &amp; IS/IEEE Audit Ledger</div>
+            <div class="pill-group">
+              <button class="btn" id="btn-log-point">Log Reading</button>
+              <button class="btn" id="btn-seed-bench">Load Bench A &amp; B</button>
+              <button class="btn amber" id="btn-export-csv">Export CSV</button>
+              <button class="btn" id="btn-export-md">Export MD</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Module</th>
+                  <th>Sample / Test Params</th>
+                  <th>Primary Metric</th>
+                  <th>Secondary</th>
+                  <th>Standard Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="theory-item">
-          <h3>2. Insulation Resistance (Megger Test)</h3>
-          <p>IEEE 43 standard: Minimum insulation resistance $R_{ins} = kV + 1\text{ M}\Omega$. Polarization Index ($PI = \frac{R_{10\text{min}}}{R_{1\text{min}}}$): $PI \ge 2.0$ indicates clean, dry insulation.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Earth Pit Maintenance</h3>
-          <p>Periodic watering with saline/charcoal slurry. Earth grid resistance $R \le 1.0\Omega$ for substations and $R \le 5.0\Omega$ for domestic consumer installations.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Substation Preventive Maintenance</h3>
-          <p>Thermographic infrared scanning for hot joints, Buchholz relay gas release check, silica gel breather color (Blue $\to$ Dry, Pink $\to$ Moisture saturated).</p>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);"></span>Preventive Maintenance Challenge Engine (9 Missions)</div>
+            <select id="lab-select" aria-label="Select maintenance lab challenge">
+              <option value="0">Lab 1: Standard 6-Shot Oil BDV Audit (Fresh 64.3 kV)</option>
+              <option value="1">Lab 2: Wet Oil (24.0 kV) &amp; Vacuum Filtration</option>
+              <option value="2">Lab 3: Fast Ramp &amp; Unsettled Bubble Error Audit</option>
+              <option value="3">Lab 4: Motor Links Removal &amp; 500V Megger Balance</option>
+              <option value="4">Lab 5: Monsoon Damp Winding PI Bake-Out (85°C)</option>
+              <option value="5">Lab 6: IEEE 43 Hot Motor Temp Correction (60°C → 40°C)</option>
+              <option value="6">Lab 7: 11 kV Feeder LOTO &amp; Earthing PTW</option>
+              <option value="7">Lab 8: Trapped Capacitor Charge Bleed via FRP Stick</option>
+              <option value="8">Lab 9: Grounded Winding Discharge After 2.5 kV Megger</option>
+            </select>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-brief" id="lab-brief"></div>
+            <div class="audit-list" id="lab-checks"></div>
+            <div class="pill-group" style="justify-content:space-between;">
+              <div class="pill-group">
+                <button class="btn" id="btn-lab-load">Load Scenario</button>
+                <button class="btn amber" id="btn-lab-fix">Execute Optimal SOP</button>
+              </div>
+              <button class="btn success" id="btn-lab-verify">Verify &amp; Certify Lab</button>
+            </div>
+            <div class="proof-box" id="lab-proof"></div>
+          </div>
         </div>
       </div>
+    </section>
+
+    <!-- ═══ VIEW 2: 3D MODEL HARDWARE BAY ═══════════════════════════════════════════ -->
+    <section id="view-3d" class="view-section">
+      <div class="three-grid">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot"></span>3D HV Testing &amp; Maintenance Hardware Bay</div>
+            <div class="pill-group">
+              <button class="btn" id="btn-3d-explode">Explode Bench</button>
+              <button class="btn active" id="btn-3d-autorot">Auto-Rotate: ON</button>
+              <button class="btn" id="btn-3d-reset">Reset View</button>
+            </div>
+          </div>
+          <div style="padding:10px;">
+            <canvas id="three-viewport" aria-label="Interactive 3D Oil BDV Cell, Induction Motor Megger, 11 kV LOTO Bay, and Vacuum Oil Purifier"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--accent-2);"></span>Hardware Subassembly Inspector</div>
+          </div>
+          <div class="right-body">
+            <div class="comp-card active" data-part="bdvCell">
+              <h4>1. IS 6792 Motorized Oil BDV Cell</h4>
+              <p>400 mL borosilicate vessel, twin 36 mm VDE spherical/mushroom brass electrodes calibrated to 2.50 mm gap via Go/No-Go feeler gauge, HV acrylic interlock hood, and 0–100 kV variac.</p>
+            </div>
+            <div class="comp-card" data-part="motorMegger">
+              <h4>2. 3-Phase Induction Motor &amp; 2.5 kV Megger</h4>
+              <p>TEFC cast-iron stator frame, open terminal block showing removable copper Star/Delta shorting links (<code>U1-V1-W1</code> / <code>W2-U2-V2</code>), and motorized 500V–2500V DC digital insulation tester.</p>
+            </div>
+            <div class="comp-card" data-part="hvLotoBay">
+              <h4>3. 11 kV VCB Isolator, LOTO &amp; FRP Discharge Stick</h4>
+              <p>11 kV Vacuum Circuit Breaker cubicle, busbar isolator blades, personal LOTO padlock hasp, 50 μF PFC capacitor bank, and insulated FRP discharge rod on IS 15652 mat.</p>
+            </div>
+            <div class="comp-card" data-part="vacuumPurifier">
+              <h4>4. Centrifugal Vacuum Oil Purifier</h4>
+              <p>Inline degassing vacuum chamber &amp; thermistor-controlled heater column stripping dissolved moisture (&lt; 10 ppm) and carbon particulates to restore BDV above 62 kV.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 3: THEOREMS & PROOFS (KaTeX) ════════════════════════════════════════ -->
+    <section id="view-theory" class="view-section">
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. Dielectric Breakdown Strength (IS 6792)</h3>
+          <p>Under a uniform field created by spherical VDE brass electrodes spaced at standard gap $d = 2.5\text{ mm}$ and ramped uniformly at $2.0\text{ kV/s}$:</p>
+          <div class="theory-math">$$E_{\text{bd}} = \frac{V_{\text{bd}}}{d} \ (\text{kV/mm}), \qquad \bar{V}_{\text{bd}} = \frac{1}{6}\sum_{i=1}^{6} V_{\text{bd}, i}$$</div>
+          <p>Scatter homogeneity is checked via sample standard deviation $\sigma_{\text{bd}} = \sqrt{\frac{1}{5}\sum (V_i - \bar{V})^2}$ with $\sigma / \bar{V} \le 15\%$.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>2. Moisture Degradation &amp; Vacuum Filtration (IS 1866)</h3>
+          <p>Dissolved water droplets align in high electric fields to form conductive bridges across the $2.5\text{ mm}$ oil gap, exponentially lowering dielectric strength:</p>
+          <div class="theory-math">$$V_{\text{bd}}(w_{\text{ppm}}) \approx V_{\text{dry}}\exp(-0.042\,w_{\text{ppm}}) + V_{\text{floor}}$$</div>
+          <p>New/filtered oil requires $\bar{V}_{\text{bd}} \ge 60\text{ kV}$; in-service oil below $40\text{ kV}$ must be dehydrated; below $30\text{ kV}$ triggers immediate shutdown.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>3. Megger Current Decomposition (IEEE 43)</h3>
+          <p>Total insulation DC leakage current decays over 10 minutes as geometric capacitance charges and polar dipoles orient:</p>
+          <div class="theory-math">$$I_{\text{total}}(t) = I_{c0}e^{-t/\tau_c} + I_{a0}t^{-n} + I_{\text{leak}}, \qquad R_{\text{IR}}(t) = \frac{V_{\text{DC}}}{I_{\text{total}}(t)}$$</div>
+          <p>Healthy windings exhibit small $I_{\text{leak}}$, causing $R_{\text{IR}}(t)$ to climb steadily toward $\text{G}\Omega$ ranges.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>4. DAR, Polarization Index &amp; Temperature Correction</h3>
+          <p>Because insulation resistance halves roughly every $10^\circ\text{C}$ rise in temperature, IEEE 43 standardizes all readings to $40^\circ\text{C}$:</p>
+          <div class="theory-math">$$\text{DAR} = \frac{R_{60\text{s}}}{R_{30\text{s}}}, \quad \text{PI} = \frac{R_{10\text{min}}}{R_{1\text{min}}}, \quad R_{40^\circ\text{C}} = R_T \cdot 2^{\frac{T - 40}{10}}$$</div>
+          <p>Clean dry insulation achieves $\text{PI} \in [2.0, 4.0]$ ($\text{DAR} \ge 1.4$); damp windings stall near $\text{PI} \approx 1.0\text{–}1.4$ until oven baked at $85^\circ\text{C}$.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>5. Trapped Capacitive Energy &amp; FRP Bleed Decay</h3>
+          <p>De-energized HV cables and PFC capacitor banks store hazardous peak electrostatic energy $E_{\text{stored}}$ after breaker opening:</p>
+          <div class="theory-math">$$V_0 = \sqrt{2}\,V_{\text{rms}}, \qquad E_{\text{stored}} = \frac{1}{2}CV_0^2, \qquad v(t) = V_0 e^{-t / (R_{\text{bleed}} C)}$$</div>
+          <p>Always bleed trapped charge via an insulated telescopic FRP discharge stick—and discharge motor windings for $4\times$ Megger test time.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Fibrillation Limit &amp; Step/Touch Potential (IEEE 80)</h3>
+          <p>Safe permissible touch voltage increases linearly with surface layer resistivity $\rho_s$ (<code>IS 15652</code> insulating mat / crushed stone):</p>
+          <div class="theory-math">$$I_{\text{fib}} = \frac{0.116}{\sqrt{t_s}}, \qquad V_{\text{touch, allow}} = (1000 + 1.5\rho_s)\frac{0.116}{\sqrt{t_s}}$$</div>
+          <p>Never touch busbars before completing: VCB Open $\to$ Isolator Open $\to$ LOTO Lock $\to$ HV Proximity Check $\to$ FRP Bleed $\to$ Local Earth.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 4: QUIZ & CERTIFICATION ═════════════════════════════════════════════ -->
+    <section id="view-quiz" class="view-section">
+      <div class="quiz-shell">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);"></span>EE/S4/PFII Maintenance Certification Exam</div>
+            <div class="pill-group">
+              <span class="ov-badge" id="q-progress">Question 1 / 10</span>
+              <span class="ov-badge good" id="q-score">Score: 0</span>
+              <button class="btn" id="btn-q-restart">Restart</button>
+            </div>
+          </div>
+          <div class="quiz-qcard">
+            <h3 id="q-prompt" style="font-size:0.98rem;color:#f0fdfa;line-height:1.45;"></h3>
+            <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="quiz-feedback" id="q-fb"></div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button class="btn primary" id="btn-q-next" disabled>Next Question &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USER GUIDE FOOTER SECTION -->
+    <section class="user-guide" id="user-guide">
+      <h3>Standard Operating Procedure (SOP) &amp; Shortcuts</h3>
+      <ol>
+        <li><strong>Transformer Oil BDV (IS 6792):</strong> Insert the <code>2.50 mm</code> feeler gauge, allow oil to settle for <code>10 min</code>, close the acrylic HV interlock hood, ramp at <code>2.0 kV/s</code> for 6 consecutive shots, and use Vacuum Filtration if mean BDV falls below <code>40 kV</code>.</li>
+        <li><strong>Motor Megger PI/DAR (IEEE 43):</strong> Remove Star/Delta terminal shorting links (<code>U1-V1-W1</code>), apply <code>500 V DC</code> (<code>415 V</code>) or <code>2500 V DC</code> (<code>3.3 kV</code>), run the 10-min polarization test, correct $R_T$ to $40^\circ\text{C}$ via $K_T = 2^{(T-40)/10}$, and always discharge the winding afterwards.</li>
+        <li><strong>11 kV LOTO &amp; Canvas Controls:</strong> Follow the exact 6-step isolation, LOTO padlock, HV proximity verification, FRP capacitive bleed, local earthing, and <code>IS 15652</code> rubber mat sequence. Use <strong>Space + Drag</strong> or background drag to pan, mouse wheel to zoom, <code>G</code> for grid, <code>0</code> to reset view, and <code>F</code> for fullscreen.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">
+      NHIT VisualLab V2 · Electrical Maintenance &amp; Practice (<code>EE/S4/PFII</code>) · Self-Contained Physics, 3D Hardware &amp; Standards Bench
+    </footer>
+  </main>
+
+  <div class="cert-modal" id="cert-modal" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+    <div class="cert-card">
+      <div style="font:700 0.72rem var(--mono);color:var(--amber);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 id="cert-title" style="color:#f0fdfa;">Maintenance &amp; HV Safety Practicum Passed</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified competency in IS 6792 Oil BDV Testing, IEEE 43 Polarization Index Diagnostics, and 11 kV LOTO / Capacitive Discharge Earthing.</p>
+      <div id="cert-score" style="font:800 1.4rem var(--mono);color:var(--accent-2);">10 / 10 (100%)</div>
+      <div id="cert-date" style="font:600 0.72rem var(--mono);color:var(--muted);"></div>
+      <button class="btn primary" id="btn-cert-close">Return to Laboratory</button>
     </div>
   </div>
-</main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 
-const canvas = document.getElementById('emp-canvas');
-const ctx = canvas.getContext('2d');
-let isSparking = false;
-let sparkProgress = 0;
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function drawBDV() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Oil Test Cell Acrylic Container
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(100, 70, 500, 260);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(100, 70, 500, 260);
-
-  // Mineral Insulating Oil Fill (Golden Yellow)
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
-  ctx.fillRect(103, 110, 494, 217);
-
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 12px Segoe UI';
-  ctx.fillText('TRANSFORMER MINERAL INSULATING OIL (IS 335)', 120, 100);
-
-  // Left Spherical Electrode
-  ctx.fillStyle = '#94a3b8';
-  ctx.beginPath(); ctx.arc(310, 210, 28, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#ef4444';
-  ctx.fillRect(100, 204, 182, 12); // Left HV Lead
-
-  // Right Spherical Electrode
-  ctx.fillStyle = '#94a3b8';
-  ctx.beginPath(); ctx.arc(390, 210, 28, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(418, 204, 182, 12); // Right Ground Lead
-
-  // Gap dimension label
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 11px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('2.5mm Gap', 350, 165);
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(338, 172); ctx.lineTo(362, 172); ctx.stroke();
-
-  // Dielectric Spark Flash
-  if (isSparking) {
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(338, 210);
-    ctx.lineTo(345, 200 + Math.random() * 20);
-    ctx.lineTo(355, 200 + Math.random() * 20);
-    ctx.lineTo(362, 210);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(103, 232, 249, 0.6)';
-    ctx.beginPath(); ctx.arc(350, 210, 25, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Voltage reading bar at bottom
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(100, 350, 500, 40);
-  ctx.strokeStyle = '#64748b';
-  ctx.strokeRect(100, 350, 500, 40);
-
-  const bdvVal = parseFloat(document.getElementById('bdv-in').value) || 42;
-  const barW = (bdvVal / 80.0) * 480;
-  ctx.fillStyle = bdvVal >= 30 ? '#10b981' : '#ef4444';
-  ctx.fillRect(110, 360, barW, 20);
-
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.textAlign = 'left';
-  ctx.fillText(`Applied Test Voltage: ${bdvVal.toFixed(1)} kV / 80 kV`, 120, 375);
-}
-
-const bdvIn = document.getElementById('bdv-in');
-const logEl = document.getElementById('emp-log');
-
-document.getElementById('btn-fire-bdv').addEventListener('click', () => {
-  const bdv = parseFloat(bdvIn.value) || 42;
-  isSparking = true;
-  drawBDV();
-  setTimeout(() => {
-    isSparking = false;
-    drawBDV();
-  }, 600);
-
-  const isGood = bdv >= 30;
-  document.getElementById('disp-bdv').textContent = `${bdv.toFixed(1)} kV (2.5mm Gap)`;
-  document.getElementById('disp-grade').textContent = isGood ? 'GOOD (Serviceable)' : 'CRITICAL (High Moisture)';
-  document.getElementById('disp-grade').style.color = isGood ? '#10b981' : '#ef4444';
-  document.getElementById('oil-badge').textContent = `BDV: ${bdv.toFixed(1)} kV (${isGood ? 'HEALTHY' : 'FAILED'})`;
-  document.getElementById('oil-badge').style.background = isGood ? '#10b981' : '#ef4444';
-
-  logEl.innerHTML += `<br>&gt; [HV FLASHOVER] Sparkover triggered at ${bdv} kV. Dielectric strength status: ${isGood ? 'PASS (IS 6792)' : 'FAIL - Filtration required'}.`;
-});
-
-document.getElementById('btn-filter-oil').addEventListener('click', () => {
-  bdvIn.value = 65;
-  document.getElementById('disp-bdv').textContent = '65.0 kV (2.5mm Gap)';
-  document.getElementById('disp-grade').textContent = 'EXCELLENT (>50 kV Fresh Standard)';
-  document.getElementById('disp-grade').style.color = '#10b981';
-  document.getElementById('oil-badge').textContent = 'BDV: 65.0 kV (TREATED OIL)';
-  document.getElementById('oil-badge').style.background = '#10b981';
-  logEl.innerHTML += '<br>&gt; [CENTRIFUGAL FILTRATION] Dehydrated and degassed oil: Moisture reduced to < 8 ppm, BDV upgraded to 65.0 kV.';
-  drawBDV();
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/electrical_maintenance_practice.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio Tactile & HV Synthesizer ──────────────────────────────────── */
+    let audioCtx = null, soundOn = true, hvAudioOn = false, hvOsc = null, hvGain = null;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTick(freq = 680, dur = 0.045, type = 'triangle', gainVal = 0.04) {
+      if (!soundOn) return;
+      try {
+        ensureAudio();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+    function playSparkCrackle() {
+      if (!soundOn) return;
+      try {
+        ensureAudio();
+        const len = Math.floor(audioCtx.sampleRate * 0.14);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+        const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+        src.buffer = buf; g.gain.value = 0.18;
+        src.connect(g); g.connect(audioCtx.destination); src.start();
+      } catch {}
+    }
+    function playAlarm() {
+      if (!soundOn) return;
+      [440, 310, 440].forEach((f, idx) => setTimeout(() => playTick(f, 0.14, 'sawtooth', 0.09), idx * 140));
+    }
+    function playChime() {
+      [523.25, 659.25, 783.99].forEach((f, idx) => setTimeout(() => playTick(f, 0.14, 'sine', 0.055), idx * 75));
+    }
+    function syncHvHum() {
+      if (!hvAudioOn) {
+        if (hvGain && audioCtx) hvGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+        return;
       }
+      try {
+        ensureAudio();
+        if (!hvOsc) {
+          hvOsc = audioCtx.createOscillator(); hvGain = audioCtx.createGain();
+          hvOsc.type = 'sawtooth'; hvOsc.frequency.value = 50; hvGain.gain.value = 0.001;
+          hvOsc.connect(hvGain); hvGain.connect(audioCtx.destination); hvOsc.start();
+        }
+        const lvl = S.pillar === 'oil' ? (0.008 + 0.025 * (S.currentKv / 80)) : 0.009;
+        hvGain.gain.setTargetAtTime(lvl, audioCtx.currentTime, 0.08);
+      } catch {}
+    }
+
+    /* ── Oil & Motor Physical Catalogs ──────────────────────────────────────── */
+    const OIL_SAMPLES = {
+      fresh: { label: 'Sample A (Fresh Filtered)', shots25: [62.0, 64.5, 65.0, 63.5, 66.0, 65.0], ppm: 6, note: 'Dry New Mineral Oil' },
+      aged: { label: 'In-Service Aged Oil', shots25: [41.0, 42.5, 43.0, 41.5, 42.0, 42.5], ppm: 18, note: 'Serviceable (>40 kV)' },
+      wet: { label: 'Sample B (Wet Oil)', shots25: [23.5, 24.0, 22.5, 25.0, 24.5, 24.5], ppm: 34, note: 'High Moisture (FAIL)' },
+      carbon: { label: 'Carbonized Fault Oil', shots25: [15.5, 16.5, 15.0, 17.0, 16.0, 16.0], ppm: 45, note: 'Carbon Sludge Fault' },
+      filtered: { label: 'Sample B (Filtered)', shots25: [61.0, 62.5, 63.0, 62.0, 64.0, 63.5], ppm: 7, note: 'Restored via Vacuum' }
+    };
+
+    const MOTOR_CONDS = {
+      healthy: { label: 'Healthy Dry Stator', tRef: 30, r30Ref: 180, r60Ref: 260, r10Ref: 650, note: 'Clean Dry Insulation' },
+      damp: { label: 'Damp Monsoon Winding', tRef: 30, r30Ref: 16.0, r60Ref: 18.0, r10Ref: 21.6, note: 'DAMP — Bake at 85°C' },
+      hot: { label: 'Hot Healthy Motor', tRef: 60, r30Ref: 28.0, r60Ref: 40.0, r10Ref: 96.0, note: 'Clean Epoxy (Hot Temp)' },
+      baked: { label: 'Baked & Dried Winding', tRef: 30, r30Ref: 165, r60Ref: 240, r10Ref: 636, note: 'Baked Restored (PASS)' },
+      fault: { label: 'Carbon-Tracked Fault', tRef: 30, r30Ref: 2.8, r60Ref: 2.9, r10Ref: 2.75, note: 'Conductive Fault — Rewind' }
+    };
+
+    /* ── Central Laboratory State ────────────────────────────────────────────── */
+    const S = {
+      mode: 'sim',
+      pillar: 'oil',
+      rightTab: 'bdv',
+      strictSop: false,
+      running: true,
+      phaseTime: 0,
+      panX: 0, panY: 0, zoom: 1.0, showGrid: true,
+      drag: false, spaceDown: false, lastX: 0, lastY: 0,
+
+      // Pillar 01: Oil BDV (IS 6792) - Bench A Ready by default
+      oilCond: 'fresh',
+      bdvFiltered: false,
+      gapMm: 2.50,
+      gapCalibrated: true,
+      oilSettled: true,
+      hoodClosed: true,
+      rampRate: 2.0,
+      shots: [62.0, 64.5, 65.0, 63.5, 66.0, 65.0],
+      ramping: false,
+      rampTarget: 65.0,
+      currentKv: 0,
+      sparkFlash: 0,
+      feelerFlash: 0,
+      filterAnim: 0,
+
+      // Pillar 02: Motor Megger PI/DAR (IEEE 43)
+      motorKv: 0.415,
+      meggerV: 500,
+      windCond: 'healthy',
+      windTemp: 30,
+      linksRemoved: false,
+      testPair: 'U-E',
+      piTimeSec: 600,
+      piRunning: false,
+      meggerTested: true,
+      windingDischarged: false,
+
+      // Pillar 03: HV Safety & LOTO (11 kV Feeder & 50 uF PFC Capacitor Bank)
+      vcbOpen: false,
+      isoOpen: false,
+      lotoApplied: false,
+      proxChecked: false,
+      frpDischarged: false,
+      earthClosed: false,
+      matPlaced: false,
+      capVPeak: 15.56,     // sqrt(2)*11 kV = 15.556 kV
+      capCurrKv: 15.56,
+      capC_uF: 50,
+      bleedFlash: 0,
+      soilRho: 3000,       // Crushed rock / IS 15652 mat
+      safetyViolations: 0,
+      busTouchedSafely: false,
+
+      hits: {},
+      logs: ['[BOOT] VisualLab V2 initialized (#00212b): Oil BDV Sample A ready (Mean 64.33 kV).'],
+      ledger: [],
+      completedLabs: new Set(),
+      activeLabIdx: 0
+    };
+
+    /* ── Engineering Solvers ─────────────────────────────────────────────────── */
+    function computeShotTarget(idx) {
+      const sample = OIL_SAMPLES[S.oilCond] || OIL_SAMPLES.fresh;
+      let base = sample.shots25[idx % 6];
+      base *= (S.gapMm / 2.50);
+      if (!S.oilSettled) {
+        // Entrained micro-bubbles depress strength and induce >18% scatter
+        const wobble = [0.64, 0.88, 0.56, 0.92, 0.60, 0.85][idx % 6];
+        base *= wobble;
+      }
+      if (S.rampRate > 2.5) {
+        // Excess ramp rate (+5 kV/s) delays statistical breakdown ionization (+14%)
+        base *= 1.14;
+      }
+      return Math.round(clamp(base, 6, 98) * 10) / 10;
+    }
+
+    function calcBdvMetrics() {
+      const sample = OIL_SAMPLES[S.oilCond] || OIL_SAMPLES.fresh;
+      const arr = S.shots.length ? S.shots : [0];
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      let ss = 0;
+      if (arr.length > 1) {
+        for (const v of arr) ss += (v - mean) * (v - mean);
+        ss /= (arr.length - 1);
+      }
+      const sigma = Math.sqrt(ss);
+      const cvPct = mean > 0.1 ? (sigma / mean) * 100 : 0;
+      const eField = mean / Math.max(0.5, S.gapMm);
+      const sopCompliant = Math.abs(S.gapMm - 2.50) <= 0.05 && S.oilSettled && S.rampRate <= 2.2 && cvPct <= 15.0;
+
+      let verdict = 'PASS (Fit for Service)', tone = 'good';
+      if (mean < 30) { verdict = 'FAIL (<30 kV) — Filter Oil'; tone = 'bad'; }
+      else if (mean < 40) { verdict = 'RECONDITION (30–40 kV)'; tone = 'warn'; }
+      else if (!sopCompliant) { verdict = 'NON-COMPLIANT SOP'; tone = 'warn'; }
+      return { sample, mean, sigma, cvPct, eField, sopCompliant, verdict, tone };
+    }
+
+    function calcMotorMetrics() {
+      const mc = MOTOR_CONDS[S.windCond] || MOTOR_CONDS.healthy;
+      const kScale = Math.pow(2, (mc.tRef - S.windTemp) / 10);
+      const r30 = mc.r30Ref * kScale;
+      const r60 = mc.r60Ref * kScale;
+      const r10m = mc.r10Ref * kScale;
+      const dar = r60 / Math.max(0.01, r30);
+      const pi = r10m / Math.max(0.01, r60);
+      const kt = Math.pow(2, (S.windTemp - 40) / 10);
+      const r40 = r60 * kt;
+      const rMin = S.motorKv + 1.0;
+
+      // Check phase-to-phase link shorting mistake!
+      const phasePair = ['U-V', 'V-W', 'W-U'].includes(S.testPair);
+      const shortedLinks = phasePair && !S.linksRemoved;
+
+      let status = 'PASS Healthy', tone = 'good';
+      if (shortedLinks) { status = 'SHORT: Remove Links!'; tone = 'bad'; }
+      else if (pi < 1.0 || r40 < rMin) { status = 'CRITICAL Fault'; tone = 'bad'; }
+      else if (pi < 1.5) { status = 'DAMP — Bake 85°C'; tone = 'warn'; }
+      else if (pi < 2.0) { status = 'Marginal — Monitor'; tone = 'warn'; }
+
+      // Instantaneous resistance at elapsed piTimeSec (0..600)
+      const evalRt = t => {
+        if (shortedLinks) return 0;
+        const ts = Math.max(5, t);
+        if (ts <= 30) return r30 * Math.pow(ts / 30, 0.45);
+        if (ts <= 60) return r30 + (r60 - r30) * ((ts - 30) / 30);
+        const frac = Math.log10(ts / 60) / Math.log10(600 / 60); // 0..1 on log axis
+        return r60 + (r10m - r60) * Math.pow(frac, 1.08);
+      };
+      return { mc, r30, r60, r10m, dar, pi, kt, r40, rMin, shortedLinks, phasePair, status, tone, evalRt, rNow: evalRt(S.piTimeSec) };
+    }
+
+    function calcSafetyMetrics() {
+      const steps = [S.vcbOpen, S.isoOpen, S.lotoApplied, S.proxChecked, S.frpDischarged, S.earthClosed];
+      const stepCount = steps.filter(Boolean).length;
+      const allCleared = stepCount === 6 && S.matPlaced && S.capCurrKv <= 0.05;
+      const eStoredJ = 0.5 * (S.capC_uF * 1e-6) * Math.pow(S.capCurrKv * 1000, 2);
+      const ts = 0.5;
+      const iFibMa = (0.116 / Math.sqrt(ts)) * 1000;
+      const effectiveRho = S.matPlaced ? Math.max(S.soilRho, 5000) : S.soilRho;
+      const vTouchAllow = (1000 + 1.5 * effectiveRho) * (0.116 / Math.sqrt(ts));
+      return { stepCount, allCleared, eStoredJ, iFibMa, vTouchAllow, effectiveRho };
+    }
+
+    /* ── Canvas Geometry & Interaction ──────────────────────────────────────── */
+    const empCanvas = $('emp-canvas'), ctx = empCanvas.getContext('2d');
+    const rCanvas = $('right-canvas'), rCtx = rCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const lv = empCanvas.parentElement.getBoundingClientRect();
+      if (lv.width > 20) { empCanvas.width = Math.round(lv.width * dpr); empCanvas.height = Math.round(lv.height * dpr); }
+      const rv = rCanvas.parentElement.getBoundingClientRect();
+      if (rv.width > 20) { rCanvas.width = Math.round(rv.width * dpr); rCanvas.height = Math.round(rv.height * dpr); }
+    }
+
+    function toWorld(cx, cy) {
+      const rect = empCanvas.getBoundingClientRect();
+      const baseScale = Math.min(rect.width / 820, rect.height / 470);
+      const sc = baseScale * S.zoom;
+      const x = (cx - rect.left - rect.width / 2 - S.panX) / sc + 410;
+      const y = (cy - rect.top - rect.height / 2 - S.panY) / sc + 235;
+      return { x, y };
+    }
+
+    function showSafetyBanner(msg, isError = true) {
+      const el = $('safety-banner');
+      el.textContent = msg;
+      el.style.background = isError ? 'rgba(159, 18, 57, 0.94)' : 'rgba(6, 95, 70, 0.94)';
+      el.style.borderColor = isError ? '#fb7185' : '#34d399';
+      el.classList.add('show');
+      clearTimeout(el._tid);
+      el._tid = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function addLog(msg) {
+      S.logs.unshift(msg);
+      if (S.logs.length > 18) S.logs.pop();
+      $('emp-log').innerHTML = S.logs.map(l => `<div>&gt; ${l}</div>`).join('');
+    }
+
+    /* ── Left Workbench Renderer (60 FPS Canvas) ────────────────────────────── */
+    function drawLeftCanvas() {
+      const w = empCanvas.width, h = empCanvas.height;
+      if (w < 10 || h < 10) return;
+      ctx.save();
+      ctx.fillStyle = '#00141b';
+      ctx.fillRect(0, 0, w, h);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = w / dpr, cssH = h / dpr;
+      const sc = Math.min(cssW / 820, cssH / 470) * S.zoom;
+      ctx.translate(w / 2 + S.panX * dpr, h / 2 + S.panY * dpr);
+      ctx.scale(sc * dpr, sc * dpr);
+      ctx.translate(-410, -235);
+
+      if (S.showGrid) {
+        ctx.strokeStyle = 'rgba(125, 211, 220, 0.055)';
+        ctx.lineWidth = 1;
+        for (let gx = -160; gx <= 980; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, -80); ctx.lineTo(gx, 560); ctx.stroke(); }
+        for (let gy = -80; gy <= 560; gy += 40) { ctx.beginPath(); ctx.moveTo(-160, gy); ctx.lineTo(980, gy); ctx.stroke(); }
+      }
+
+      S.hits = {};
+      if (S.pillar === 'oil') drawOilBdvBay(ctx);
+      else if (S.pillar === 'megger') drawMotorMeggerBay(ctx);
+      else drawHvLotoBay(ctx);
+
+      ctx.restore();
+    }
+
+    function drawOilBdvBay(ctx) {
+      const bdv = calcBdvMetrics();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`IS 6792 OIL BDV CELL (${bdv.sample.label.toUpperCase()} · d = ${S.gapMm.toFixed(2)} mm)`, 38, 48);
+
+      // 400 mL Glass Oil Cell (x=55..410, y=105..345)
+      ctx.fillStyle = '#031e27'; ctx.strokeStyle = S.hoodClosed ? '#22d3ee' : '#fb7185'; ctx.lineWidth = 2.6;
+      ctx.fillRect(55, 105, 355, 240); ctx.strokeRect(55, 105, 355, 240);
+
+      // Acrylic Interlock Hood Overlay Top Bracket
+      ctx.fillStyle = S.hoodClosed ? 'rgba(34, 211, 238, 0.08)' : 'rgba(251, 113, 133, 0.14)';
+      ctx.fillRect(55, 76, 355, 26); ctx.strokeRect(55, 76, 355, 26);
+      ctx.fillStyle = S.hoodClosed ? '#34d399' : '#fb7185'; ctx.font = '800 10px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(S.hoodClosed ? 'HV SAFETY INTERLOCK HOOD CLOSED (Click to Open)' : 'HOOD OPEN — HV RAMP BLOCKED (Click to Close)', 232, 93);
+      S.hits.hood = { x: 55, y: 76, w: 355, h: 26, action: 'toggleHood' };
+
+      // Oil fill color reflecting condition (clear amber vs murky carbon/water)
+      const oilCol = S.oilCond === 'fresh' || S.oilCond === 'filtered' ? 'rgba(245, 158, 11, 0.24)'
+        : S.oilCond === 'aged' ? 'rgba(217, 119, 6, 0.34)'
+        : S.oilCond === 'wet' ? 'rgba(234, 179, 8, 0.32)'
+        : 'rgba(82, 82, 91, 0.55)';
+      ctx.fillStyle = oilCol;
+      ctx.fillRect(59, 135, 347, 206);
+
+      // Entrained water bubbles if wet or unsettled
+      if (!S.oilSettled || bdv.sample.ppm > 22) {
+        const count = !S.oilSettled ? 22 : 12;
+        ctx.fillStyle = !S.oilSettled ? 'rgba(224, 242, 254, 0.65)' : 'rgba(56, 189, 248, 0.55)';
+        for (let i = 0; i < count; i++) {
+          const bx = 78 + ((i * 53 + Math.floor(S.phaseTime * 18)) % 310);
+          const by = 325 - ((i * 37 + Math.floor(S.phaseTime * (!S.oilSettled ? 38 : 12))) % 180);
+          ctx.beginPath(); ctx.arc(bx, by, !S.oilSettled ? 3.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Magnetic Stirrer Spinner at cell floor
+      const stirW = Math.max(8, Math.abs(Math.cos(S.phaseTime * 9)) * 34);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(232 - stirW, 326, stirW * 2, 7);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 9px "JetBrains Mono"';
+      ctx.fillText('400 mL Glass Vessel + Magnetic Stirrer', 232, 316);
+
+      // Twin Spherical/Mushroom Brass Electrodes with Gap proportional to S.gapMm
+      const halfGapPx = clamp(S.gapMm * 5.2, 6, 26);
+      const lx = 232 - halfGapPx - 24, rx = 232 + halfGapPx + 24;
+      // HV Feedthrough rods
+      ctx.fillStyle = '#fb7185'; ctx.fillRect(59, 219, lx - 59, 10);
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(rx, 219, 406 - rx, 10);
+      // Brass Spheres
+      [lx, rx].forEach(ex => {
+        const grd = ctx.createRadialGradient(ex - 5, 218, 4, ex, 224, 24);
+        grd.addColorStop(0, '#fde68a'); grd.addColorStop(1, '#b45309');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(ex, 224, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.6; ctx.stroke();
+      });
+
+      // Feeler Gauge Animation Blade inside Gap
+      if (S.feelerFlash > 0) {
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(232 - halfGapPx + 1, 148, halfGapPx * 2 - 2, 110);
+        ctx.fillStyle = '#00171f'; ctx.font = '800 9px "JetBrains Mono"';
+        ctx.fillText('2.50', 232, 198);
+      }
+
+      // Gap Dimension Indicator
+      ctx.strokeStyle = '#e4f4f6'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(232 - halfGapPx, 178); ctx.lineTo(232 + halfGapPx, 178); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`d = ${S.gapMm.toFixed(2)} mm`, 232, 170);
+
+      // Jagged Dielectric Sparkover Arc when sparking!
+      if (S.sparkFlash > 0 || S.ramping) {
+        if (S.sparkFlash > 0) {
+          ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 3.6;
+          ctx.beginPath(); ctx.moveTo(232 - halfGapPx, 224);
+          for (let k = 1; k <= 5; k++) {
+            const px = (232 - halfGapPx) + (halfGapPx * 2 * k) / 6;
+            const py = 224 + (Math.random() - 0.5) * 18;
+            ctx.lineTo(px, py);
+          }
+          ctx.lineTo(232 + halfGapPx, 224); ctx.stroke();
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.38)';
+          ctx.beginPath(); ctx.arc(232, 224, 28, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Bottom Applied kV Bar under cell
+      const dispKv = S.ramping ? S.currentKv : (S.shots.length ? S.shots[S.shots.length - 1] : 0);
+      ctx.fillStyle = '#04242e'; ctx.strokeStyle = 'rgba(125,211,220,0.35)'; ctx.lineWidth = 1.5;
+      ctx.fillRect(55, 360, 355, 42); ctx.strokeRect(55, 360, 355, 42);
+      ctx.fillStyle = bdv.tone === 'bad' ? '#fb7185' : bdv.tone === 'warn' ? '#fbbf24' : '#34d399';
+      ctx.fillRect(62, 367, clamp(dispKv / 100, 0, 1) * 341, 28);
+      ctx.fillStyle = '#00171f'; ctx.font = '800 11px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText(S.ramping ? `RAMPING HV: ${dispKv.toFixed(1)} kV @ ${S.rampRate} kV/s` : `LAST BREAKDOWN: ${dispKv.toFixed(1)} kV / 100 kV`, 72, 385);
+
+      // Right Column Inside Left Canvas: Motorized 0-100 kV Dial + Vacuum Filter Unit
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.fillRect(450, 105, 320, 145); ctx.strokeRect(450, 105, 320, 145);
+      ctx.fillStyle = '#fbbf24'; ctx.font = '800 11px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText('0–100 kV MOTORIZED HV VARIAC', 610, 126);
+
+      // Variac semicircular dial
+      const dialCx = 535, dialCy = 222, dialR = 64;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(dialCx, dialCy, dialR, Math.PI, 0); ctx.stroke();
+      ctx.strokeStyle = dispKv >= 60 ? '#34d399' : dispKv >= 40 ? '#fbbf24' : '#fb7185';
+      ctx.beginPath(); ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI + clamp(dispKv / 100, 0, 1) * Math.PI); ctx.stroke();
+      const needleAng = Math.PI + clamp(dispKv / 100, 0, 1) * Math.PI;
+      ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(dialCx, dialCy); ctx.lineTo(dialCx + Math.cos(needleAng) * 56, dialCy + Math.sin(needleAng) * 56); ctx.stroke();
+
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 18px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText(`${dispKv.toFixed(1)} kV`, 624, 178);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`Mean: ${bdv.mean.toFixed(2)} kV`, 624, 200);
+      ctx.fillText(`CV: ${bdv.cvPct.toFixed(1)}% (IS <=15%)`, 624, 218);
+      ctx.fillText(`Shots: ${S.shots.length} / 6`, 624, 236);
+
+      // Centrifugal Vacuum Dehydration Purifier Unit (x=450..770, y=270..402)
+      ctx.fillStyle = '#04242e'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.fillRect(450, 270, 320, 132); ctx.strokeRect(450, 270, 320, 132);
+      ctx.fillStyle = '#34d399'; ctx.font = '800 10.5px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText('CENTRIFUGAL VACUUM OIL PURIFIER (CLICK)', 610, 292);
+      ctx.fillStyle = '#073542'; ctx.strokeStyle = '#22d3ee';
+      ctx.beginPath(); ctx.arc(515, 345, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const spin = S.filterAnim > 0 ? S.phaseTime * 14 : S.phaseTime * 1.2;
+      ctx.strokeStyle = S.filterAnim > 0 ? '#34d399' : '#628892'; ctx.lineWidth = 2.5;
+      for (let b = 0; b < 3; b++) {
+        const a = spin + (b * Math.PI * 2) / 3;
+        ctx.beginPath(); ctx.moveTo(515, 345); ctx.lineTo(515 + Math.cos(a) * 28, 345 + Math.sin(a) * 28); ctx.stroke();
+      }
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 10px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText(`Moisture: ${bdv.sample.ppm} ppm`, 568, 330);
+      ctx.fillText(`Target: < 10 ppm / > 60 kV`, 568, 350);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(S.filterAnim > 0 ? 'DEHYDRATING & DEGASSING...' : 'Click Rig to Recondition Oil', 568, 372);
+      S.hits.purifier = { x: 450, y: 270, w: 320, h: 132, action: 'filterOil' };
+    }
+
+    function drawMotorMeggerBay(ctx) {
+      const m = calcMotorMetrics();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`IEEE 43 INDUCTION MOTOR MEGGER (${S.motorKv === 0.415 ? '415 V' : '3.3 kV'} · ${S.meggerV}V DC · T=${S.windTemp}°C)`, 38, 48);
+
+      // 3-Phase Induction Motor Body (x=48..365, y=105..385)
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = m.tone === 'bad' ? '#fb7185' : '#22d3ee'; ctx.lineWidth = 2.4;
+      ctx.fillRect(48, 120, 290, 220); ctx.strokeRect(48, 120, 290, 220);
+      // Cooling Ribs
+      ctx.strokeStyle = 'rgba(125,211,220,0.28)'; ctx.lineWidth = 2;
+      for (let ry = 136; ry <= 326; ry += 24) { ctx.beginPath(); ctx.moveTo(56, ry); ctx.lineTo(330, ry); ctx.stroke(); }
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 12px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(`3Φ STATOR (${m.mc.label.toUpperCase()})`, 193, 198);
+      ctx.fillStyle = m.tone === 'good' ? '#34d399' : m.tone === 'warn' ? '#fbbf24' : '#fb7185';
+      ctx.font = '700 11px "JetBrains Mono"';
+      ctx.fillText(`T = ${S.windTemp}°C · R40 = ${m.r40.toFixed(1)} MΩ`, 193, 224);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`PI = ${m.pi.toFixed(2)}  |  DAR = ${m.dar.toFixed(2)}`, 193, 248);
+
+      // Motor Shaft + Frame Earth Earthing Boss E
+      ctx.fillStyle = '#94a3b8'; ctx.fillRect(338, 212, 42, 34);
+      ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(285, 340, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#00171f'; ctx.font = '800 10px "JetBrains Mono"'; ctx.fillText('E', 285, 344);
+      ctx.fillStyle = '#34d399'; ctx.font = '700 9.5px "JetBrains Mono"';
+      ctx.fillText('FRAME EARTH (E)', 285, 366);
+
+      // Magnified Terminal Box (U1-V1-W1 & W2-U2-V2, x=410..770, y=95..238)
+      ctx.fillStyle = '#04242e'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.fillRect(410, 95, 360, 143); ctx.strokeRect(410, 95, 360, 143);
+      ctx.fillStyle = '#fbbf24'; ctx.font = '800 10.5px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(S.linksRemoved ? 'TERMINAL BOX: SHORTING LINKS REMOVED (CLICK TO RE-FIT)' : 'TERMINAL BOX: LINKS ATTACHED (CLICK LINKS TO REMOVE)', 590, 115);
+
+      const cols = [475, 590, 705];
+      const topLbl = ['U1', 'V1', 'W1'], botLbl = ['W2', 'U2', 'V2'];
+      cols.forEach((cx, i) => {
+        if (!S.linksRemoved) {
+          ctx.fillStyle = '#d97706'; ctx.fillRect(cx - 10, 140, 20, 62);
+        }
+        [140, 202].forEach((cy, row) => {
+          ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#00171f'; ctx.font = '800 9.5px "JetBrains Mono"';
+          ctx.fillText(row === 0 ? topLbl[i] : botLbl[i], cx, cy + 3);
+        });
+      });
+      S.hits.linksBox = { x: 410, y: 95, w: 360, h: 143, action: 'toggleLinks' };
+
+      // Digital Megger Instrument (x=410..770, y=258..405)
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.2;
+      ctx.fillRect(410, 258, 360, 147); ctx.strokeRect(410, 258, 360, 147);
+      ctx.fillStyle = '#22d3ee'; ctx.font = '800 10.5px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText(`DIGITAL MEGGER (${S.meggerV} V DC · PAIR: ${S.testPair})`, 428, 280);
+      ctx.fillStyle = m.tone === 'good' ? '#34d399' : m.tone === 'warn' ? '#fbbf24' : '#fb7185';
+      ctx.font = '800 22px "JetBrains Mono"';
+      ctx.fillText(m.shortedLinks ? '0.00 MΩ SHORT!' : `${m.rNow.toFixed(1)} MΩ`, 428, 316);
+
+      const mins = Math.floor(S.piTimeSec / 60), secs = Math.floor(S.piTimeSec % 60);
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`Timer: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} / 10:00`, 428, 342);
+      ctx.fillText(`KT = ${m.kt.toFixed(2)}  ->  R40 = ${m.shortedLinks ? '0.0' : m.r40.toFixed(1)} MΩ`, 428, 362);
+      ctx.fillStyle = S.windingDischarged ? '#34d399' : '#fbbf24';
+      ctx.fillText(S.windingDischarged ? 'DISCHARGE COMPLETE: SAFE TO RE-LINK' : 'POST-TEST: WINDING CAPACITANCE CHARGED', 428, 388);
+    }
+
+    function drawHvLotoBay(ctx) {
+      const sf = calcSafetyMetrics();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`11 kV SWITCHGEAR & CAPACITOR BAY — LOTO, FRP BLEED & EARTH PTW`, 38, 48);
+
+      // Main 11 kV Busbar Line across top bay (y=120)
+      const energized = !S.vcbOpen;
+      const busCol = energized ? '#fb7185' : (S.capCurrKv > 0.1 ? '#fbbf24' : '#34d399');
+      ctx.strokeStyle = busCol; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(55, 130); ctx.lineTo(765, 130); ctx.stroke();
+
+      // Draw 6 clickable Safety Station Blocks cleanly in 2 rows
+      const nodes = [
+        { k: 'vcb', x: 55, y: 155, w: 112, h: 90, title: '1. 11 kV VCB', ok: S.vcbOpen, sub: S.vcbOpen ? 'OPEN' : 'CLOSED (11kV)', act: 'stepVcb' },
+        { k: 'iso', x: 185, y: 155, w: 112, h: 90, title: '2. ISOLATOR', ok: S.isoOpen, sub: S.isoOpen ? 'OPEN' : 'CLOSED', act: 'stepIso' },
+        { k: 'loto', x: 315, y: 155, w: 112, h: 90, title: '3. LOTO LOCK', ok: S.lotoApplied, sub: S.lotoApplied ? 'LOCKED PTW' : 'NO LOCK', act: 'stepLoto' },
+        { k: 'prox', x: 445, y: 155, w: 112, h: 90, title: '4. HV PROX', ok: S.proxChecked, sub: S.proxChecked ? '0 V VERIFIED' : 'UNTESTED', act: 'stepProx' },
+        { k: 'frp', x: 575, y: 155, w: 185, h: 90, title: '5. FRP STICK & 50μF CAP', ok: S.frpDischarged, sub: `Vcap = ${S.capCurrKv.toFixed(2)} kV`, act: 'stepFrp' }
+      ];
+      nodes.forEach(n => {
+        ctx.fillStyle = n.ok ? 'rgba(52, 211, 153, 0.14)' : '#052a35';
+        ctx.strokeStyle = n.ok ? '#34d399' : '#64748b'; ctx.lineWidth = 2;
+        ctx.fillRect(n.x, n.y, n.w, n.h); ctx.strokeRect(n.x, n.y, n.w, n.h);
+        ctx.fillStyle = '#f0fdfa'; ctx.font = '800 10px "JetBrains Mono"'; ctx.textAlign = 'center';
+        ctx.fillText(n.title, n.x + n.w / 2, n.y + 34);
+        ctx.fillStyle = n.ok ? '#34d399' : '#fbbf24'; ctx.font = '700 10px "JetBrains Mono"';
+        ctx.fillText(n.sub, n.x + n.w / 2, n.y + 62);
+        S.hits[n.k] = { x: n.x, y: n.y, w: n.w, h: n.h, action: n.act };
+      });
+
+      // FRP Discharge Spark when active
+      if (S.bleedFlash > 0) {
+        ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(667, 130); ctx.lineTo(662, 143); ctx.lineTo(672, 155); ctx.stroke();
+      }
+
+      // Lower Tier: 6. Local Earth Switch, IS 15652 Mat + Gloves, and Busbar Access Panel
+      ctx.fillStyle = S.earthClosed ? 'rgba(52, 211, 153, 0.14)' : '#052a35';
+      ctx.strokeStyle = S.earthClosed ? '#34d399' : '#64748b'; ctx.lineWidth = 2;
+      ctx.fillRect(55, 275, 210, 125); ctx.strokeRect(55, 275, 210, 125);
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 10.5px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText('6. LOCAL EARTH SWITCH', 160, 315);
+      ctx.fillStyle = S.earthClosed ? '#34d399' : '#fb7185';
+      ctx.fillText(S.earthClosed ? 'SOLIDLY GROUNDED' : 'UNGROUNDED (OPEN)', 160, 345);
+      S.hits.earth = { x: 55, y: 275, w: 210, h: 125, action: 'stepEarth' };
+
+      ctx.fillStyle = S.matPlaced ? 'rgba(34, 211, 238, 0.14)' : '#04242e';
+      ctx.strokeStyle = S.matPlaced ? '#22d3ee' : '#fbbf24'; ctx.lineWidth = 2;
+      ctx.fillRect(285, 275, 230, 125); ctx.strokeRect(285, 275, 230, 125);
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 10.5px "JetBrains Mono"';
+      ctx.fillText('IS 15652 MAT & HV GLOVES', 400, 312);
+      ctx.fillStyle = S.matPlaced ? '#34d399' : '#fbbf24';
+      ctx.fillText(S.matPlaced ? 'MAT IN POSITION (15 kV RATED)' : 'NO INSULATING MAT', 400, 338);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 9.5px "JetBrains Mono"';
+      ctx.fillText(`V_touch_allow = ${sf.vTouchAllow.toFixed(0)} V`, 400, 366);
+      S.hits.mat = { x: 285, y: 275, w: 230, h: 125, action: 'stepMat' };
+
+      ctx.fillStyle = S.busTouchedSafely ? 'rgba(52, 211, 153, 0.2)' : 'rgba(251, 191, 36, 0.12)';
+      ctx.strokeStyle = S.busTouchedSafely ? '#34d399' : '#fbbf24'; ctx.lineWidth = 2.4;
+      ctx.fillRect(535, 275, 225, 125); ctx.strokeRect(535, 275, 225, 125);
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 10.5px "JetBrains Mono"';
+      ctx.fillText('BUSBAR MAINTENANCE COVER', 647, 314);
+      ctx.fillStyle = S.busTouchedSafely ? '#34d399' : '#fbbf24';
+      ctx.fillText(S.busTouchedSafely ? 'SAFE WORK CERTIFIED!' : 'CLICK TO INSPECT BUSBAR', 647, 344);
+      S.hits.touchBus = { x: 535, y: 275, w: 225, h: 125, action: 'touchBus' };
+    }
+
+    /* ── Right Pane Diagnostic Charts ───────────────────────────────────────── */
+    function drawRightChart() {
+      const w = rCanvas.width, h = rCanvas.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w < 10 || h < 10) return;
+
+      rCtx.save();
+      rCtx.fillStyle = '#00141b';
+      rCtx.fillRect(0, 0, w, h);
+
+      if (S.rightTab === 'bdv') drawBdvChart(w, h, dpr);
+      else if (S.rightTab === 'pi') drawPiChart(w, h, dpr);
+      else drawBleedChart(w, h, dpr);
+
+      rCtx.restore();
+    }
+
+    function drawBdvChart(w, h, dpr) {
+      const bdv = calcBdvMetrics();
+      const padL = 38 * dpr, padR = 14 * dpr, padT = 26 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const splitX = padL + cw * 0.56;
+
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`6-SHOT BDV (Mean ${bdv.mean.toFixed(2)} kV) & MOISTURE PPM CURVE`, padL, 16 * dpr);
+
+      // Left sub-plot: 6 Shots Bar Chart (0..80 kV)
+      const bwMax = (splitX - padL - 18 * dpr) / 6;
+      [30, 40, 60].forEach(kv => {
+        const y = padT + ch - (kv / 80) * ch;
+        rCtx.setLineDash([4 * dpr, 4 * dpr]);
+        rCtx.strokeStyle = kv === 30 ? 'rgba(251,113,133,0.55)' : kv === 40 ? 'rgba(251,191,36,0.55)' : 'rgba(52,211,153,0.55)';
+        rCtx.beginPath(); rCtx.moveTo(padL, y); rCtx.lineTo(splitX - 12 * dpr, y); rCtx.stroke();
+        rCtx.setLineDash([]);
+        rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(`${kv}`, 6 * dpr, y + 3 * dpr);
+      });
+
+      for (let i = 0; i < 6; i++) {
+        const v = S.shots[i] || 0;
+        const bx = padL + i * bwMax + 3 * dpr, bw = bwMax - 6 * dpr;
+        const bh = clamp(v / 80, 0, 1) * ch;
+        rCtx.fillStyle = v >= 60 ? '#34d399' : v >= 40 ? '#fbbf24' : '#fb7185';
+        rCtx.fillRect(bx, padT + ch - bh, bw, bh);
+        rCtx.fillStyle = '#e4f4f6'; rCtx.font = `700 ${8 * dpr}px "JetBrains Mono"`; rCtx.textAlign = 'center';
+        rCtx.fillText(`S${i + 1}`, bx + bw / 2, h - 8 * dpr);
+      }
+
+      // Right sub-plot: Moisture PPM vs V_bd Curve
+      const rx0 = splitX + 14 * dpr, rw = w - padR - rx0;
+      rCtx.strokeStyle = '#fbbf24'; rCtx.lineWidth = 2 * dpr; rCtx.beginPath();
+      for (let p = 0; p <= 50; p += 2) {
+        const vx = rx0 + (p / 50) * rw;
+        const vbd = 58 * Math.exp(-0.042 * p) + 16;
+        const vy = padT + ch - clamp(vbd / 80, 0, 1) * ch;
+        p === 0 ? rCtx.moveTo(vx, vy) : rCtx.lineTo(vx, vy);
+      }
+      rCtx.stroke();
+      const dotX = rx0 + clamp(bdv.sample.ppm / 50, 0, 1) * rw;
+      const dotY = padT + ch - clamp(bdv.mean / 80, 0, 1) * ch;
+      rCtx.fillStyle = '#22d3ee'; rCtx.beginPath(); rCtx.arc(dotX, dotY, 4.5 * dpr, 0, Math.PI * 2); rCtx.fill();
+      rCtx.fillStyle = '#92b6bf'; rCtx.textAlign = 'left'; rCtx.fillText('0 ppm', rx0, h - 8 * dpr);
+      rCtx.textAlign = 'right'; rCtx.fillText('50 ppm', w - padR, h - 8 * dpr);
+      rCtx.textAlign = 'left';
+    }
+
+    function drawPiChart(w, h, dpr) {
+      const m = calcMotorMetrics();
+      const padL = 42 * dpr, padR = 16 * dpr, padT = 26 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`MEGGER R_IR(t) 0–10 MIN CURVE (PI = ${m.pi.toFixed(2)}, DAR = ${m.dar.toFixed(2)})`, padL, 16 * dpr);
+
+      const yMax = Math.max(100, m.r10m * 1.15, 280);
+      [0, yMax * 0.5, yMax].forEach(rv => {
+        const y = padT + ch - (rv / yMax) * ch;
+        rCtx.strokeStyle = 'rgba(125,211,220,0.12)'; rCtx.lineWidth = 1;
+        rCtx.beginPath(); rCtx.moveTo(padL, y); rCtx.lineTo(w - padR, y); rCtx.stroke();
+        rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(`${rv.toFixed(0)}`, 6 * dpr, y + 3 * dpr);
+      });
+      // Reference Healthy Ghost Curve
+      rCtx.setLineDash([4 * dpr, 4 * dpr]); rCtx.strokeStyle = 'rgba(52, 211, 153, 0.35)'; rCtx.lineWidth = 1.6 * dpr;
+      rCtx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const ts = (i / 40) * 600;
+        const rGhost = ts <= 60 ? 180 + (80 * ts / 60) : 260 + 390 * (Math.log10(ts / 60));
+        const px = padL + (ts / 600) * cw;
+        const py = padT + ch - clamp(rGhost / yMax, 0, 1) * ch;
+        i === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+      }
+      rCtx.stroke(); rCtx.setLineDash([]);
+
+      // Active Winding R_IR(t) Curve up to piTimeSec
+      rCtx.strokeStyle = m.tone === 'good' ? '#34d399' : m.tone === 'warn' ? '#fbbf24' : '#fb7185';
+      rCtx.lineWidth = 2.4 * dpr; rCtx.beginPath();
+      const tLim = Math.max(15, S.piTimeSec);
+      for (let i = 0; i <= 50; i++) {
+        const ts = (i / 50) * tLim;
+        const px = padL + (ts / 600) * cw;
+        const py = padT + ch - clamp(m.evalRt(ts) / yMax, 0, 1) * ch;
+        i === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+      }
+      rCtx.stroke();
+
+      rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8.5 * dpr}px "JetBrains Mono"`;
+      rCtx.fillText('0m', padL, h - 8 * dpr);
+      rCtx.fillText('1m (60s)', padL + (60 / 600) * cw, h - 8 * dpr);
+      rCtx.fillText('10m', w - 34 * dpr, h - 8 * dpr);
+    }
+
+    function drawBleedChart(w, h, dpr) {
+      const sf = calcSafetyMetrics();
+      const padL = 44 * dpr, padR = 16 * dpr, padT = 26 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`CAPACITOR BLEED v(t)=V0·exp(-t/RC) & IEEE 80 TOUCH LIMIT`, padL, 16 * dpr);
+
+      [0, 8, 16].forEach(kv => {
+        const y = padT + ch - (kv / 16) * ch;
+        rCtx.strokeStyle = 'rgba(125,211,220,0.12)'; rCtx.lineWidth = 1;
+        rCtx.beginPath(); rCtx.moveTo(padL, y); rCtx.lineTo(w - padR, y); rCtx.stroke();
+        rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(`${kv}k`, 6 * dpr, y + 3 * dpr);
+      });
+
+      rCtx.strokeStyle = '#fb7185'; rCtx.lineWidth = 2.2 * dpr; rCtx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const t = (i / 40) * 5; // 5 tau
+        const v = S.capVPeak * Math.exp(-t * 1.15);
+        const px = padL + (i / 40) * cw;
+        const py = padT + ch - (v / 16) * ch;
+        i === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+      }
+      rCtx.stroke();
+
+      // Current Residual Cap Marker
+      const dotX = S.frpDischarged ? padL + cw * 0.92 : padL;
+      const dotY = padT + ch - clamp(S.capCurrKv / 16, 0, 1) * ch;
+      rCtx.fillStyle = S.frpDischarged ? '#34d399' : '#fbbf24';
+      rCtx.beginPath(); rCtx.arc(dotX, dotY, 5.5 * dpr, 0, Math.PI * 2); rCtx.fill();
+      rCtx.fillStyle = '#e4f4f6'; rCtx.font = `700 ${9 * dpr}px "JetBrains Mono"`;
+      rCtx.fillText(`V_cap = ${S.capCurrKv.toFixed(2)} kV | E = ${(sf.eStoredJ / 1000).toFixed(2)} kJ | V_touch_allow = ${sf.vTouchAllow.toFixed(0)} V`, padL, h - 8 * dpr);
+    }
+
+    /* ── Master UI Update ────────────────────────────────────────────────────── */
+    function updateUI() {
+      const bdv = calcBdvMetrics();
+      const mot = calcMotorMetrics();
+      const saf = calcSafetyMetrics();
+
+      // Tray Readouts
+      $('lbl-gap').textContent = `${S.gapMm.toFixed(2)} mm`;
+      $('lbl-gap-stat').textContent = Math.abs(S.gapMm - 2.50) <= 0.05 && S.gapCalibrated ? '2.50 mm Cal' : `${S.gapMm.toFixed(2)} mm Uncal`;
+      $('lbl-gap-stat').style.color = Math.abs(S.gapMm - 2.50) <= 0.05 && S.gapCalibrated ? 'var(--accent-2)' : 'var(--amber)';
+      $('lbl-settle-stat').textContent = S.oilSettled ? 'Settled 10m' : 'Unsettled Bubbles!';
+      $('lbl-settle-stat').style.color = S.oilSettled ? 'var(--accent-2)' : 'var(--danger)';
+      $('lbl-bdv-mean').textContent = `${bdv.mean.toFixed(2)} kV`;
+      $('btn-hood').textContent = S.hoodClosed ? 'Hood: Closed' : 'Hood: OPEN';
+      $('btn-hood').className = S.hoodClosed ? 'chip-btn ok' : 'chip-btn warn';
+      if (S.pillar === 'oil') {
+        $('oil-hood-badge').textContent = S.hoodClosed ? 'HOOD INTERLOCK CLOSED' : 'HOOD OPEN — HV BLOCKED';
+        $('oil-hood-badge').className = S.hoodClosed ? 'ov-badge good' : 'ov-badge danger';
+      } else if (S.pillar === 'megger') {
+        $('oil-hood-badge').textContent = S.linksRemoved ? 'SHORTING LINKS REMOVED' : 'LINKS ATTACHED';
+        $('oil-hood-badge').className = S.linksRemoved ? 'ov-badge good' : 'ov-badge warn';
+      } else {
+        $('oil-hood-badge').textContent = saf.allCleared ? 'PTW PERMIT CERTIFIED' : 'HV LOTO IN PROGRESS';
+        $('oil-hood-badge').className = saf.allCleared ? 'ov-badge good' : 'ov-badge warn';
+      }
+      $('btn-feeler').className = S.gapCalibrated && Math.abs(S.gapMm - 2.50) <= 0.05 ? 'chip-btn ok' : 'chip-btn';
+      $('btn-settle').className = S.oilSettled ? 'chip-btn ok' : 'chip-btn warn';
+
+      $('lbl-motor-rating').textContent = `${S.motorKv === 0.415 ? '415V' : '3.3kV'} · ${S.meggerV}V DC`;
+      $('lbl-temp').textContent = `${S.windTemp}°C`;
+      $('lbl-kt-val').textContent = `KT = ${mot.kt.toFixed(2)}`;
+      $('lbl-pi-stat').textContent = `PI ${mot.pi.toFixed(2)}`;
+      $('btn-links').textContent = S.linksRemoved ? 'Links: REMOVED' : 'Links: Attached';
+      $('btn-links').className = S.linksRemoved ? 'chip-btn ok' : 'chip-btn warn';
+
+      $('lbl-iso-step').textContent = `${saf.stepCount} / 6 Clear`;
+      $('lbl-cap-v').textContent = `${S.capCurrKv.toFixed(2)} kV`;
+      $('lbl-cap-v').style.color = S.capCurrKv <= 0.05 ? 'var(--accent-2)' : 'var(--danger)';
+      $('lbl-soil').textContent = `${S.soilRho} Ωm`;
+      $('btn-vcb').className = S.vcbOpen ? 'chip-btn ok' : 'chip-btn';
+      $('btn-iso').className = S.isoOpen ? 'chip-btn ok' : 'chip-btn';
+      $('btn-loto').className = S.lotoApplied ? 'chip-btn ok' : 'chip-btn';
+      $('btn-prox').className = S.proxChecked ? 'chip-btn ok' : 'chip-btn';
+      $('btn-frp').className = S.frpDischarged ? 'chip-btn ok' : 'chip-btn';
+      $('btn-earth').className = S.earthClosed ? 'chip-btn ok' : 'chip-btn';
+      $('btn-mat').className = S.matPlaced ? 'chip-btn ok' : 'chip-btn';
+
+      // Right DMM Telemetry Tiles
+      $('dmm-1').className = `dmm ${bdv.tone}`;
+      $('m-val-1').textContent = `${bdv.mean.toFixed(2)} kV · ${bdv.tone === 'good' ? 'PASS' : bdv.tone === 'warn' ? 'WARN' : 'FAIL'}`;
+      $('m-sub-1').textContent = `E_bd=${bdv.eField.toFixed(1)} kV/mm · σ=${bdv.sigma.toFixed(2)} kV (CV ${bdv.cvPct.toFixed(1)}%)`;
+      $('dmm-2').className = `dmm ${bdv.sample.ppm < 15 ? 'good' : bdv.sample.ppm < 25 ? 'warn' : 'bad'}`;
+      $('m-val-2').textContent = `${bdv.sample.ppm} ppm · ${bdv.sample.note}`;
+      $('m-sub-2').textContent = `Gap=${S.gapMm.toFixed(2)}mm · Ramp=${S.rampRate.toFixed(1)} kV/s`;
+
+      $('dmm-3').className = `dmm ${mot.tone}`;
+      $('m-val-3').textContent = mot.shortedLinks ? '0.00 MΩ (LINK SHORT)' : `PI ${mot.pi.toFixed(2)} · DAR ${mot.dar.toFixed(2)}`;
+      $('m-sub-3').textContent = `R30=${mot.r30.toFixed(1)}M · R60=${mot.r60.toFixed(1)}M · R10m=${mot.r10m.toFixed(1)}MΩ`;
+      $('dmm-4').className = `dmm ${mot.tone}`;
+      $('m-val-4').textContent = `${mot.r40.toFixed(1)} MΩ (KT=${mot.kt.toFixed(2)})`;
+      $('m-sub-4').textContent = `Min Std ${mot.rMin.toFixed(2)} MΩ · ${mot.status}`;
+
+      $('dmm-5').className = `dmm ${S.capCurrKv <= 0.05 ? 'good' : 'warn'}`;
+      $('m-val-5').textContent = `${S.capCurrKv.toFixed(2)} kV (${(saf.eStoredJ / 1000).toFixed(2)} kJ)`;
+      $('m-sub-5').textContent = S.capCurrKv <= 0.05 ? '50 μF Bank Safely Bleeded' : '50 μF Bank · Discharge Needed!';
+      $('dmm-6').className = `dmm ${saf.allCleared ? 'good' : S.safetyViolations > 0 ? 'bad' : 'warn'}`;
+      $('m-val-6').textContent = `${saf.allCleared ? 'PTW SAFE' : S.vcbOpen ? 'ISOLATING' : 'ENERGIZED'} · ${saf.vTouchAllow.toFixed(0)} V`;
+      $('m-sub-6').textContent = `Steps ${saf.stepCount}/6 · Violations: ${S.safetyViolations}`;
+
+      // Dynamic Left Canvas HUD & Readouts per Pillar
+      if (S.pillar === 'oil') {
+        $('left-title').textContent = 'Transformer Oil Dielectric BDV Test Set (IS 6792 / IEC 60156)';
+        $('left-sub-badge').textContent = `Gap = ${S.gapMm.toFixed(2)} mm · ${S.rampRate.toFixed(1)} kV/s`;
+        $('hud-c1').innerHTML = `Mean BDV <b>${bdv.mean.toFixed(2)} kV</b>`;
+        $('hud-c2').innerHTML = `E_bd <b>${bdv.eField.toFixed(1)} kV/mm</b>`;
+        $('hud-c3').innerHTML = `Shots <b>${S.shots.length} / 6</b>`;
+        $('hud-c4').innerHTML = `CV <b>${bdv.cvPct.toFixed(1)}% (<=15%)</b>`;
+        $('hud-c5').innerHTML = `IS 1866 <b>${bdv.tone === 'good' ? 'PASS' : 'FAIL'}</b>`;
+        $('ov-line1').textContent = `${bdv.sample.label}: Mean ${bdv.mean.toFixed(2)} kV (${bdv.sample.ppm} ppm)`;
+        $('ov-line2').textContent = `Electrodes: ${S.gapMm.toFixed(2)} mm · ${S.oilSettled ? 'Settled 10m' : 'UNSETTLED!'}`;
+      } else if (S.pillar === 'megger') {
+        $('left-title').textContent = '3-Phase Induction Motor Terminal Box & Digital Megger (IEEE 43)';
+        $('left-sub-badge').textContent = `${S.meggerV} V DC · Pair ${S.testPair}`;
+        $('hud-c1').innerHTML = `R_60s <b>${mot.shortedLinks ? '0.00' : mot.r60.toFixed(1)} MΩ</b>`;
+        $('hud-c2').innerHTML = `PI <b>${mot.pi.toFixed(2)}</b>`;
+        $('hud-c3').innerHTML = `DAR <b>${mot.dar.toFixed(2)}</b>`;
+        $('hud-c4').innerHTML = `R_40°C <b>${mot.r40.toFixed(1)} MΩ</b>`;
+        $('hud-c5').innerHTML = `IEEE 43 <b>${mot.status}</b>`;
+        $('ov-line1').textContent = `${mot.mc.label} @ ${S.windTemp}°C (KT = ${mot.kt.toFixed(2)})`;
+        $('ov-line2').textContent = `Terminal Links: ${S.linksRemoved ? 'REMOVED' : 'ATTACHED'} · Wound Cap: ${S.windingDischarged ? 'DISCHARGED' : 'CHARGED'}`;
+      } else {
+        $('left-title').textContent = '11 kV Switchgear LOTO, FRP Bleed & Earth Safety Bay (IEEE 80)';
+        $('left-sub-badge').textContent = `${saf.stepCount}/6 LOTO · Cap ${S.capCurrKv.toFixed(2)} kV`;
+        $('hud-c1').innerHTML = `Steps <b>${saf.stepCount} / 6</b>`;
+        $('hud-c2').innerHTML = `Cap V <b>${S.capCurrKv.toFixed(2)} kV</b>`;
+        $('hud-c3').innerHTML = `Stored <b>${(saf.eStoredJ / 1000).toFixed(2)} kJ</b>`;
+        $('hud-c4').innerHTML = `V_touch <b>${saf.vTouchAllow.toFixed(0)} V</b>`;
+        $('hud-c5').innerHTML = `PTW <b>${saf.allCleared ? 'CERTIFIED' : 'LOCKED'}</b>`;
+        $('ov-line1').textContent = `Bay State: VCB ${S.vcbOpen ? 'OPEN' : 'LIVE'} | LOTO ${S.lotoApplied ? 'ON' : 'OFF'} | Earth ${S.earthClosed ? 'ON' : 'OFF'}`;
+        $('ov-line2').textContent = `IS 15652 Mat: ${S.matPlaced ? 'PLACED' : 'MISSING'} · Violations: ${S.safetyViolations}`;
+      }
+
+      if (window.katex) {
+        const tex = S.pillar === 'oil'
+          ? `\\bar{V}_{\\text{bd}} = ${bdv.mean.toFixed(2)}\\text{ kV}, \\quad E_{\\text{bd}} = ${bdv.eField.toFixed(1)}\\text{ kV/mm}, \\quad \\sigma = ${bdv.sigma.toFixed(2)}\\text{ kV}`
+          : S.pillar === 'megger'
+            ? `\\text{PI} = \\frac{R_{10\\text{m}}}{R_{1\\text{m}}} = ${mot.pi.toFixed(2)}, \\quad \\text{DAR} = ${mot.dar.toFixed(2)}, \\quad R_{40} = K_T R_T = ${mot.r40.toFixed(1)}\\text{ M}\\Omega`
+            : `E = \\tfrac{1}{2}CV_0^2 = ${(saf.eStoredJ / 1000).toFixed(2)}\\text{ kJ}, \\quad V_{\\text{touch, allow}} = ${saf.vTouchAllow.toFixed(0)}\\text{ V}`;
+        window.katex.render(tex, $('live-formula'), { displayMode: true, throwOnError: false });
+      }
+
+      drawLeftCanvas();
+      drawRightChart();
+      renderChallengeHUD();
+      syncHvHum();
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      S.panX = 0; S.panY = 0; S.zoom = 1.0; $('zoom-pct').textContent = '100%';
+      $('safety-banner').classList.remove('show');
+      document.querySelectorAll('#pillar-tabs .pill').forEach(x => x.classList.toggle('active', x.dataset.pillar === p));
+      $('tray-oil').classList.toggle('hidden', p !== 'oil');
+      $('tray-megger').classList.toggle('hidden', p !== 'megger');
+      $('tray-safety').classList.toggle('hidden', p !== 'safety');
+
+      const mapTab = { oil: 'bdv', megger: 'pi', safety: 'discharge' };
+      S.rightTab = mapTab[p];
+      document.querySelectorAll('#right-tabs .subtab').forEach(x => x.classList.toggle('active', x.dataset.rtab === S.rightTab));
+      updateUI();
+    }
+
+    function applyBenchmarkPreset(id) {
+      if (id === 'benchA_fresh' || id === 'benchA_wet') {
+        S.oilCond = id === 'benchA_fresh' ? 'fresh' : 'wet';
+        S.gapMm = 2.50; S.gapCalibrated = true; S.oilSettled = true; S.hoodClosed = true; S.rampRate = 2.0;
+        S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i));
+        $('oil-cond-sel').value = S.oilCond; $('gap-rng').value = 2.50;
+        $('btn-ramp-2').classList.add('active'); $('btn-ramp-5').classList.remove('active');
+        setPillar('oil');
+        addLog(`[BENCH A] Loaded ${OIL_SAMPLES[S.oilCond].label} -> Mean BDV = ${calcBdvMetrics().mean.toFixed(2)} kV.`);
+      } else if (id === 'benchB_healthy' || id === 'benchB_damp' || id === 'benchB_hot') {
+        S.windCond = id === 'benchB_healthy' ? 'healthy' : id === 'benchB_damp' ? 'damp' : 'hot';
+        S.windTemp = id === 'benchB_hot' ? 60 : 30;
+        S.motorKv = id === 'benchB_hot' ? 3.3 : 0.415;
+        S.meggerV = id === 'benchB_hot' ? 2500 : 500;
+        S.linksRemoved = true; S.piTimeSec = 600; S.meggerTested = true;
+        $('wind-cond-sel').value = S.windCond; $('temp-rng').value = S.windTemp;
+        setPillar('megger');
+        addLog(`[BENCH B] Loaded ${MOTOR_CONDS[S.windCond].label} (T=${S.windTemp}°C) -> PI=${calcMotorMetrics().pi.toFixed(2)}, R40=${calcMotorMetrics().r40.toFixed(1)} MΩ.`);
+      } else {
+        resetSafetyBay();
+        setPillar('safety');
+      }
+    }
+
+    function resetSafetyBay() {
+      S.vcbOpen = false; S.isoOpen = false; S.lotoApplied = false; S.proxChecked = false;
+      S.frpDischarged = false; S.earthClosed = false; S.matPlaced = false;
+      S.capCurrKv = S.capVPeak; S.safetyViolations = 0; S.busTouchedSafely = false;
+      addLog('[11 kV BAY] Re-energized feeder & PFC capacitor bank (15.56 kV trapped peak).');
+      updateUI();
+    }
+
+    /* ── Actions for Oil BDV, Motor Megger & HV Safety ─────────────────────── */
+    function runBdvSixShotAudit() {
+      if (!S.hoodClosed) {
+        showSafetyBanner('INTERLOCK OPEN: Close Acrylic HV Safety Hood Before Ramping!');
+        playAlarm(); addLog('[INTERLOCK] BDV blocked: HV safety hood is OPEN!');
+        return;
+      }
+      if (S.strictSop && (!S.gapCalibrated || !S.oilSettled)) {
+        showSafetyBanner('SOP VIOLATION: Calibrate 2.50mm Gap & Settle 10 Min First!');
+        playAlarm(); addLog('[SOP BLOCKED] Strict mode requires 2.50mm feeler gauge & 10m settle.');
+        return;
+      }
+      S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i));
+      S.currentKv = S.shots[5]; S.sparkFlash = 0.45;
+      playSparkCrackle();
+      const bdv = calcBdvMetrics();
+      addLog(`[IS 6792 6-SHOT] Mean = ${bdv.mean.toFixed(2)} kV, σ = ${bdv.sigma.toFixed(2)} kV (CV ${bdv.cvPct.toFixed(1)}%) -> ${bdv.verdict}.`);
+      updateUI();
+    }
+
+    function runVacuumFiltration() {
+      S.oilCond = 'filtered'; S.bdvFiltered = true; S.oilSettled = true; S.filterAnim = 1.6;
+      $('oil-cond-sel').value = 'fresh'; // fallback cleanly while filtered state active
+      S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i));
+      S.sparkFlash = 0.3;
+      playChime();
+      addLog(`[VACUUM PURIFIER] Dehydrated sample to 7 ppm -> Restored Mean BDV = ${calcBdvMetrics().mean.toFixed(2)} kV (PASS).`);
+      updateUI();
+    }
+
+    function executeSafetyAction(action) {
+      if (action === 'stepVcb') {
+        S.vcbOpen = true; playTick(620, 0.06);
+        addLog('[STEP 1] 11 kV VCB opened cleanly — line de-energized (capacitor bank remains charged at 15.56 kV).');
+      } else if (action === 'stepIso') {
+        if (!S.vcbOpen) {
+          S.safetyViolations++; showSafetyBanner('ARC HAZARD! NEVER Open Isolator Under Load — Open VCB First!');
+          playAlarm(); addLog('[VIOLATION!] Attempted to open off-load Isolator while VCB closed!'); updateUI(); return;
+        }
+        S.isoOpen = true; playTick(660, 0.06);
+        addLog('[STEP 2] Visible air-gap Busbar Isolator opened.');
+      } else if (action === 'stepLoto') {
+        if (!S.isoOpen) {
+          S.safetyViolations++; showSafetyBanner('INTERLOCK: Open VCB & Isolator Before Applying Personal LOTO!');
+          playAlarm(); addLog('[VIOLATION!] LOTO requires open VCB + open Isolator.'); updateUI(); return;
+        }
+        S.lotoApplied = true; playTick(700, 0.06);
+        addLog('[STEP 3] Personal LOTO padlock & Danger Permit-to-Work (PTW) tag secured.');
+      } else if (action === 'stepProx') {
+        if (!S.lotoApplied) {
+          S.safetyViolations++; showSafetyBanner('SOP ORDER: Apply LOTO Lock Before Proximity Check!');
+          playAlarm(); updateUI(); return;
+        }
+        S.proxChecked = true; playTick(780, 0.07);
+        addLog('[STEP 4] Calibrated Non-Contact HV Proximity Tester confirmed zero AC supply.');
+      } else if (action === 'stepFrp') {
+        if (!S.proxChecked) {
+          S.safetyViolations++; showSafetyBanner('SOP ORDER: Verify Zero AC Supply With HV Detector First!');
+          playAlarm(); updateUI(); return;
+        }
+        S.frpDischarged = true; S.capCurrKv = 0; S.bleedFlash = 0.6;
+        playSparkCrackle();
+        addLog('[STEP 5] Telescopic FRP Discharge Hook applied: 6.05 kJ trapped capacitive charge bled safely to 0.00 kV!');
+      } else if (action === 'stepEarth') {
+        if (!S.frpDischarged) {
+          S.safetyViolations++; showSafetyBanner('DANGER! Discharge Trapped Capacitor Charge With FRP Stick Before Earthing!');
+          playAlarm(); addLog('[VIOLATION!] Closed Earth Switch onto charged 15.56 kV bank!'); updateUI(); return;
+        }
+        S.earthClosed = true; playTick(820, 0.07);
+        addLog('[STEP 6] Local Earthing Switch closed cleanly (busbar solidly clamped at 0 V).');
+      } else if (action === 'stepMat') {
+        S.matPlaced = true; playTick(740, 0.05);
+        addLog('[PPE & MAT] Placed IS 15652 Class-15kV Insulating Rubber Mat & Class-2 HV Gloves.');
+      } else if (action === 'touchBus') {
+        const sf = calcSafetyMetrics();
+        if (!sf.allCleared) {
+          S.safetyViolations++; showSafetyBanner(`FATAL SHOCK RISK! Complete All 6 LOTO Steps + IS 15652 Mat First (${sf.stepCount}/6)!`);
+          playAlarm(); addLog('[FATAL SHOCK HAZARD!] Blocked touching busbar before full LOTO, FRP bleed & earthing.'); updateUI(); return;
+        }
+        S.busTouchedSafely = true; showSafetyBanner('BUSBAR COVER REMOVED SAFELY — PTW CERTIFIED!', false);
+        playChime(); addLog('[PTW SAFE] Busbar cover safely removed with zero safety violations.');
+      }
+      updateUI();
+    }
+
+    /* ── Maintenance Ledger & Exports ────────────────────────────────────────── */
+    function renderLedger() {
+      $('ledger-body').innerHTML = S.ledger.map((r, i) => `
+        <tr class="${i === 0 ? 'active-row' : ''}">
+          <td><b>${r.st}</b></td><td>${r.par}</td><td>${r.out}</td><td>${r.sec}</td><td>${r.aud}</td>
+        </tr>`).join('');
+    }
+    function seedBenchmarkLedger() {
+      S.ledger = [
+        { st: 'Oil BDV (A)', par: '2.50mm · 2kV/s (Fresh)', out: '64.33 kV (6 shots)', sec: 'σ=1.40kV (6ppm)', aud: 'PASS (IS 1866)' },
+        { st: 'Oil BDV (B)', par: '2.50mm · Wet 34ppm', out: '24.00 kV (<30kV)', sec: 'Vacuum -> 62.67kV', aud: 'RESTORED PASS' },
+        { st: 'Motor PI (Dry)', par: '500V DC · T=30°C', out: 'PI=2.50 · DAR=1.44', sec: 'R40 = 130.0 MΩ', aud: 'PASS Healthy' },
+        { st: 'Motor PI (Damp)', par: '500V DC · Monsoon', out: 'PI=1.20 · DAR=1.13', sec: 'R40 = 9.0 MΩ', aud: 'DAMP -> Bake 85°C' },
+        { st: 'Motor PI (Hot)', par: '2500V · T=60°C', out: 'PI=2.40 · R60=40MΩ', sec: 'KT=4.0 → R40=160MΩ', aud: 'PASS Adjusted' }
+      ];
+      renderLedger();
+    }
+    function logCurrentState() {
+      if (S.pillar === 'oil') {
+        const b = calcBdvMetrics();
+        S.ledger.unshift({ st: 'Oil BDV', par: `${S.gapMm.toFixed(2)}mm · ${S.rampRate}kV/s`, out: `${b.mean.toFixed(2)} kV`, sec: `CV ${b.cvPct.toFixed(1)}% · ${b.sample.ppm}ppm`, aud: b.verdict });
+      } else if (S.pillar === 'megger') {
+        const m = calcMotorMetrics();
+        S.ledger.unshift({ st: 'Motor Megger', par: `${S.meggerV}V · ${S.windTemp}°C (${S.testPair})`, out: `PI=${m.pi.toFixed(2)} · DAR=${m.dar.toFixed(2)}`, sec: `R40=${m.r40.toFixed(1)} MΩ`, aud: m.status });
+      } else {
+        const sf = calcSafetyMetrics();
+        S.ledger.unshift({ st: '11 kV LOTO', par: `${sf.stepCount}/6 Barriers · ρ=${S.soilRho}`, out: `Vcap=${S.capCurrKv.toFixed(2)} kV`, sec: `Violations=${S.safetyViolations}`, aud: sf.allCleared ? 'PTW CERTIFIED' : 'INCOMPLETE' });
+      }
+      if (S.ledger.length > 15) S.ledger.pop();
+      renderLedger();
+      playTick(760, 0.05);
+    }
+
+    /* ── 9 Preventive Maintenance & HV Safety Challenge Missions ─────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: Standard 6-Shot Transformer Oil BDV Audit (Bench A)',
+        pillar: 'oil',
+        objective: 'Calibrate the spherical electrodes to 2.50 mm with the Feeler Gauge, settle fresh Sample A oil for 10 min, close HV hood, and run 6 shots at 2.0 kV/s to verify Mean BDV ≥ 60 kV (Target 64.33 kV).',
+        load: () => { applyBenchmarkPreset('benchA_fresh'); S.shots = []; S.gapMm = 2.0; $('gap-rng').value = 2.0; S.gapCalibrated = false; updateUI(); },
+        fix: () => { S.oilCond = 'fresh'; S.gapMm = 2.50; $('gap-rng').value = 2.50; S.gapCalibrated = true; S.oilSettled = true; S.hoodClosed = true; S.rampRate = 2.0; $('btn-ramp-2').click(); runBdvSixShotAudit(); },
+        checks: [
+          { label: '2.50 mm Feeler Gauge Calibrated + 10 min Settled', test: () => Math.abs(S.gapMm - 2.50) <= 0.05 && S.gapCalibrated && S.oilSettled },
+          { label: '6-Shot IS 6792 Mean BDV ≥ 60.0 kV (CV ≤ 15%)', test: () => S.shots.length === 6 && calcBdvMetrics().mean >= 60.0 && calcBdvMetrics().cvPct <= 15.0 }
+        ],
+        proof: () => `With d = 2.50 mm calibrated and 2.0 kV/s ramp, Sample A achieves Mean BDV = ${calcBdvMetrics().mean.toFixed(2)} kV (E_bd = ${calcBdvMetrics().eField.toFixed(1)} kV/mm, CV = ${calcBdvMetrics().cvPct.toFixed(2)}%).`
+      },
+      {
+        title: 'Lab 2: Wet Oil (24.0 kV FAIL) & Vacuum Dehydration Recovery',
+        pillar: 'oil',
+        objective: 'Diagnose breather-failed Sample B Wet Oil (< 30 kV critical failure), route it through the Centrifugal Vacuum Oil Purifier, and re-test 6 shots to restore BDV ≥ 60 kV.',
+        load: () => { applyBenchmarkPreset('benchA_wet'); S.bdvFiltered = false; updateUI(); },
+        fix: () => { runVacuumFiltration(); },
+        checks: [
+          { label: 'Oil Routed Through Vacuum Dehydration Purifier', test: () => S.bdvFiltered === true },
+          { label: 'Restored 6-Shot Mean BDV ≥ 60.0 kV (Moisture < 10 ppm)', test: () => S.shots.length === 6 && calcBdvMetrics().mean >= 60.0 }
+        ],
+        proof: () => `Vacuum dehydration stripped water from 34 ppm down to 7 ppm, restoring dielectric breakdown strength to ${calcBdvMetrics().mean.toFixed(2)} kV (PASS)!`
+      },
+      {
+        title: 'Lab 3: Procedural Error Audit — Fast Ramp & Air Bubbles',
+        pillar: 'oil',
+        objective: 'Observe erratic unsettled + 5.0 kV/s readings on In-Service oil, then enforce 10-min settling and strict 2.0 kV/s IS 6792 ramp to obtain valid CV ≤ 15% homogeneity.',
+        load: () => { S.oilCond = 'aged'; $('oil-cond-sel').value = 'aged'; S.oilSettled = false; S.rampRate = 5.0; S.gapMm = 2.50; $('gap-rng').value = 2.50; S.gapCalibrated = true; S.hoodClosed = true; $('btn-ramp-5').classList.add('active'); $('btn-ramp-2').classList.remove('active'); setPillar('oil'); runBdvSixShotAudit(); },
+        fix: () => { S.oilSettled = true; S.rampRate = 2.0; $('btn-ramp-2').classList.add('active'); $('btn-ramp-5').classList.remove('active'); runBdvSixShotAudit(); },
+        checks: [
+          { label: '10-Min Settling Complete & Ramp Set to 2.0 kV/s', test: () => S.oilSettled && S.rampRate <= 2.2 },
+          { label: 'Homogeneous 6-Shot Scatter (CV ≤ 15%) & Mean ≥ 40 kV', test: () => S.shots.length === 6 && calcBdvMetrics().cvPct <= 15.0 && calcBdvMetrics().mean >= 40.0 }
+        ],
+        proof: () => `Settling bubbles and holding 2.0 kV/s eliminates false ionization overshoot, giving valid CV = ${calcBdvMetrics().cvPct.toFixed(2)}% and Mean = ${calcBdvMetrics().mean.toFixed(2)} kV.`
+      },
+      {
+        title: 'Lab 4: Motor Link Removal & Balanced 500 V Megger Test',
+        pillar: 'megger',
+        objective: 'Remove the copper Star/Delta terminal shorting links (`U1-V1-W1`) so Phase-to-Phase (`U-V`) testing reads true stator insulation instead of 0.00 MΩ short, and verify > 100 MΩ.',
+        load: () => { S.windCond = 'healthy'; $('wind-cond-sel').value = 'healthy'; S.windTemp = 30; $('temp-rng').value = 30; S.linksRemoved = false; S.testPair = 'U-V'; $('pair-sel').value = 'U-V'; S.meggerV = 500; setPillar('megger'); },
+        fix: () => { S.linksRemoved = true; S.meggerTested = true; S.piTimeSec = 600; updateUI(); },
+        checks: [
+          { label: 'Stator Copper Shorting Links REMOVED', test: () => S.linksRemoved === true },
+          { label: 'Phase Insulation Unshorted (R60s ≥ 100 MΩ)', test: () => !calcMotorMetrics().shortedLinks && calcMotorMetrics().r60 >= 100 }
+        ],
+        proof: () => `With terminal links removed, U–V phase insulation measures R60s = ${calcMotorMetrics().r60.toFixed(1)} MΩ (no false zero-ohm busbar short).`
+      },
+      {
+        title: 'Lab 5: Damp Monsoon Winding Diagnosis & 85°C Oven Bake-Out',
+        pillar: 'megger',
+        objective: 'Test the Damp Monsoon Motor (PI = 1.20), run the 85°C Stator Drying Bake Cycle, and re-run the 10-min PI test to verify PI ≥ 2.0 and DAR ≥ 1.4.',
+        load: () => { applyBenchmarkPreset('benchB_damp'); S.linksRemoved = true; S.piTimeSec = 60; updateUI(); },
+        fix: () => { S.windCond = 'baked'; S.piTimeSec = 600; S.meggerTested = true; updateUI(); },
+        checks: [
+          { label: 'Drying Oven Cycle Executed & 10-Min PI Completed', test: () => S.windCond === 'baked' && S.piTimeSec >= 600 },
+          { label: 'Restored PI ≥ 2.0 and DAR ≥ 1.4', test: () => calcMotorMetrics().pi >= 2.0 && calcMotorMetrics().dar >= 1.4 }
+        ],
+        proof: () => `Baking stator moisture at 85°C lifted PI from 1.20 to ${calcMotorMetrics().pi.toFixed(2)} (DAR = ${calcMotorMetrics().dar.toFixed(2)}, R40 = ${calcMotorMetrics().r40.toFixed(1)} MΩ).`
+      },
+      {
+        title: 'Lab 6: IEEE 43 Hot Motor Temperature Correction (60°C → 40°C)',
+        pillar: 'megger',
+        objective: 'Measure a hot 60°C motor right after shutdown (`R60 = 40.0 MΩ`) and compute its IEEE 43 temperature-corrected baseline `R40 = KT * R60` (KT = 4.00 → `160.0 MΩ PASS`).',
+        load: () => { applyBenchmarkPreset('benchB_hot'); S.windTemp = 30; $('temp-rng').value = 30; updateUI(); },
+        fix: () => { S.windTemp = 60; $('temp-rng').value = 60; S.piTimeSec = 600; updateUI(); },
+        checks: [
+          { label: 'Winding Temp Set to T = 60°C (KT = 4.00)', test: () => S.windTemp === 60 && Math.abs(calcMotorMetrics().kt - 4.0) < 0.05 },
+          { label: 'Temperature-Corrected R40 ≥ 120 MΩ (PI ≥ 2.0)', test: () => calcMotorMetrics().r40 >= 120 && calcMotorMetrics().pi >= 2.0 }
+        ],
+        proof: () => `Because insulation halves per 10°C rise, R60 = 40 MΩ at 60°C scales via KT = 2^((60-40)/10) = 4.00 to R40 = ${calcMotorMetrics().r40.toFixed(1)} MΩ (healthy!).`
+      },
+      {
+        title: 'Lab 7: 11 kV Feeder LOTO, HV Proximity & Earthing Permit-to-Work',
+        pillar: 'safety',
+        objective: 'Execute every safety barrier strictly in order (VCB → Isolator → LOTO → HV Proximity → FRP Discharge → Local Earth + IS 15652 Mat) with zero safety violations.',
+        load: () => { resetSafetyBay(); setPillar('safety'); },
+        fix: () => {
+          S.safetyViolations = 0;
+          ['stepVcb', 'stepIso', 'stepLoto', 'stepProx', 'stepFrp', 'stepEarth', 'stepMat', 'touchBus'].forEach(a => executeSafetyAction(a));
+        },
+        checks: [
+          { label: 'All 6 Safety Barriers + IS 15652 Mat Verified', test: () => calcSafetyMetrics().allCleared === true },
+          { label: 'Zero Safety Interlock Violations Recorded', test: () => S.safetyViolations === 0 && S.busTouchedSafely }
+        ],
+        proof: () => `Strict LOTO + FRP capacitive discharge + local earthing + IS 15652 mat achieved certified PTW status (V_touch_allow = ${calcSafetyMetrics().vTouchAllow.toFixed(0)} V).`
+      },
+      {
+        title: 'Lab 8: Trapped Capacitive Charge Bleed on 11 kV PFC Bank',
+        pillar: 'safety',
+        objective: 'Isolate & lock the 50 μF capacitor bank, then bleed its trapped 15.56 kV / 6.05 kJ electrostatic charge below 50 V using the Telescopic FRP Stick before grounding.',
+        load: () => { resetSafetyBay(); setPillar('safety'); executeSafetyAction('stepVcb'); executeSafetyAction('stepIso'); executeSafetyAction('stepLoto'); executeSafetyAction('stepProx'); },
+        fix: () => { executeSafetyAction('stepFrp'); executeSafetyAction('stepEarth'); executeSafetyAction('stepMat'); },
+        checks: [
+          { label: 'Capacitive Bank Bleeded via FRP Stick (V_cap ≤ 0.05 kV)', test: () => S.frpDischarged && S.capCurrKv <= 0.05 },
+          { label: 'Local Earth Switch Safely Clamped', test: () => S.earthClosed === true }
+        ],
+        proof: () => `Telescopic FRP discharge rod drained E = 0.5*C*V0^2 = 6.05 kJ along v(t) = V0·exp(-t/RC) down to 0.00 kV before solid earthing.`
+      },
+      {
+        title: 'Lab 9: Grounded Winding Discharge After 2500 V HV Megger',
+        pillar: 'megger',
+        objective: 'Run a 2500 V DC Megger PI test on the 3.3 kV stator winding and discharge trapped winding capacitance to earth for 4× test duration prior to re-attaching leads.',
+        load: () => { S.motorKv = 3.3; S.meggerV = 2500; S.windCond = 'healthy'; S.windTemp = 30; S.linksRemoved = true; S.windingDischarged = false; $('temp-rng').value = 30; setPillar('megger'); },
+        fix: () => { S.piTimeSec = 600; S.meggerTested = true; S.windingDischarged = true; updateUI(); },
+        checks: [
+          { label: '2500 V HV Megger 10-Min PI Completed on 3.3 kV Motor', test: () => S.motorKv === 3.3 && S.meggerV === 2500 && S.piTimeSec >= 600 },
+          { label: 'Post-Test Winding Grounded & Discharged (4× Test Time)', test: () => S.windingDischarged === true }
+        ],
+        proof: () => `Post-2500V DC winding polarization charge safely drained to frame earth (E) before personnel handle U1-V1-W1 terminal links.`
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-brief').textContent = lab.objective;
+      $('lab-checks').innerHTML = lab.checks.map(ch => {
+        const ok = ch.test();
+        return `<div class="audit-row ${ok ? 'pass' : ''}"><span>${ch.label}</span><span class="audit-tag">${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      const done = S.completedLabs.size;
+      $('hdr-progress').textContent = `Completed Maintenance Labs: ${done} / 9`;
+      $('hdr-rank').textContent = `Rank: ${done >= 9 ? 'Chief HV Maintenance Eng' : done >= 5 ? 'Senior Testing Eng' : done >= 2 ? 'Substation Tech II' : 'Junior Maintenance Tech'}`;
+    }
+
+    /* ── Offline Procedural Three.js 3D Maintenance Bay ─────────────────────── */
+    let threeSt = { init: false, exploded: false, autoRot: true, rotY: -0.65, rotX: 0.38, dist: 10.6, drag: false, lx: 0, ly: 0, groups: {} };
+    function init3D() {
+      if (threeSt.init || !window.THREE) return;
+      threeSt.init = true;
+      const canvas = $('three-viewport');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x00141b);
+      const camera = new THREE.PerspectiveCamera(44, 1.6, 0.1, 100);
+
+      function resize3D() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          renderer.setSize(rect.width, rect.height, false);
+          camera.aspect = rect.width / rect.height; camera.updateProjectionMatrix();
+        }
+      }
+      resize3D(); threeSt.resize3D = resize3D;
+
+      scene.add(new THREE.HemisphereLight(0xdff8ff, 0x04242e, 1.35));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.45);
+      sun.position.set(8, 14, 10); scene.add(sun);
+      scene.add(new THREE.GridHelper(16, 16, 0x22d3ee, 0x073542));
+
+      const makeMat = (col, metal = 0.4, rough = 0.45, extra = {}) =>
+        new THREE.MeshStandardMaterial(Object.assign({ color: col, metalness: metal, roughness: rough }, extra));
+
+      // 1. Oil BDV Test Cell & Electrodes
+      const bdvCell = new THREE.Group();
+      const baseBox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.7, 1.6), makeMat(0x0f3b49, 0.45, 0.4));
+      baseBox.position.set(-3.2, 0.35, 0);
+      const oilVessel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 1.1), makeMat(0xf59e0b, 0.1, 0.15, { transparent: true, opacity: 0.42 }));
+      oilVessel.position.set(-3.2, 1.28, 0);
+      const spL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), makeMat(0xfbbf24, 0.85, 0.25));
+      spL.position.set(-3.46, 1.28, 0);
+      const spR = spL.clone(); spR.position.set(-2.94, 1.28, 0);
+      bdvCell.add(baseBox, oilVessel, spL, spR);
+
+      // 2. 3-Phase Induction Motor + Digital Megger
+      const motorMegger = new THREE.Group();
+      const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 2.0, 24), makeMat(0x0ea5e9, 0.55, 0.38));
+      stator.rotation.z = Math.PI / 2; stator.position.set(0, 0.95, -0.4);
+      const termBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.65), makeMat(0xfbbf24, 0.5, 0.4));
+      termBox.position.set(0, 1.98, -0.4);
+      const meggerUnit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.42, 0.8), makeMat(0x10b981, 0.3, 0.45));
+      meggerUnit.position.set(0, 0.21, 1.35);
+      motorMegger.add(stator, termBox, meggerUnit);
+
+      // 3. 11 kV VCB Isolator + LOTO + FRP Discharge Stick
+      const hvLotoBay = new THREE.Group();
+      const cubicle = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 1.3), makeMat(0x334155, 0.5, 0.5));
+      cubicle.position.set(3.1, 1.15, -0.5);
+      const bushingMat = makeMat(0x9a3412, 0.2, 0.3);
+      [-0.45, 0, 0.45].forEach(bx => {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.7, 14), bushingMat);
+        b.position.set(3.1 + bx, 2.6, -0.5); hvLotoBay.add(b);
+      });
+      const frpRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 12), makeMat(0xfde047, 0.1, 0.4));
+      frpRod.rotation.z = -0.35; frpRod.position.set(3.9, 1.15, 0.9);
+      const rubberMat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.04, 1.1), makeMat(0x1e293b, 0.05, 0.85));
+      rubberMat.position.set(3.1, 0.02, 0.9);
+      hvLotoBay.add(cubicle, frpRod, rubberMat);
+
+      // 4. Centrifugal Vacuum Oil Purifier
+      const vacuumPurifier = new THREE.Group();
+      const degasCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.9, 24), makeMat(0x0f766e, 0.6, 0.35));
+      degasCyl.position.set(-3.2, 0.95, 2.1);
+      const motorPump = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.65), makeMat(0x22d3ee, 0.4, 0.4));
+      motorPump.position.set(-2.2, 0.28, 2.1);
+      vacuumPurifier.add(degasCyl, motorPump);
+
+      scene.add(bdvCell, motorMegger, hvLotoBay, vacuumPurifier);
+      threeSt.groups = { bdvCell, motorMegger, hvLotoBay, vacuumPurifier };
+
+      canvas.onpointerdown = e => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; };
+      window.addEventListener('pointerup', () => threeSt.drag = false);
+      window.addEventListener('pointermove', e => {
+        if (!threeSt.drag) return;
+        threeSt.rotY -= (e.clientX - threeSt.lx) * 0.008;
+        threeSt.rotX = clamp(threeSt.rotX + (e.clientY - threeSt.ly) * 0.008, 0.12, 1.35);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
+      });
+      canvas.onwheel = e => { e.preventDefault(); threeSt.dist = clamp(threeSt.dist + e.deltaY * 0.005, 5.2, 18); };
+
+      (function anim3D() {
+        if (S.mode === '3d') {
+          if (threeSt.autoRot && !threeSt.drag) threeSt.rotY += 0.004;
+          Object.keys(threeSt.groups).forEach((k, idx) => {
+            const targetY = threeSt.exploded ? (idx * 0.28 + 0.35) : 0;
+            threeSt.groups[k].position.y += (targetY - threeSt.groups[k].position.y) * 0.1;
+          });
+          camera.position.set(
+            threeSt.dist * Math.cos(threeSt.rotX) * Math.sin(threeSt.rotY),
+            threeSt.dist * Math.sin(threeSt.rotX),
+            threeSt.dist * Math.cos(threeSt.rotX) * Math.cos(threeSt.rotY)
+          );
+          camera.lookAt(0, 0.85, 0.4);
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(anim3D);
+      })();
+    }
+
+    /* ── 10-Question Certification Exam ──────────────────────────────────────── */
+    const QUIZ = [
+      { q: 'According to IS 6792 / IEC 60156, what is the standard spherical electrode gap and uniform voltage ramp rate for transformer oil BDV testing?', opts: ['1.0 mm at 5.0 kV/s', '2.50 mm ± 0.05 mm at 2.0 kV/s', '5.0 mm at 0.5 kV/s', '4.0 mm at 10.0 kV/s'], a: 1, exp: 'IS 6792 mandates a 2.50 mm gap checked by a feeler gauge and a steady 2.0 kV/s ramp across 6 shots.' },
+      { q: 'Under IS 1866 guidelines, if an in-service power transformer oil sample registers Mean BDV = 24.0 kV (< 30 kV), what action is mandatory?', opts: ['Immediate shutdown / offline filtration via vacuum dehydration unit', 'Continue full load indefinitely', 'Add tap water to improve cooling', 'Increase ramp rate to 5.0 kV/s'], a: 0, exp: 'Mean BDV < 30 kV indicates critical moisture/contamination requiring centrifugal vacuum dehydration.' },
+      { q: 'What minimum Polarization Index (PI = R_10min / R_1min) defines a clean, healthy, dry motor winding per IEEE 43?', opts: ['PI < 0.8', 'PI between 1.0 and 1.2', 'PI ≥ 2.0 (typically 2.0 to 4.0)', 'PI = 0.0'], a: 2, exp: 'IEEE 43 specifies PI ≥ 2.0 for Class B/F/H healthy dry motor insulation.' },
+      { q: 'When a damp monsoon motor records R60s = 18.0 MΩ and R10min = 21.6 MΩ (PI = 1.20), what is the correct maintenance remedy?', opts: ['Rewind stator coils immediately', 'Bake / space-heat winding at ~85°C to expel absorbed moisture and re-test PI', 'Spray mineral oil onto copper terminals', 'Apply 25 kV AC directly'], a: 1, exp: 'Low PI (1.0–1.5) indicates reversible moisture rather than dead carbon short; drying at 85°C restores PI above 2.0.' },
+      { q: 'Per IEEE 43 temperature correction (halving per 10°C rise), if R60 = 40.0 MΩ is measured hot at T = 60°C, what is the corrected R40°C?', opts: ['10.0 MΩ', '40.0 MΩ', '160.0 MΩ (KT = 4.0)', '80.0 MΩ'], a: 2, exp: 'KT = 2^((60 - 40)/10) = 2^2 = 4.0, so R40 = 4.0 × 40.0 = 160.0 MΩ (healthy dry winding).' },
+      { q: 'Why must Star/Delta copper shorting links (U1–V1–W1 / W2–U2–V2) be REMOVED before running a Phase-to-Phase (U–V) Megger test?', opts: ['To reduce motor shaft weight', 'Because shorting links bridge phases together and give a false 0.00 MΩ dead short', 'To double the supply frequency', 'Only to inspect paint color'], a: 1, exp: 'Removing shorting links isolates individual phase windings U, V, W so phase-to-phase insulation can be measured.' },
+      { q: 'How does the IEEE 43 rule-of-thumb calculate minimum acceptable 1-minute insulation resistance R_min for rotating AC machines?', opts: ['R_min = kV_rated + 1 MΩ (or ≥ 100 MΩ for modern random-wound motors)', 'R_min = 0.01 MΩ', 'R_min = 5000 kV / I_load', 'R_min = 2 × Phase Current'], a: 0, exp: 'IEEE 43 gives the historical floor R_min = kV + 1 MΩ and recommends ≥ 100 MΩ for modern Form/Random-wound stators.' },
+      { q: 'After opening the 11 kV VCB, opening the Isolator, applying LOTO, and confirming zero AC voltage, what MUST be applied next to an isolated PFC capacitor bank?', opts: ['Bare hand touch test', 'A solid bolted short without insulation', 'Telescopic FRP Discharge Stick to bleed trapped electrostatic charge (E = ½CV₀²)', 'Pour water on capacitor cans'], a: 2, exp: 'Capacitor banks retain hazardous peak DC charge V0 = √2·Vrms after opening and must be bled through an FRP discharge hook.' },
+      { q: 'Why must personnel stand on an IS 15652 insulating rubber mat while operating HV switchgear?', opts: ['For thermal shoe comfort', 'It adds high series surface resistivity ρs, raising allowable touch/step voltage limits per IEEE 80', 'It reduces VCB mechanical spring tension', 'It acts as an inductive choke'], a: 1, exp: 'By IEEE 80, higher surface resistivity ρs significantly raises permissible touch and step voltage thresholds.' },
+      { q: 'After finishing a 2500 V DC Megger test on a 3.3 kV induction motor stator, what safety step is mandatory before personnel re-attach terminal links?', opts: ['Switch motor DOL starter ON directly', 'Ground stator windings to frame earth for at least 4× the test duration to drain polarized capacitance', 'Spray thinner on terminals', 'Run motor in reverse'], a: 1, exp: 'Windings act like large high-voltage capacitors after DC Megger testing and must be discharged to earth for 4× test time.' }
+    ];
+    let qIdx = 0, qScore = 0, qAnswered = false;
+    function renderQuiz() {
+      qAnswered = false;
+      const item = QUIZ[qIdx];
+      $('q-progress').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score').textContent = `Score: ${qScore}`;
+      $('q-prompt').textContent = `${qIdx + 1}. ${item.q}`;
+      $('q-fb').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question →';
+      $('q-opts').innerHTML = item.opts.map((o, idx) => `<button class="quiz-opt" data-idx="${idx}">${String.fromCharCode(65 + idx)}. ${o}</button>`).join('');
+      document.querySelectorAll('#q-opts .quiz-opt').forEach(btn => btn.onclick = () => {
+        if (qAnswered) return;
+        qAnswered = true;
+        const pick = Number(btn.dataset.idx), right = pick === item.a;
+        if (right) { qScore++; playChime(); } else playTick(220, 0.14, 'sawtooth', 0.08);
+        document.querySelectorAll('#q-opts .quiz-opt').forEach((b, j) => {
+          b.disabled = true;
+          if (j === item.a) b.classList.add('correct');
+          else if (j === pick) b.classList.add('wrong');
+        });
+        $('q-score').textContent = `Score: ${qScore}`;
+        const fb = $('q-fb');
+        fb.textContent = (right ? 'CORRECT — ' : 'INCORRECT — ') + item.exp;
+        fb.style.background = right ? 'rgba(52,211,153,0.12)' : 'rgba(251,113,133,0.12)';
+        fb.style.border = `1px solid ${right ? 'var(--accent-2)' : 'var(--danger)'}`;
+        fb.classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    /* ── Event Bindings ──────────────────────────────────────────────────────── */
+    document.querySelectorAll('#mode-tabs .pill').forEach(btn => btn.onclick = () => {
+      S.mode = btn.dataset.mode;
+      document.querySelectorAll('#mode-tabs .pill').forEach(x => x.classList.toggle('active', x === btn));
+      document.querySelectorAll('.view-section').forEach(v => v.classList.toggle('active', v.id === `view-${S.mode}`));
+      playTick(700, 0.04);
+      if (S.mode === 'sim') { resizeCanvases(); drawLeftCanvas(); drawRightChart(); }
+      else if (S.mode === '3d') { init3D(); if (threeSt.resize3D) setTimeout(threeSt.resize3D, 30); }
     });
-  });
 
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
+    document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.onclick = () => { playTick(660, 0.04); setPillar(b.dataset.pillar); });
+    document.querySelectorAll('#right-tabs .subtab').forEach(b => b.onclick = () => {
+      S.rightTab = b.dataset.rtab;
+      document.querySelectorAll('#right-tabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+      playTick(680, 0.04); drawRightChart();
+    });
 
-drawBDV();
-</script>
+    $('chk-strict-sop').onchange = e => { S.strictSop = e.target.checked; playTick(720, 0.04); updateUI(); };
+    $('btn-apply-preset').onclick = () => { playTick(740, 0.05); applyBenchmarkPreset($('preset-sel').value); };
+
+    // Oil BDV Controls
+    $('oil-cond-sel').onchange = e => { S.oilCond = e.target.value; S.bdvFiltered = false; S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i)); playTick(660, 0.04); updateUI(); };
+    $('gap-rng').oninput = e => { S.gapMm = Number(e.target.value); S.gapCalibrated = Math.abs(S.gapMm - 2.50) <= 0.05; S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i)); updateUI(); };
+    $('btn-feeler').onclick = () => { S.gapMm = 2.50; $('gap-rng').value = 2.50; S.gapCalibrated = true; S.feelerFlash = 1.2; S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i)); playTick(800, 0.05); addLog('[FEELER GAUGE] Spherical brass electrodes calibrated to 2.50 mm ± 0.05 mm.'); updateUI(); };
+    $('btn-settle').onclick = () => { S.oilSettled = true; S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i)); playTick(740, 0.05); addLog('[SETTLE TIMER] Completed 10-min settling window; entrained bubbles cleared.'); updateUI(); };
+    $('btn-hood').onclick = () => { S.hoodClosed = !S.hoodClosed; if (!S.hoodClosed && S.ramping) { S.ramping = false; showSafetyBanner('INTERLOCK TRIP: HV Cut Off!'); playAlarm(); } else playTick(620, 0.05); updateUI(); };
+    $('btn-ramp-2').onclick = () => { S.rampRate = 2.0; $('btn-ramp-2').classList.add('active'); $('btn-ramp-5').classList.remove('active'); S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i)); playTick(680, 0.04); updateUI(); };
+    $('btn-ramp-5').onclick = () => { S.rampRate = 5.0; $('btn-ramp-5').classList.add('active'); $('btn-ramp-2').classList.remove('active'); S.shots = [0, 1, 2, 3, 4, 5].map(i => computeShotTarget(i)); playTick(520, 0.04); updateUI(); };
+    $('btn-bdv-shot').onclick = () => {
+      if (!S.hoodClosed) { showSafetyBanner('INTERLOCK OPEN: Close Acrylic HV Hood Before Ramping!'); playAlarm(); return; }
+      if (S.shots.length >= 6) S.shots = [];
+      S.rampTarget = computeShotTarget(S.shots.length);
+      S.ramping = true; S.currentKv = 0; playTick(640, 0.04);
+    };
+    $('btn-bdv-6shots').onclick = runBdvSixShotAudit;
+    $('btn-vacuum-filter').onclick = runVacuumFiltration;
+
+    // Motor Megger Controls
+    document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
+      S.motorKv = Number(b.dataset.mv);
+      S.meggerV = S.motorKv >= 1.0 ? 2500 : 500;
+      document.querySelectorAll('[data-mv]').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('[data-megg]').forEach(x => x.classList.toggle('active', Number(x.dataset.megg) === S.meggerV));
+      playTick(680, 0.04); updateUI();
+    });
+    document.querySelectorAll('[data-megg]').forEach(b => b.onclick = () => {
+      S.meggerV = Number(b.dataset.megg);
+      document.querySelectorAll('[data-megg]').forEach(x => x.classList.toggle('active', x === b));
+      playTick(700, 0.04); updateUI();
+    });
+    $('wind-cond-sel').onchange = e => { S.windCond = e.target.value; S.windTemp = MOTOR_CONDS[S.windCond].tRef; $('temp-rng').value = S.windTemp; playTick(660, 0.04); updateUI(); };
+    $('temp-rng').oninput = e => { S.windTemp = Number(e.target.value); updateUI(); };
+    $('btn-links').onclick = () => { S.linksRemoved = !S.linksRemoved; playTick(740, 0.05); addLog(`[LINKS] Terminal shorting links ${S.linksRemoved ? 'REMOVED' : 'RE-ATTACHED'}.`); updateUI(); };
+    $('pair-sel').onchange = e => { S.testPair = e.target.value; playTick(680, 0.04); updateUI(); };
+    $('btn-run-pi').onclick = () => { S.piTimeSec = 10; S.piRunning = true; S.meggerTested = true; S.windingDischarged = false; playTick(820, 0.08); addLog('[MEGGER PI] Fast-forwarding 10-minute polarization index sweep...'); };
+    $('btn-bake-oven').onclick = () => { S.windCond = 'baked'; S.piTimeSec = 600; S.meggerTested = true; playChime(); addLog('[85°C OVEN] Stator baked 6h -> Moisture driven out, PI restored to 2.65!'); updateUI(); };
+    $('btn-wind-disch').onclick = () => { S.windingDischarged = true; playSparkCrackle(); addLog('[WINDING EARTHED] Capacitive Megger charge drained for 4× test time. Safe to re-link.'); updateUI(); };
+
+    // HV Safety Controls
+    $('btn-vcb').onclick = () => executeSafetyAction('stepVcb');
+    $('btn-iso').onclick = () => executeSafetyAction('stepIso');
+    $('btn-loto').onclick = () => executeSafetyAction('stepLoto');
+    $('btn-prox').onclick = () => executeSafetyAction('stepProx');
+    $('btn-frp').onclick = () => executeSafetyAction('stepFrp');
+    $('btn-earth').onclick = () => executeSafetyAction('stepEarth');
+    $('btn-mat').onclick = () => executeSafetyAction('stepMat');
+    $('btn-touch-bus').onclick = () => executeSafetyAction('touchBus');
+    $('btn-reset-bay').onclick = resetSafetyBay;
+    $('soil-rng').oninput = e => { S.soilRho = Number(e.target.value); updateUI(); };
+
+    // Header Actions & Exports
+    $('btn-audio').onclick = () => { soundOn = !soundOn; $('audio-label').textContent = soundOn ? 'Sound: ON' : 'Sound: OFF'; if (soundOn) playTick(720, 0.04); };
+    $('btn-hv-audio').onclick = () => { hvAudioOn = !hvAudioOn; $('hv-audio-label').textContent = hvAudioOn ? 'HV Hum: ON' : 'HV Hum: OFF'; $('btn-hv-audio').classList.toggle('active', hvAudioOn); syncHvHum(); };
+    $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+
+    $('btn-log-point').onclick = logCurrentState;
+    $('btn-seed-bench').onclick = () => { seedBenchmarkLedger(); playChime(); };
+    $('btn-export-csv').onclick = () => {
+      const lines = ['Module,Parameters,Primary,Secondary,Verdict', ...S.ledger.map(r => `"${r.st}","${r.par}","${r.out}","${r.sec}","${r.aud}"`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'electrical_maintenance_report.csv'; a.click();
+    };
+    $('btn-export-md').onclick = () => {
+      const md = '# Electrical Maintenance & Practice Report (EE/S4/PFII)\n\n| Module | Parameters | Primary | Secondary | Verdict |\n|---|---|---|---|---|\n' +
+        S.ledger.map(r => `| ${r.st} | ${r.par} | ${r.out} | ${r.sec} | ${r.aud} |`).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = 'electrical_maintenance_report.md'; a.click();
+    };
+
+    $('lab-select').onchange = e => { S.activeLabIdx = Number(e.target.value); $('lab-proof').classList.remove('show'); renderChallengeHUD(); };
+    $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); $('lab-proof').classList.remove('show'); playTick(660, 0.05); };
+    $('btn-lab-fix').onclick = () => { const lab = LABS[S.activeLabIdx]; if (lab.fix) lab.fix(); playTick(760, 0.05); };
+    $('btn-lab-verify').onclick = () => {
+      const lab = LABS[S.activeLabIdx], allPass = lab.checks.every(ch => ch.test()), box = $('lab-proof');
+      if (allPass) {
+        S.completedLabs.add(S.activeLabIdx);
+        box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof();
+        box.style.borderColor = 'var(--accent-2)'; box.classList.add('show');
+        playChime();
+      } else {
+        box.textContent = 'AUDIT INCOMPLETE — Complete all PENDING maintenance checks above (or click Execute Optimal SOP).';
+        box.style.borderColor = 'var(--danger)'; box.classList.add('show');
+        playAlarm();
+      }
+      renderChallengeHUD();
+    };
+
+    // Canvas Pan, Zoom, Interactive Clicks & Fullscreen
+    empCanvas.onpointerdown = e => {
+      if (e.button === 1 || S.spaceDown || e.button === 0) {
+        const pt = toWorld(e.clientX, e.clientY);
+        for (const k in S.hits) {
+          const h = S.hits[k];
+          if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) {
+            if (h.action === 'toggleHood') { $('btn-hood').click(); return; }
+            if (h.action === 'filterOil') { runVacuumFiltration(); return; }
+            if (h.action === 'toggleLinks') { $('btn-links').click(); return; }
+            if (h.action.startsWith('step') || h.action === 'touchBus') { executeSafetyAction(h.action); return; }
+          }
+        }
+        S.drag = true; S.lastX = e.clientX; S.lastY = e.clientY; empCanvas.classList.add('is-dragging');
+      }
+    };
+    window.addEventListener('pointerup', () => { S.drag = false; empCanvas.classList.remove('is-dragging'); });
+    empCanvas.onpointermove = e => {
+      if (S.drag) {
+        S.panX += e.clientX - S.lastX; S.panY += e.clientY - S.lastY;
+        S.lastX = e.clientX; S.lastY = e.clientY; drawLeftCanvas();
+      } else {
+        const pt = toWorld(e.clientX, e.clientY);
+        let over = false;
+        for (const k in S.hits) { const h = S.hits[k]; if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) over = true; }
+        empCanvas.classList.toggle('is-hover-interactive', over);
+      }
+    };
+    empCanvas.onwheel = e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12, oldZ = S.zoom;
+      S.zoom = clamp(S.zoom * factor, 0.4, 3.0);
+      const rect = empCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left - rect.width / 2, my = e.clientY - rect.top - rect.height / 2;
+      S.panX = mx - (mx - S.panX) * (S.zoom / oldZ); S.panY = my - (my - S.panY) * (S.zoom / oldZ);
+      $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas();
+    };
+
+    $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-reset').onclick = $('btn-zoom-fit').onclick = () => { S.zoom = 1.0; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawLeftCanvas(); };
+    $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawLeftCanvas(); };
+
+    function toggleFullscreen() {
+      const card = $('canvas-card'), fs = !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', fs);
+      document.body.classList.toggle('is-canvas-fullscreen', fs);
+      $('fs-label').textContent = fs ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(() => { resizeCanvases(); drawLeftCanvas(); }, 40);
+    }
+    $('btn-fullscreen').onclick = toggleFullscreen;
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') S.spaceDown = true;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen();
+      else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+      else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+      else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      else if (e.key === '0') $('btn-zoom-reset').click();
+    });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') S.spaceDown = false; });
+    window.addEventListener('resize', () => { resizeCanvases(); drawLeftCanvas(); drawRightChart(); });
+
+    // 3D Controls & Highlighting
+    $('btn-3d-explode').onclick = () => { threeSt.exploded = !threeSt.exploded; $('btn-3d-explode').textContent = threeSt.exploded ? 'Assemble Bench' : 'Explode Bench'; };
+    $('btn-3d-autorot').onclick = () => { threeSt.autoRot = !threeSt.autoRot; $('btn-3d-autorot').textContent = `Auto-Rotate: ${threeSt.autoRot ? 'ON' : 'OFF'}`; $('btn-3d-autorot').classList.toggle('active', threeSt.autoRot); };
+    $('btn-3d-reset').onclick = () => { threeSt.rotY = -0.65; threeSt.rotX = 0.38; threeSt.dist = 10.6; };
+    document.querySelectorAll('.comp-card').forEach(c => c.onclick = () => {
+      document.querySelectorAll('.comp-card').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      const target = c.dataset.part;
+      Object.entries(threeSt.groups || {}).forEach(([k, grp]) => {
+        grp.traverse(m => {
+          if (m.isMesh && m.material && m.material.emissive) {
+            m.material.emissive.setHex(k === target ? 0x0ea5e9 : 0x000000);
+            m.material.emissiveIntensity = k === target ? 0.45 : 0;
+          }
+        });
+      });
+      playTick(740, 0.04);
+    });
+
+    $('btn-q-next').onclick = () => {
+      if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+      else {
+        const pct = Math.round((qScore / QUIZ.length) * 100);
+        $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${pct}%)`;
+        $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+        $('cert-modal').classList.add('active');
+        playChime();
+      }
+    };
+    $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+    $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+    /* ── 60 FPS Animation & Diagnostics Loop ───────────────────────────────── */
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (S.mode === 'sim') {
+        S.phaseTime += dt;
+        if (S.sparkFlash > 0) S.sparkFlash = Math.max(0, S.sparkFlash - dt);
+        if (S.feelerFlash > 0) S.feelerFlash = Math.max(0, S.feelerFlash - dt);
+        if (S.filterAnim > 0) S.filterAnim = Math.max(0, S.filterAnim - dt);
+        if (S.bleedFlash > 0) S.bleedFlash = Math.max(0, S.bleedFlash - dt);
+
+        if (S.ramping) {
+          S.currentKv += S.rampRate * 18 * dt; // Smooth accelerated live visual ramp
+          syncHvHum();
+          if (S.currentKv >= S.rampTarget) {
+            S.currentKv = S.rampTarget; S.ramping = false; S.sparkFlash = 0.5;
+            S.shots.push(S.rampTarget);
+            playSparkCrackle();
+            addLog(`[SHOT ${S.shots.length}/6] Flashover at ${S.rampTarget.toFixed(1)} kV (${S.gapMm.toFixed(2)} mm gap).`);
+            updateUI();
+          }
+        }
+        if (S.piRunning) {
+          S.piTimeSec = Math.min(600, S.piTimeSec + dt * 360);
+          if (S.piTimeSec >= 600) {
+            S.piRunning = false;
+            playChime();
+            addLog(`[PI TEST COMPLETE] R10m = ${calcMotorMetrics().r10m.toFixed(1)} MΩ · PI = ${calcMotorMetrics().pi.toFixed(2)}.`);
+          }
+          updateUI();
+        }
+        drawLeftCanvas();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.body, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }]
+      });
+    }
+    seedBenchmarkLedger();
+    renderQuiz();
+    resizeCanvases();
+    addLog('[READY] Bench A loaded: Fresh Oil Sample A (Mean BDV = 64.33 kV, 2.50 mm gap).');
+    updateUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
 </body>
 </html>
