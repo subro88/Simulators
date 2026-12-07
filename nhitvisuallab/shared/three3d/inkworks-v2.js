@@ -116,7 +116,7 @@
       '.iv2-side{border-left:1.5px solid var(--iv2-border);background:var(--iv2-surface);display:flex;flex-direction:column;overflow:auto;height:440px;max-height:440px}',
       '.iv2-root.iv2-fs .iv2-side{max-height:none}',
       '.iv2-sec{padding:10px 12px;border-bottom:1px solid var(--iv2-border)}',
-      '.iv2-sec-h{font:700 .66rem var(--iv2-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--iv2-muted);margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}',
+      '.iv2-sec-h{font:700 .66rem var(--iv2-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--iv2-muted);margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:10px}',
       '.iv2-ph-desc{font-size:.76rem;line-height:1.45;color:var(--iv2-ink)}',
       '.iv2-ro-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
       '.iv2-ro{padding:5px 7px;border-radius:6px;background:var(--iv2-surface2);border:1px solid var(--iv2-border)}',
@@ -211,6 +211,7 @@
           '<span class="iv2-cap" id="iv2-cap"></span>' +
         '</div>' +
         '<div class="iv2-tools">' +
+          '<span class="iv2-tools" id="iv2-custom-tools"></span>' +
           '<button type="button" class="iv2-btn on" data-act="ghost" title="Toggle dashed housing cutaway">Ghost</button>' +
           '<button type="button" class="iv2-btn on" data-act="streams" title="Toggle flow streams">Streams</button>' +
           '<button type="button" class="iv2-btn on" data-act="labels" title="Toggle drafting balloons">Balloons</button>' +
@@ -244,7 +245,7 @@
             '<div class="iv2-ro-grid" id="iv2-ro-grid"></div>' +
           '</div>' +
           '<div class="iv2-sec" style="flex:1">' +
-            '<div class="iv2-sec-h"><span>Component Callouts</span><span>Click to focus</span></div>' +
+            '<div class="iv2-sec-h"><span>Component Callouts</span><span>Inspect</span></div>' +
             '<div class="iv2-comp-list" id="iv2-comp-list"></div>' +
             '<div class="iv2-comp-desc" id="iv2-comp-desc">Select any drafting balloon or component to inspect its mechanical role.</div>' +
           '</div>' +
@@ -266,6 +267,7 @@
     containerEl.appendChild(root);
 
     var el = {
+      customTools: root.querySelector('#iv2-custom-tools'),
       fig: root.querySelector('#iv2-fig'),
       title: root.querySelector('#iv2-title'),
       cap: root.querySelector('#iv2-cap'),
@@ -571,18 +573,54 @@
       camState.goalRadius = camState.radius = camState.baseRadius;
     }
 
-    // Pointer interaction on canvas
-    var ptr = { down: false, mode: 'orbit', lx: 0, ly: 0 };
+    // Pointer interaction on canvas (Orbit / Pan / Raycast 3D clickables)
+    var raycaster = new T.Raycaster();
+    var ndcMouse = new T.Vector2();
+    var ptr = { down: false, mode: 'orbit', button: 0, downX: 0, downY: 0, lx: 0, ly: 0, moved: 0, hoverObj: null };
+    function pickClickable(clientX, clientY) {
+      if (!V.model || !V.model.clickables || !V.model.clickables.length) return null;
+      var rect = el.canvas.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return null;
+      ndcMouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndcMouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndcMouse, camera);
+      var roots = V.model.clickables.map(function (c) { return c.obj; }).filter(Boolean);
+      if (!roots.length) return null;
+      var hits = raycaster.intersectObjects(roots, true);
+      if (!hits.length) return null;
+      var hitObj = hits[0].object;
+      for (var i = 0; i < V.model.clickables.length; i++) {
+        var entry = V.model.clickables[i];
+        var cur = hitObj;
+        while (cur) {
+          if (cur === entry.obj) return entry;
+          cur = cur.parent;
+        }
+      }
+      return null;
+    }
     el.canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     el.canvas.addEventListener('pointerdown', function (e) {
       ptr.down = true;
+      ptr.button = e.button;
       ptr.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
-      ptr.lx = e.clientX; ptr.ly = e.clientY;
+      ptr.downX = ptr.lx = e.clientX;
+      ptr.downY = ptr.ly = e.clientY;
+      ptr.moved = 0;
+      el.canvas.style.cursor = 'grabbing';
       if (el.canvas.setPointerCapture) try { el.canvas.setPointerCapture(e.pointerId); } catch (_) {}
     });
     el.canvas.addEventListener('pointermove', function (e) {
-      if (!ptr.down) return;
+      if (!ptr.down) {
+        var hov = pickClickable(e.clientX, e.clientY);
+        ptr.hoverObj = hov;
+        el.canvas.style.cursor = hov ? 'pointer' : 'grab';
+        var hint = root.querySelector('.iv2-hint');
+        if (hint) hint.textContent = (hov && hov.label) ? ('Click: ' + hov.label) : 'Left-drag orbit · Right-drag/Shift pan · Scroll zoom';
+        return;
+      }
       var dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly;
+      ptr.moved += Math.abs(dx) + Math.abs(dy);
       ptr.lx = e.clientX; ptr.ly = e.clientY;
       if (ptr.mode === 'pan') {
         var scale = camState.radius * 0.0014;
@@ -595,10 +633,19 @@
       }
     });
     el.canvas.addEventListener('pointerup', function (e) {
+      var wasClick = ptr.down && ptr.button === 0 && ptr.moved < 6;
       ptr.down = false;
       if (el.canvas.releasePointerCapture) try { el.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (wasClick) {
+        var picked = pickClickable(e.clientX, e.clientY);
+        if (picked && typeof picked.onClick === 'function') {
+          var ext = opts.syncSource ? opts.syncSource() : null;
+          picked.onClick({ simState: ext ? ext.simState : null, viewer: apiPublic });
+        }
+      }
+      el.canvas.style.cursor = ptr.hoverObj ? 'pointer' : 'grab';
     });
-    el.canvas.addEventListener('pointercancel', function () { ptr.down = false; });
+    el.canvas.addEventListener('pointercancel', function () { ptr.down = false; el.canvas.style.cursor = 'grab'; });
     el.canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
       camState.goalRadius = clamp(camState.goalRadius * (1 + Math.sign(e.deltaY) * 0.11), camState.minR, camState.maxR);
@@ -865,7 +912,7 @@
         var ax = (proj.x * 0.5 + 0.5) * w;
         var ay = (-proj.y * 0.5 + 0.5) * h;
         var side = ax >= w * 0.5 ? 1 : -1;
-        var bx = clamp(ax + side * 72, 74, w - 74);
+        var bx = side < 0 ? clamp(ax - 34, 150, w - 24) : clamp(ax + 34, 24, w - 150);
         var by = clamp(ay + (c.offsetY || 0), 34, h - 26);
         var item = { c: c, bal: bal, poly: poly, dot: dot, ax: ax, ay: ay, side: side, bx: bx, by: by };
         (side < 0 ? leftGroup : rightGroup).push(item);
@@ -877,12 +924,14 @@
 
       visibleItems.forEach(function (it) {
         var c = it.c;
+        it.bal.style.transform = it.side < 0 ? 'translate(-100%, -50%)' : 'translate(0%, -50%)';
         it.bal.style.left = it.bx.toFixed(1) + 'px';
         it.bal.style.top = it.by.toFixed(1) + 'px';
         it.dot.setAttribute('cx', it.ax.toFixed(1));
         it.dot.setAttribute('cy', it.ay.toFixed(1));
         it.dot.setAttribute('fill', V.focusCallout === c.n ? theme.hues.red : strokeCol);
-        it.poly.setAttribute('points', it.ax.toFixed(1) + ',' + it.ay.toFixed(1) + ' ' + (it.ax + it.side * 24).toFixed(1) + ',' + it.by.toFixed(1) + ' ' + it.bx.toFixed(1) + ',' + it.by.toFixed(1));
+        var kneeX = it.ax + it.side * 16;
+        it.poly.setAttribute('points', it.ax.toFixed(1) + ',' + it.ay.toFixed(1) + ' ' + kneeX.toFixed(1) + ',' + it.by.toFixed(1) + ' ' + it.bx.toFixed(1) + ',' + it.by.toFixed(1));
         it.poly.setAttribute('stroke', V.focusCallout === c.n ? theme.hues.red : strokeCol);
         it.poly.setAttribute('opacity', V.focusCallout === c.n ? '1' : '0.68');
       });
@@ -890,6 +939,10 @@
 
     function mountMechanism(spec) {
       V.spec = spec;
+      ptr.hoverObj = null;
+      el.canvas.style.cursor = 'grab';
+      var hintEl = root.querySelector('.iv2-hint');
+      if (hintEl) hintEl.textContent = 'Left-drag orbit · Right-drag/Shift pan · Scroll zoom';
       if (V.model && V.model.root) {
         scene.remove(V.model.root);
         disposeNode(V.model.root);
@@ -902,6 +955,21 @@
       el.cap.textContent = spec.caption || '';
       frameFromView(spec.view);
       rebuildSpeedAndInstanceControls();
+
+      if (el.customTools) {
+        el.customTools.innerHTML = '';
+        (spec.actions || []).forEach(function (act) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'iv2-btn' + (act.active ? ' on' : '');
+          b.textContent = act.label;
+          if (act.title) b.title = act.title;
+          b.addEventListener('click', function () {
+            if (typeof act.onClick === 'function') act.onClick(b, apiPublic);
+          });
+          el.customTools.appendChild(b);
+        });
+      }
 
       var api = {
         theme: function () { return theme; },
@@ -940,7 +1008,7 @@
       var targetTheta = mod(b[nextIdx] + off + 4, cycle);
       V.theta = targetTheta;
       V.lastTheta = targetTheta;
-      if (typeof opts.onAngleChange === 'function') opts.onAngleChange(targetTheta, V.spec);
+      if (typeof opts.onAngleChange === 'function') opts.onAngleChange(targetTheta, V.spec, false, dir);
     }
 
     function jumpToAngle(deg) {
@@ -948,7 +1016,7 @@
       var cycle = V.spec.cycle || 360;
       V.theta = mod(deg, cycle);
       V.lastTheta = V.theta;
-      if (typeof opts.onAngleChange === 'function') opts.onAngleChange(V.theta, V.spec);
+      if (typeof opts.onAngleChange === 'function') opts.onAngleChange(V.theta, V.spec, false, 0);
     }
 
     // Bind button actions
@@ -1115,7 +1183,7 @@
 
     global.requestAnimationFrame(tick);
 
-    return {
+    var apiPublic = {
       mountMechanism: mountMechanism,
       setTheme: setTheme,
       setPlaying: setPlaying,
@@ -1132,6 +1200,7 @@
         containerEl.innerHTML = '';
       }
     };
+    return apiPublic;
   }
 
   global.InkworksV2 = {
