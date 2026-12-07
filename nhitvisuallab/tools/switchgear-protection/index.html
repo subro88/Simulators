@@ -3,332 +3,2431 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Switchgear &amp; Protection Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Switchgear & Protection Virtual Lab for WBSCTE 5th Sem EE (EE/S5/SGP). Simulate IDMT Overcurrent Relay IEC Operating Curves, Merz-Price Differential Protection, Circuit Breakers, and inspect 3D Relay Chamber model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Switchgear &amp; Protection Virtual Lab (EE/S5/SGP) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Switchgear & Protection Virtual Lab (IEC 60255-151 IDMT Overcurrent Relays, 11 kV Radial Feeder Grading Coordination, Vacuum Circuit Breaker TRV & Current Chopping) with InkworksV2 3D CAD Cutaways.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #9ec0cc;
+      --muted: #6591a0;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--muted);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: clamp(1.22rem, 2.2vw, 1.65rem); font-weight: 800; color: #f0fdfa; letter-spacing: -0.015em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 820px; margin-top: 3px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill, .subtab {
+      font-family: var(--sans); font-size: 0.77rem; font-weight: 600;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim);
+      padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.16s ease; min-height: 36px;
+    }
+    .btn:hover, .pill:hover, .subtab:hover { background: var(--surface-hover); border-color: var(--accent); color: #f0fdfa; }
+    .btn.primary { background: #0284c7; border-color: var(--accent); color: #fff; font-weight: 700; }
+    .btn.primary:hover { background: #0369a1; }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: var(--danger); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.active, .pill.active {
+      background: rgba(56, 189, 248, 0.2); border-color: var(--accent);
+      color: #fff; font-weight: 700; box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    }
+    .btn:focus-visible, .pill:focus-visible, .subtab:focus-visible, .zoom-btn:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--amber); outline-offset: 2px;
+    }
+
+    .nav-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 8px 12px;
+    }
+    .pill-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .bar-tag { font: 700 0.69rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px; }
+    .stat-pill {
+      font: 700 0.72rem var(--mono); color: var(--accent-2);
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(52, 211, 153, 0.11); border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.active { display: flex; }
+
+    /* STRICT 3:2 DUAL-VIEWPORT RATIO (60% LEFT : 40% RIGHT) */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      display: flex; flex-direction: column; overflow: hidden; min-width: 0;
+      box-shadow: 0 12px 28px rgba(0, 10, 14, 0.42);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); flex: none; }
+    .ov-badge {
+      padding: 3px 9px; border-radius: 6px; font: 700 0.69rem var(--mono);
+      background: rgba(0, 23, 31, 0.75); border: 1px solid var(--border); color: var(--dim);
+    }
+    .ov-badge.good { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.12); }
+    .ov-badge.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.12); }
+    .ov-badge.danger { border-color: var(--danger); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+
+    .canvas-card.is-fullscreen {
+      position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh;
+      border-radius: 0; background: var(--bg-deep); display: flex; flex-direction: column;
+    }
+    .canvas-card.is-fullscreen .canvas-viewport { flex: 1; height: auto !important; min-height: 0; }
+    .canvas-viewport { position: relative; height: 470px; background: #00141b; overflow: hidden; }
+    #sgp-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #sgp-canvas.is-dragging { cursor: grabbing; }
+    #sgp-canvas.is-hover { cursor: pointer; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: none; z-index: 5;
+    }
+    .hud-chip {
+      background: rgba(0, 23, 31, 0.88); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; font: 600 0.67rem var(--mono); color: var(--dim);
+      backdrop-filter: blur(6px);
+    }
+    .hud-chip b { color: var(--amber); }
+    .hud-chip.good b { color: var(--accent-2); }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.danger b { color: var(--danger); }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 10px; left: 10px; z-index: 6;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      padding: 4px 6px; border-radius: 8px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 26px; padding: 0 7px; border-radius: 5px;
+      border: 1px solid transparent; background: var(--surface-2); color: var(--text);
+      font: 700 0.71rem var(--mono); cursor: pointer;
+    }
+    .zoom-btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; }
+    .zoom-pct { font: 600 0.68rem var(--mono); color: var(--dim); padding: 0 5px; min-width: 42px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 10px; right: 10px; z-index: 5;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font: 600 0.68rem var(--mono);
+      color: var(--dim); pointer-events: none; line-height: 1.45; backdrop-filter: blur(8px);
+    }
+    .canvas-readout b { color: #f0fdfa; }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: rgba(0, 22, 29, 0.72); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.67rem var(--mono); color: var(--accent); letter-spacing: 0.02em;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font: 600 0.75rem var(--mono);
+    }
+
+    .right-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .subtab { padding: 5px 9px; min-height: 30px; font-size: 0.71rem; }
+    .subtab.active { background: var(--accent); color: #001c24; border-color: var(--accent); font-weight: 700; }
+
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .rtab-panel { display: none; flex-direction: column; gap: 10px; flex: 1; }
+    .rtab-panel.active { display: flex; }
+
+    #scope-canvas {
+      width: 100%; height: 245px; display: block;
+      background: #00141b; border: 1px solid var(--border); border-radius: 8px;
+    }
+    .metrics-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .metric-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .metric-lbl { font: 700 0.66rem var(--mono); color: var(--muted); letter-spacing: 0.02em; }
+    .metric-val { font: 700 0.86rem var(--mono); color: var(--accent); }
+    .metric-val.good { color: var(--accent-2); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.danger { color: var(--danger); }
+
+    .formula-card {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; overflow-x: auto; font-size: 0.78rem; color: var(--text);
+    }
+
+    .relay-stack { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .relay-row-card {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; font: 500 0.72rem var(--mono); color: var(--dim);
+      max-height: 290px; overflow-y: auto; line-height: 1.55; white-space: pre-wrap;
+    }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1120px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .challenge-panel, .ledger-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .track-bar { height: 7px; border-radius: 99px; background: var(--bg-deep); border: 1px solid var(--border); overflow: hidden; }
+    .track-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s; }
+    .chk-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.77rem; padding: 6px 9px; border-radius: 6px;
+      background: var(--bg-deep); border: 1px solid var(--border);
+    }
+    .chk-tag { font: 700 0.67rem var(--mono); padding: 2px 7px; border-radius: 4px; }
+    .chk-tag.pass { background: rgba(52, 211, 153, 0.16); color: var(--accent-2); }
+    .chk-tag.wait { background: rgba(251, 191, 36, 0.14); color: var(--amber); }
+
+    .proof-box {
+      display: none; background: rgba(0, 22, 29, 0.94); border: 1px solid var(--accent-2);
+      border-radius: 8px; padding: 9px 11px; font: 500 0.75rem var(--mono); color: var(--text); white-space: pre-wrap;
+    }
+    .proof-box.show { display: block; }
+
+    .tbl-wrap { overflow: auto; max-height: 280px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+    th { background: var(--bg-deep); color: var(--accent); position: sticky; top: 0; font-size: 0.68rem; text-transform: uppercase; }
+    tr.active-row td { background: rgba(56, 189, 248, 0.1); }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1120px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.92rem; color: var(--accent); }
+    .theory-card p { font-size: 0.79rem; color: var(--dim); line-height: 1.55; }
+    .theory-math { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; overflow-x: auto; font-size: 0.76rem; }
+
+    .quiz-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px; max-width: 820px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px;
+    }
+    .q-opt {
+      width: 100%; text-align: left; padding: 10px 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--text);
+      font-size: 0.82rem; cursor: pointer; display: flex; gap: 9px; align-items: center;
+    }
+    .q-opt:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #ecfdf5; }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.16); }
+
+    .cert-modal {
+      position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
+      background: rgba(0, 12, 16, 0.85); backdrop-filter: blur(8px); padding: 20px;
+    }
+    .cert-modal.active { display: flex; }
+    .cert-box {
+      max-width: 560px; width: 100%; background: var(--surface); border: 2px solid var(--accent);
+      border-radius: 16px; padding: 26px; text-align: center; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .guide-footer {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 14px 18px; font-size: 0.78rem; color: var(--dim); line-height: 1.6;
+    }
+    .guide-footer h3 { color: var(--amber); font-size: 0.88rem; margin-bottom: 6px; }
+    .guide-footer ol { padding-left: 18px; }
+    code { font-family: var(--mono); color: var(--accent); background: rgba(0, 22, 29, 0.8); padding: 1px 5px; border-radius: 4px; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="30" height="30">
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 5th Semester (EE/S5/SGP)</span>
-  </nav>
+  <main class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&#8592; All Tools</a>
+      <span>/</span><a href="../../electrical/index.html">Electrical Engineering</a>
+      <span>/</span><span>5th Semester (EE/S5/SGP)</span>
+      <span>/</span><span aria-current="page">Switchgear &amp; Protection Virtual Lab</span>
+    </nav>
 
-  <header>
-    <h1>Switchgear &amp; Protection Virtual Lab</h1>
-    <p class="subtitle">IDMT Inverse Overcurrent Relay Operating Curves (IEC 60255), PSM/TMS &amp; VCB Arc Interruption</p>
-  </header>
-
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Relay Standards</button>
-        <button class="pill" data-value="quiz">Quiz</button>
-      </div>
-    </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; IEC 60255 Curves</a>
-    </div>
-  </div>
-
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">IDMT Induction Relay &amp; SF6 Breaker</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of IDMT Relay Chamber, Rotating Aluminum Disc, Current Setting Plug Bridge, and SF6 Circuit Breaker Pillar.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">EE/S5/SGP</span>
+          <span class="badge green">IEC 60255-151</span>
+          <span class="badge amber">IEC 62271-100 / IS 13118</span>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <h1>Switchgear &amp; Protection Virtual Lab</h1>
+        <p>IEC 60255 IDMT overcurrent relays (SI, VI, EI, LTI &amp; 50 high-set), 11 kV 3-relay radial feeder time grading, and vacuum circuit breaker microsecond TRV vs. dielectric recovery &amp; current chopping.</p>
       </div>
-    </section>
-  </div>
-
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="sgp-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Protection Scheme:</label>
-        <select id="relay-mode-select" class="sgp-select">
-          <option value="idmt">1. Standard Inverse IDMT Overcurrent Relay (IEC 60255)</option>
-          <option value="very_inv">2. Very Inverse IDMT Relay (t = 13.5 / (PSM-1))</option>
-          <option value="diff">3. Transformer Merz-Price Percentage Differential</option>
-        </select>
+      <div class="hero-actions">
+        <button class="btn active" id="btn-audio" aria-pressed="true">Sound: ON</button>
+        <button class="btn" id="btn-guide-jump">SOP &amp; Keys</button>
       </div>
+    </header>
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Fault Current (A):</label>
-        <input type="number" id="fault-in" value="3500" min="500" max="15000" step="500" class="num-input" style="width:75px;">
+    <div class="nav-bar">
+      <div class="pill-group" id="mode-tabs" role="tablist" aria-label="Laboratory Modes">
+        <span class="bar-tag">Mode</span>
+        <button class="pill active" data-mode="sim">&#9881; Simulate</button>
+        <button class="pill" data-mode="3d">&#128187; 3D Model</button>
+        <button class="pill" data-mode="theory">&#128214; Theorems &amp; Proofs</button>
+        <button class="pill" data-mode="quiz">&#9733; Quiz &amp; Practice</button>
       </div>
-
-      <div class="ctrl-group">
-        <label class="ctrl-label">Plug Setting (PS):</label>
-        <select id="ps-select" class="sgp-select">
-          <option value="1.0">100% (5.0A)</option>
-          <option value="1.25" selected>125% (6.25A)</option>
-          <option value="1.5">150% (7.5A)</option>
-          <option value="2.0">200% (10.0A)</option>
-        </select>
-      </div>
-
-      <div class="ctrl-group">
-        <label class="ctrl-label">TMS (0.1 - 1.0):</label>
-        <input type="number" id="tms-in" value="0.5" min="0.05" max="1.0" step="0.05" class="num-input">
-      </div>
-
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-fire-fault">Trigger Fault Current &#9654;</button>
-        <button class="btn-action danger" id="btn-trip-test">Trip Circuit Breaker</button>
+      <div class="pill-group">
+        <span class="stat-pill" id="hdr-progress">Completed Protection Labs: 0 / 9</span>
+        <span class="stat-pill" id="hdr-rank" style="color:var(--accent);border-color:rgba(56,189,248,0.34);background:rgba(56,189,248,0.1);">Rank: Junior Trainee</span>
       </div>
     </div>
 
-    <!-- Dual Canvas & IDMT Curve -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">IDMT Operating Time Curve t(s) vs Plug Setting Multiplier (PSM)</span>
-          <span class="badge" id="trip-badge" style="background:#ef4444;">TRIP TIME = 2.436 s</span>
+    <!-- ═══ VIEW 1: SIMULATE WORKBENCH (STRICT 3:2 RATIO) ════════════════════════ -->
+    <section id="view-sim" class="view-section active">
+      <div class="nav-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist" aria-label="Protection Pillars">
+          <span class="bar-tag">Pillar</span>
+          <button class="pill active" data-pillar="idmt" id="tab-p-idmt">01 IDMT Relay (IEC 60255)</button>
+          <button class="pill" data-pillar="feeder" id="tab-p-feeder">02 Radial Feeder Grading</button>
+          <button class="pill" data-pillar="vcb" id="tab-p-vcb">03 11 kV VCB Arc &amp; TRV</button>
         </div>
-        <canvas id="sgp-canvas" width="700" height="420"></canvas>
+        <span class="ov-badge good" id="top-verdict-badge">IEC 60255 · PSM=10.00 · t_op=0.743 s</span>
       </div>
 
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Relay Setting Multipliers &amp; Circuit Breaker Telemetry</span>
-        </div>
-        <div class="sgp-grid">
-          <div class="sgp-box"><span class="sgp-lbl">Plug Setting Multiplier (PSM)</span><span class="sgp-val" id="disp-psm">7.00</span></div>
-          <div class="sgp-box"><span class="sgp-lbl">Operating Time (t_op)</span><span class="sgp-val" id="disp-top" style="color:#ef4444;font-weight:700;">2.436 s</span></div>
-          <div class="sgp-box"><span class="sgp-lbl">CT Secondary Current</span><span class="sgp-val" id="disp-is">43.75 A (CT 400/5)</span></div>
-          <div class="sgp-box"><span class="sgp-lbl">Circuit Breaker State</span><span class="sgp-val" id="disp-cb" style="color:#ef4444;font-weight:700;">TRIP SIGNAL ISSUED</span></div>
-          <div class="sgp-box"><span class="sgp-lbl">Arc Extinction Medium</span><span class="sgp-val" style="color:#38bdf8;">Vacuum (10&macr;&sup7; bar)</span></div>
-          <div class="sgp-box"><span class="sgp-lbl">Merz-Price Bias Slope</span><span class="sgp-val">20.0 % Slope (Stable)</span></div>
+      <div class="dual-viewport">
+        <!-- LEFT PANE (60% / 3fr): HARDWARE SIMULATION CANVAS & TRAYS -->
+        <div class="card canvas-card" id="canvas-card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot"></span><span id="left-title">Electromechanical IDMT Induction-Disc &amp; Numerical Relay (51/50)</span></div>
+            <div class="pill-group">
+              <span class="ov-badge good" id="left-status-badge">STANDBY · NOMINAL</span>
+              <span class="ov-badge" id="left-sub-badge">SI · CT 400/1A · PS 100%</span>
+              <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen (F)">&#x26F6; <span id="fs-label">Fullscreen</span></button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport">
+            <canvas id="sgp-canvas" width="960" height="470" aria-label="Interactive switchgear protection cutaway canvas"></canvas>
+            <div class="canvas-hud">
+              <span class="hud-chip cyan" id="hud-c1">PSM <b>10.00</b></span>
+              <span class="hud-chip good" id="hud-c2">t_op <b>0.743 s</b></span>
+              <span class="hud-chip" id="hud-c3">I_sec <b>10.00 A</b></span>
+              <span class="hud-chip" id="hud-c4">I_pick <b>1.00 A</b></span>
+              <span class="hud-chip" id="hud-c5">State <b>READY</b></span>
+            </div>
+            <div class="canvas-zoom-bar">
+              <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">&#8722;</button>
+              <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">&#43;</button>
+              <span class="zoom-pct" id="zoom-pct">100%</span>
+              <button class="zoom-btn" id="btn-zoom-reset" title="Reset 1:1 (0)">1:1</button>
+              <button class="zoom-btn" id="btn-zoom-fit" title="Fit View">Fit</button>
+              <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle Grid (G)">&#8862; Grid</button>
+            </div>
+            <div class="canvas-readout">
+              <div id="ov-line1">SI (k=0.14, &alpha;=0.02) · TMS=0.25</div>
+              <div id="ov-line2">High-Set 50: OFF · If=4000 A</div>
+            </div>
+          </div>
+
+          <!-- PILLAR 1 TRAY: IDMT RELAY -->
+          <div class="tray" id="tray-idmt">
+            <div class="tray-grid">
+              <div class="tray-box">
+                <div class="tray-label"><span>IEC 60255 Curve &amp; CT Ratio</span><span id="lbl-ct">400/1 A</span></div>
+                <div class="row">
+                  <select id="idmt-curve" style="flex:1;">
+                    <option value="SI" selected>SI — Standard Inverse (k=0.14, α=0.02)</option>
+                    <option value="VI">VI — Very Inverse (k=13.5, α=1.00)</option>
+                    <option value="EI">EI — Extremely Inverse (k=80.0, α=2.00)</option>
+                    <option value="LTI">LTI — Long-Time Inverse (k=120.0, α=1.00)</option>
+                  </select>
+                </div>
+                <div class="row">
+                  <select id="idmt-ct" style="flex:1;">
+                    <option value="200/1">CT 200 / 1 A</option>
+                    <option value="400/1" selected>CT 400 / 1 A</option>
+                    <option value="600/1">CT 600 / 1 A</option>
+                    <option value="1000/5">CT 1000 / 5 A</option>
+                  </select>
+                </div>
+              </div>
+              <div class="tray-box">
+                <div class="tray-label"><span>Plug Setting (PS%) &amp; TMS</span><span id="lbl-ps-tms">100% · 0.25</span></div>
+                <label style="font:600 0.7rem var(--mono);color:var(--dim);">PS: <b id="val-ps">100%</b></label>
+                <input type="range" id="idmt-ps" min="50" max="200" step="25" value="100">
+                <label style="font:600 0.7rem var(--mono);color:var(--dim);">TMS: <b id="val-tms">0.25</b></label>
+                <input type="range" id="idmt-tms" min="0.05" max="1.0" step="0.01" value="0.25">
+              </div>
+              <div class="tray-box">
+                <div class="tray-label"><span>Fault Injector I_f &amp; High-Set 50</span><span id="val-if">4000 A</span></div>
+                <input type="range" id="idmt-if" min="200" max="15000" step="100" value="4000">
+                <div class="row">
+                  <label style="font:600 0.7rem var(--mono);display:flex;align-items:center;gap:5px;cursor:pointer;">
+                    <input type="checkbox" id="chk-highset"> High-Set (50): <span id="val-hs-psm">12&times;</span>
+                  </label>
+                </div>
+                <div class="row">
+                  <button class="btn primary" id="btn-idmt-inject" style="flex:1;">&#9654; Inject Fault</button>
+                  <button class="btn" id="btn-idmt-reset">Reset Flag</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PILLAR 2 TRAY: RADIAL FEEDER GRADING -->
+          <div class="tray hidden" id="tray-feeder">
+            <div class="tray-grid">
+              <div class="tray-box">
+                <div class="tray-label"><span>Fault Location (Click Canvas or Btn)</span><span id="lbl-f-loc">F3 Remote</span></div>
+                <div class="row">
+                  <button class="btn" data-floc="F1" id="btn-loc-f1">F1 (Source)</button>
+                  <button class="btn" data-floc="F2" id="btn-loc-f2">F2 (Mid)</button>
+                  <button class="btn active" data-floc="F3" id="btn-loc-f3">F3 (Remote)</button>
+                </div>
+                <label style="font:600 0.7rem var(--mono);color:var(--dim);">Fault Magnitude: <b id="val-f-cur">3000 A</b></label>
+                <input type="range" id="feeder-if" min="800" max="10000" step="100" value="3000">
+              </div>
+              <div class="tray-box">
+                <div class="tray-label"><span>Breaker Failure &amp; Execution</span><span id="lbl-cb3-state">CB3 OK</span></div>
+                <div class="row">
+                  <button class="btn danger" id="btn-cb3-stuck" style="flex:1;">Simulate CB3 Stuck: OFF</button>
+                </div>
+                <div class="row">
+                  <button class="btn primary" id="btn-feeder-inject" style="flex:1;">&#9654; Inject Feeder Fault</button>
+                  <button class="btn" id="btn-feeder-reset">Reclose All</button>
+                </div>
+              </div>
+              <div class="tray-box">
+                <div class="tray-label"><span>Quick Grading Presets</span><span>CTI &ge; 0.35 s</span></div>
+                <div class="row">
+                  <button class="btn" id="btn-preset-coord" style="flex:1;">Clean Coordinated</button>
+                  <button class="btn" id="btn-preset-cross" style="flex:1;">Load Curve Crossing</button>
+                </div>
+                <div style="font:600 0.68rem var(--mono);color:var(--dim);">Fine-tune R1 / R2 / R3 CT, PS% &amp; TMS in Right Panel &rarr; Relay Config tab.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PILLAR 3 TRAY: VCB ARC & TRV -->
+          <div class="tray hidden" id="tray-vcb">
+            <div class="tray-grid">
+              <div class="tray-box">
+                <div class="tray-label"><span>11 kV VCB Switching Duty</span><span id="lbl-vcb-duty">12.0 kA Symm</span></div>
+                <div class="row">
+                  <select id="vcb-duty-mode" style="flex:1;">
+                    <option value="fault" selected>Symmetrical Fault Interruption (kA)</option>
+                    <option value="chop">Small Inductive Chopping (Unloaded Tx)</option>
+                  </select>
+                </div>
+                <label style="font:600 0.7rem var(--mono);color:var(--dim);"><span id="lbl-vcb-cur-name">Fault Current</span>: <b id="val-vcb-cur">12.0 kA</b></label>
+                <input type="range" id="vcb-if" min="1" max="25" step="0.5" value="12">
+              </div>
+              <div class="tray-box">
+                <div class="tray-label"><span>Network L (mH) &amp; Bus C (&mu;F)</span><span id="lbl-vcb-lc">4.0 mH · 0.010 &mu;F</span></div>
+                <label style="font:600 0.7rem var(--mono);color:var(--dim);">L: <b id="val-vcb-l">4.0 mH</b></label>
+                <input type="range" id="vcb-l" min="1" max="20" step="0.5" value="4.0">
+                <label style="font:600 0.7rem var(--mono);color:var(--dim);">C: <b id="val-vcb-c">0.010 &mu;F</b></label>
+                <input type="range" id="vcb-c" min="0.002" max="0.050" step="0.001" value="0.010">
+              </div>
+              <div class="tray-box">
+                <div class="tray-label"><span>Surge Protection &amp; Trip Coil</span><span id="lbl-vcb-prot">Direct Bus</span></div>
+                <div class="row">
+                  <button class="btn" id="btn-rc-snubber" style="flex:1;">RC Snubber: OFF</button>
+                  <button class="btn" id="btn-zno-arrester" style="flex:1;">ZnO Arrester: OFF</button>
+                </div>
+                <div class="row">
+                  <button class="btn primary" id="btn-vcb-trip" style="flex:1;">&#9889; Trip VCB (1/5000&times;)</button>
+                  <button class="btn" id="btn-vcb-reset">Close VCB</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="console-box">
-          <div class="console-title">Substation Relay Protection Event Log:</div>
-          <div class="console-log" id="sgp-log">
-            &gt; Initialized Switchgear &amp; Protection Virtual Lab.<br>
-            &gt; Protection Line: CT 400/5A, Plug Setting = 125% (6.25A pick-up), TMS = 0.50.<br>
-            &gt; Applied Symmetrical 3-Phase Fault Current = 3500.0 A.<br>
-            &gt; Calculated PSM = 7.00 &rarr; IEC Standard Inverse Relay operating time t = 2.436 s.<br>
-            &gt; Trip coil energized: VCB main contacts parted within 3 cycles (60 ms).
+        <!-- RIGHT PANE (40% / 2fr): LOG-LOG TCC / TRV SCOPE, TELEMETRY & DERIVATION -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--accent-2);"></span><span id="right-title">Log-Log TCC &amp; Microsecond TRV Scope</span></div>
+            <div class="right-tabs" id="right-tabs">
+              <button class="subtab active" data-rtab="scope">Plots &amp; KaTeX</button>
+              <button class="subtab" data-rtab="settings">Relay Config</button>
+              <button class="subtab" data-rtab="log">Event Console</button>
+            </div>
+          </div>
+
+          <div class="right-body">
+            <!-- TAB 1: SCOPE + TELEMETRY + KATEX -->
+            <div class="rtab-panel active" id="rtab-scope">
+              <canvas id="scope-canvas" width="560" height="245" aria-label="Log-Log TCC and Microsecond TRV Oscilloscope"></canvas>
+              <div class="metrics-2x2">
+                <div class="metric-box"><span class="metric-lbl" id="m-lbl-1">Plug Setting Multiplier</span><span class="metric-val" id="m-val-1">10.00</span></div>
+                <div class="metric-box"><span class="metric-lbl" id="m-lbl-2">Operating Time t_op</span><span class="metric-val good" id="m-val-2">0.743 s</span></div>
+                <div class="metric-box"><span class="metric-lbl" id="m-lbl-3">CT Secondary Current</span><span class="metric-val" id="m-val-3">10.00 A</span></div>
+                <div class="metric-box"><span class="metric-lbl" id="m-lbl-4">Clearance / Margin</span><span class="metric-val good" id="m-val-4">IEC SI Verified</span></div>
+              </div>
+              <div class="formula-card" id="live-formula"></div>
+            </div>
+
+            <!-- TAB 2: RELAY & FEEDER CONFIG (R1, R2, R3 + HIGHSET THRESHOLD) -->
+            <div class="rtab-panel" id="rtab-settings">
+              <div class="relay-row-card">
+                <div class="tray-label"><span>IDMT High-Set Instantaneous (50) Threshold</span><span id="lbl-hs-amps">4800 A</span></div>
+                <input type="range" id="idmt-hs-psm" min="4" max="20" step="1" value="12">
+              </div>
+              <div class="relay-stack" id="feeder-relay-config">
+                <div class="relay-row-card">
+                  <div class="tray-label"><span>Substation Source Relay R1 (Upstream)</span><span id="lbl-r1-sum">SI · 600/1 · TMS 0.35</span></div>
+                  <div class="row">
+                    <select id="r1-curve"><option value="SI" selected>SI</option><option value="VI">VI</option><option value="EI">EI</option></select>
+                    <select id="r1-ct"><option value="600/1" selected>600/1A</option><option value="400/1">400/1A</option><option value="800/1">800/1A</option></select>
+                    <label style="font:600 0.68rem var(--mono);">PS% <input type="number" id="r1-ps" value="100" min="50" max="200" step="25" style="width:62px;"></label>
+                    <label style="font:600 0.68rem var(--mono);">TMS <input type="number" id="r1-tms" value="0.35" min="0.05" max="1.0" step="0.01" style="width:64px;"></label>
+                  </div>
+                </div>
+                <div class="relay-row-card">
+                  <div class="tray-label"><span>Mid-Feeder Relay R2 (Backup Section)</span><span id="lbl-r2-sum">SI · 400/1 · TMS 0.28</span></div>
+                  <div class="row">
+                    <select id="r2-curve"><option value="SI" selected>SI</option><option value="VI">VI</option><option value="EI">EI</option></select>
+                    <select id="r2-ct"><option value="400/1" selected>400/1A</option><option value="300/1">300/1A</option><option value="600/1">600/1A</option></select>
+                    <label style="font:600 0.68rem var(--mono);">PS% <input type="number" id="r2-ps" value="100" min="50" max="200" step="25" style="width:62px;"></label>
+                    <label style="font:600 0.68rem var(--mono);">TMS <input type="number" id="r2-tms" value="0.28" min="0.05" max="1.0" step="0.01" style="width:64px;"></label>
+                  </div>
+                </div>
+                <div class="relay-row-card">
+                  <div class="tray-label"><span>Remote Load Relay R3 (Primary End)</span><span id="lbl-r3-sum">SI · 200/1 · TMS 0.10</span></div>
+                  <div class="row">
+                    <select id="r3-curve"><option value="SI" selected>SI</option><option value="VI">VI</option><option value="EI">EI</option></select>
+                    <select id="r3-ct"><option value="200/1" selected>200/1A</option><option value="100/1">100/1A</option><option value="400/1">400/1A</option></select>
+                    <label style="font:600 0.68rem var(--mono);">PS% <input type="number" id="r3-ps" value="100" min="50" max="200" step="25" style="width:62px;"></label>
+                    <label style="font:600 0.68rem var(--mono);">TMS <input type="number" id="r3-tms" value="0.10" min="0.05" max="1.0" step="0.01" style="width:64px;"></label>
+                  </div>
+                </div>
+              </div>
+              <div class="relay-row-card">
+                <div class="tray-label"><span>Small Inductive Current Chopping Level (I_chop)</span><span id="lbl-ichop">4.0 A</span></div>
+                <input type="range" id="vcb-ichop" min="1" max="8" step="0.5" value="4.0">
+              </div>
+            </div>
+
+            <!-- TAB 3: PROTECTION EVENT CONSOLE -->
+            <div class="rtab-panel" id="rtab-log">
+              <div class="console-log" id="sgp-log"></div>
+              <div class="row">
+                <button class="btn" id="btn-clear-log">Clear Console</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S5/SGP Switchgear &amp; Protection</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. IDMT Overcurrent Relay Characteristics</h3>
-          <p>Standard Inverse (IEC 60255): $t = \frac{0.14}{(PSM)^{0.02} - 1} \times TMS$.<br>Plug Setting Multiplier $PSM = \frac{I_{fault}}{\text{Plug Setting} \times CT_{sec}}$. Time Multiplier Setting ($TMS$) shifts curve vertically for graded discrimination.</p>
+      <!-- BOTTOM PANE: 9-LAB CHALLENGE ENGINE + OBSERVATION LEDGER -->
+      <div class="bottom-grid">
+        <div class="challenge-panel">
+          <div class="row" style="justify-content:space-between;">
+            <span class="badge amber" id="lab-track-tag">Track 1 · IEC 60255 Curves</span>
+            <span style="font:700 0.72rem var(--mono);color:var(--accent-2);" id="lab-score-text">Score: 0% · 0 / 9 Cleared</span>
+          </div>
+          <div class="row">
+            <select id="lab-select" style="flex:1;"></select>
+            <button class="btn" id="btn-lab-load">Load Scenario</button>
+            <button class="btn" id="btn-lab-fix">Apply Verified Fix</button>
+            <button class="btn primary" id="btn-lab-verify">Verify Audit</button>
+          </div>
+          <p id="lab-obj" style="font-size:0.79rem;color:var(--dim);line-height:1.48;"></p>
+          <div id="lab-checks" style="display:flex;flex-direction:column;gap:5px;"></div>
+          <div class="track-bar"><div class="track-fill" id="lab-progress-bar"></div></div>
+          <div class="proof-box" id="lab-proof"></div>
         </div>
-        <div class="theory-item">
-          <h3>2. Differential Protection (Merz-Price)</h3>
-          <p>Operates on vector difference of current entering and leaving the protected zone ($|I_1 - I_2| > k \frac{I_1 + I_2}{2}$). Biased restraining coils prevent false tripping under CT saturation during external through-faults.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Circuit Breakers &amp; Arc Extinction</h3>
-          <p>Restriking Voltage &amp; Rate of Rise of Restriking Voltage ($RRRV = \omega_n V_m \sin \omega_n t$). Vacuum Circuit Breakers (VCBs) utilize rapid dielectric recovery of metallic vapor in ultra-high vacuum ($10^{-7}\text{bar}$).</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Neutral Earthing &amp; Surge Arresters</h3>
-          <p>Solid vs Resistance Earthing to limit Earth Fault current. Metal Oxide Surge Arresters (ZnO) protect power transformers from atmospheric lightning and switching overvoltage surges.</p>
+
+        <div class="ledger-panel">
+          <div class="row" style="justify-content:space-between;">
+            <span style="font:700 0.84rem var(--sans);color:#f0fdfa;">Coordination &amp; Switching Observation Ledger</span>
+            <div class="row">
+              <button class="btn primary" id="btn-log-point">+ Log Point</button>
+              <button class="btn" id="btn-seed-bench">Seed Case A/B</button>
+              <button class="btn" id="btn-export-csv">CSV</button>
+              <button class="btn" id="btn-export-md">MD</button>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>Pillar</th><th>Params / Setup</th><th>Computed / Timing</th><th>Margin / Frequency</th><th>Audit</th></tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
         </div>
       </div>
+    </section>
+
+    <!-- ═══ VIEW 2: 3D MODEL CAD BAY (InkworksV2) ═══════════════════════════════ -->
+    <section id="view-3d" class="view-section">
+      <div class="nav-bar">
+        <div class="pill-group" id="tabs-3d-cad">
+          <span class="bar-tag">CAD Cutaway</span>
+          <button class="pill active" data-cad="idmt">01 IDMT Induction Relay</button>
+          <button class="pill" data-cad="feeder">02 Radial 3-CB Substation</button>
+          <button class="pill" data-cad="vcb">03 11 kV VCB Vacuum Bottle</button>
+        </div>
+        <div class="pill-group" id="cad-quick-ctrls">
+          <button class="btn" id="btn-3d-action1">Inject / Trip Fault</button>
+          <button class="btn" id="btn-3d-action2">CB3 Stuck: OFF</button>
+          <button class="btn" id="btn-3d-action3">RC Snubber: OFF</button>
+        </div>
+      </div>
+      <div id="sgp-3d-stage"></div>
+    </section>
+
+    <!-- ═══ VIEW 3: THEOREMS & PROOFS (KaTeX) ═══════════════════════════════════ -->
+    <section id="view-theory" class="view-section">
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. IEC 60255-151 IDMT Relay Operating Time</h3>
+          <p>For primary fault current $I_f$, CT ratio $N_{CT} = I_{p}/I_{s}$, and Plug Setting percentage $PS$, the Plug Setting Multiplier (`PSM`) and operating time $t_{\text{op}}$ satisfy:</p>
+          <div class="theory-math">$$PSM = \frac{I_f}{N_{CT} \cdot I_{s,\text{rated}} \cdot (PS/100)}, \qquad t_{\text{op}} = \frac{k \cdot TMS}{(PSM)^{\alpha} - 1}$$</div>
+          <p>Curve families trade off speed against selectivity: <b>Standard Inverse (`SI`)</b> uses $k=0.14,\alpha=0.02$; <b>Very Inverse (`VI`)</b> uses $k=13.5,\alpha=1.0$; <b>Extremely Inverse (`EI`)</b> uses $k=80,\alpha=2.0$ ($I^2t$ fuse match); <b>Long-Time (`LTI`)</b> uses $k=120,\alpha=1.0$.</p>
+        </div>
+        <div class="theory-card">
+          <h3>2. Radial Feeder Grading &amp; CTI Margin</h3>
+          <p>For selective primary isolation without upstream nuisance tripping, upstream backup $R_u$ must wait at least $\Delta t_{\text{margin}} = 0.30\text{–}0.40\text{ s}$ past downstream $R_d$ at $I_{f,\max}$:</p>
+          <div class="theory-math">$$t_{\text{op},u}(I_{f,\max}) \ge t_{\text{op},d}(I_{f,\max}) + \Delta t_{\text{margin}}, \quad \Delta t = t_{\text{CB}} + t_{\text{over}} + t_{\text{safe}}$$</div>
+          <p>Required upstream multiplier: $TMS_u = \dfrac{t_{\text{op},d}(I_{f,\max}) + \Delta t}{k / \left[(PSM_u)^{\alpha} - 1\right]}$. Matching curve shapes prevents mid/high-current TCC crossings.</p>
+        </div>
+        <div class="theory-card">
+          <h3>3. VCB TRV, RRRV &amp; Current Chopping</h3>
+          <p>Following current zero in a network $(L, C)$ with peak phase voltage $V_m = \sqrt{2}V_{\text{rms}}/\sqrt{3}$, recovery oscillation races vacuum gap dielectric strength:</p>
+          <div class="theory-math">$$v_{\text{TRV}}(t) = V_m(1 - \cos\omega_n t)e^{-\zeta \omega_n t}, \qquad f_n = \frac{1}{2\pi\sqrt{LC}}, \qquad RRRV_{\max} = \omega_n V_m$$</div>
+          <p>Undamped peak reaches $2V_m$ at $t_{\text{peak}} = \pi\sqrt{LC}$. Small inductive chopping produces $V_{\text{chop}} = I_{\text{chop}}\sqrt{L/C}$; parallel RC snubbers damp `RRRV`, while ZnO arresters clamp chopping surges.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 4: QUIZ & CERTIFICATION ════════════════════════════════════════ -->
+    <section id="view-quiz" class="view-section">
+      <div class="quiz-card">
+        <div class="row" style="justify-content:space-between;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="stat-pill" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:0.98rem;color:#f0fdfa;line-height:1.45;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="proof-box" id="q-exp"></div>
+        <div class="row" style="justify-content:space-between;margin-top:4px;">
+          <button class="btn" id="btn-q-restart">Restart Exam</button>
+          <button class="btn primary" id="btn-q-next" disabled>Next Question &#8594;</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="guide-footer" id="user-guide">
+      <h3>Switchgear &amp; Protection Operating Guide &amp; Keyboard Shortcuts</h3>
+      <ol>
+        <li><b>IDMT (51/50):</b> Select IEC curve, CT ratio, PS%, TMS, and fault current, then click <code>Inject Fault</code> to integrate the rotating aluminum induction disc against log-log TCC curves.</li>
+        <li><b>Radial Grading &amp; VCB TRV:</b> Click fault markers <code>F1 / F2 / F3</code> or test <code>CB3 Stuck</code> directly on the feeder diagram; inspect microsecond <code>TRV</code> vs. dielectric race and chop transients in Pillar 03.</li>
+        <li><b>Shortcuts:</b> Left/Space + Drag to pan canvas, wheel for cursor-centered zoom (<code>0.4x–3.0x</code>), <code>G</code> toggles grid, <code>0</code> resets zoom, and <code>F</code> toggles workbench Fullscreen.</li>
+      </ol>
+    </footer>
+  </main>
+
+  <div class="cert-modal" id="cert-modal" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+    <div class="cert-box">
+      <span class="badge green" style="align-self:center;">NHIT VisualLab Certification</span>
+      <h2 id="cert-title" style="color:#f0fdfa;">Protection &amp; Switchgear Assessment Complete</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">IEC 60255-151 IDMT Coordination &amp; IEC 62271-100 VCB Interruption</p>
+      <div id="cert-score" style="font:800 1.45rem var(--mono);color:var(--amber);">10 / 10 (100%)</div>
+      <div id="cert-date" style="font:600 0.74rem var(--mono);color:var(--muted);"></div>
+      <button class="btn primary" id="btn-cert-close" style="align-self:center;">Return to Lab</button>
     </div>
   </div>
-</main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 
-const canvas = document.getElementById('sgp-canvas');
-const ctx = canvas.getContext('2d');
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function calcIDMT() {
-  const ifault = parseFloat(document.getElementById('fault-in').value) || 3500;
-  const ps = parseFloat(document.getElementById('ps-select').value) || 1.25;
-  const tms = parseFloat(document.getElementById('tms-in').value) || 0.5;
+    /* ── IEC 60255-151 Curve Constants ──────────────────────────────────────── */
+    const IEC_CURVES = {
+      SI:  { name: 'Standard Inverse (SI)',   k: 0.14,  alpha: 0.02, col: '#38bdf8' },
+      VI:  { name: 'Very Inverse (VI)',       k: 13.5,  alpha: 1.00, col: '#fbbf24' },
+      EI:  { name: 'Extremely Inverse (EI)',  k: 80.0,  alpha: 2.00, col: '#f43f5e' },
+      LTI: { name: 'Long-Time Inverse (LTI)', k: 120.0, alpha: 1.00, col: '#34d399' }
+    };
 
-  const isSec = ifault / 80.0; // CT 400/5
-  const ipick = ps * 5.0;
-  const psm = isSec / ipick;
-
-  let top = 99.0;
-  if (psm > 1.0) {
-    const denom = Math.pow(psm, 0.02) - 1.0;
-    top = (0.14 / Math.max(1e-4, denom)) * tms;
-  }
-
-  document.getElementById('disp-psm').textContent = psm.toFixed(2);
-  document.getElementById('disp-top').textContent = `${top.toFixed(3)} s`;
-  document.getElementById('disp-is').textContent = `${isSec.toFixed(2)} A (CT 400/5)`;
-  document.getElementById('trip-badge').textContent = `TRIP TIME = ${top.toFixed(3)} s`;
-
-  return { psm, top };
-}
-
-function drawSgpCurve() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const cx = 70, cy = 360, w = 580, h = 300;
-
-  // Grid & Axes
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + w, cy); ctx.stroke(); // X-axis (PSM)
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - h); ctx.stroke(); // Y-axis (Time s)
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px monospace';
-  ctx.fillText('0', cx - 15, cy + 12);
-  ctx.fillText('20', cx + w - 10, cy + 15);
-  ctx.fillText('PSM (Multiplier)', cx + w / 2 - 40, cy + 30);
-  ctx.fillText('Time t(s)', cx - 55, cy - h + 10);
-  ctx.fillText('10s', cx - 30, cy - h * 0.9);
-  ctx.fillText('5s', cx - 25, cy - h * 0.5);
-  ctx.fillText('1s', cx - 25, cy - h * 0.1);
-
-  // Draw IEC IDMT Standard Inverse Curves for TMS = 0.2, 0.5, 1.0
-  const tmsList = [0.2, 0.5, 1.0];
-  const tmsColors = ['#64748b', '#38bdf8', '#f59e0b'];
-
-  tmsList.forEach((tms, idx) => {
-    ctx.strokeStyle = tmsColors[idx];
-    ctx.lineWidth = (tms === 0.5) ? 3 : 1.5;
-    ctx.beginPath();
-    for (let psm = 1.2; psm <= 20.0; psm += 0.2) {
-      const top = (0.14 / (Math.pow(psm, 0.02) - 1.0)) * tms;
-      const px = cx + ((psm - 1.0) / 19.0) * w;
-      const py = cy - Math.min(h, (top / 10.0) * h);
-      if (psm === 1.2) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    function parseCt(str) {
+      const p = String(str || '400/1').split('/');
+      const ip = Number(p[0]) || 400, is = Number(p[1]) || 1;
+      return { ip, is, nCt: ip / is };
     }
-    ctx.stroke();
-  });
 
-  // Current Operating Point Marker
-  const cur = calcIDMT();
-  if (cur.psm >= 1.0 && cur.psm <= 20.0) {
-    const markX = cx + ((cur.psm - 1.0) / 19.0) * w;
-    const markY = cy - Math.min(h, (cur.top / 10.0) * h);
+    function computeRelayOp(If, curveKey, ctStr, psPct, tms, highSetEn = false, highSetMult = 12) {
+      const c = IEC_CURVES[curveKey] || IEC_CURVES.SI;
+      const ct = parseCt(ctStr);
+      const isec = If / ct.nCt;
+      const ipick = ct.is * (psPct / 100);
+      const psm = isec / Math.max(1e-6, ipick);
+      let top = Infinity;
+      let instTripped = false;
+      if (highSetEn && psm >= highSetMult) {
+        top = 0.020;
+        instTripped = true;
+      } else if (psm > 1.0) {
+        top = (c.k * tms) / Math.max(1e-6, Math.pow(psm, c.alpha) - 1);
+      }
+      return { curve: c, ct, isec, ipick, psm, top, instTripped };
+    }
 
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.arc(markX, markY, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    /* ── Web Audio Tactile & Arc Synthesizer ────────────────────────────────── */
+    let audioCtx = null, soundOn = true;
+    function ac() {
+      if (!audioCtx) {
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (A) audioCtx = new A();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function playTone(freq = 720, dur = 0.045, type = 'triangle', gainVal = 0.04) {
+      if (!soundOn) return;
+      const c = ac(); if (!c) return;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(gainVal, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+      o.connect(g).connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur + 0.01);
+    }
+    function playTripClunk() {
+      playTone(95, 0.16, 'sawtooth', 0.075);
+      setTimeout(() => playTone(62, 0.14, 'square', 0.05), 35);
+    }
+    function playArcRestrike() {
+      playTone(185, 0.12, 'sawtooth', 0.07);
+      setTimeout(() => playTone(1450, 0.08, 'square', 0.045), 25);
+    }
+    function playChime() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'sine', 0.05), i * 85));
+    }
 
-    ctx.fillStyle = '#ef4444';
-    ctx.font = 'bold 11px Segoe UI';
-    ctx.fillText(`OPERATING POINT: PSM=${cur.psm.toFixed(1)}, t=${cur.top.toFixed(3)}s`, markX + 10, markY - 8);
-  }
-}
+    /* ── Master Simulation State ────────────────────────────────────────────── */
+    const S = {
+      mode: 'sim',
+      pillar: 'idmt',
+      rightTab: 'scope',
+      panX: 0, panY: 0, zoom: 1.0, showGrid: true,
+      drag: false, spaceDown: false, lastX: 0, lastY: 0,
+      hits: {},
+      logs: [],
+      ledger: [],
+      completedLabs: new Set(),
+      activeLabIdx: 0,
 
-const faultIn = document.getElementById('fault-in');
-const psSel = document.getElementById('ps-select');
-const tmsIn = document.getElementById('tms-in');
-const logEl = document.getElementById('sgp-log');
+      // Pillar 1: IDMT Benchmark Case A defaults
+      idmt: {
+        curve: 'SI',
+        ct: '400/1',
+        ps: 100,
+        tms: 0.25,
+        If: 4000,
+        highSet: false,
+        highSetPsm: 12,
+        running: false,
+        elapsed: 0,
+        discDeg: 0,
+        tripped: false,
+        lastWhir: 0
+      },
 
-[faultIn, psSel, tmsIn].forEach(el => el.addEventListener('input', () => {
-  drawSgpCurve();
-}));
+      // Pillar 2: 3-Section Radial 11 kV Feeder
+      feeder: {
+        faultLoc: 'F3',
+        If: 3000,
+        cb3Stuck: false,
+        running: false,
+        elapsed: 0,
+        cbOpen: { CB1: false, CB2: false, CB3: false },
+        trippedBy: null,
+        r1: { curve: 'SI', ct: '600/1', ps: 100, tms: 0.35 },
+        r2: { curve: 'SI', ct: '400/1', ps: 100, tms: 0.28 },
+        r3: { curve: 'SI', ct: '200/1', ps: 100, tms: 0.10 }
+      },
 
-document.getElementById('btn-fire-fault').addEventListener('click', () => {
-  const cur = calcIDMT();
-  logEl.innerHTML += `<br>&gt; [FAULT INJECTED] Symmetrical Fault = ${faultIn.value} A &rarr; PSM = ${cur.psm.toFixed(2)}, Trip Operating Time = ${cur.top.toFixed(3)} s.`;
-  drawSgpCurve();
-});
+      // Pillar 3: 11 kV VCB Arc & TRV Benchmark Case B defaults
+      vcb: {
+        dutyMode: 'fault', // 'fault' | 'chop'
+        IfkA: 12.0,
+        iChop: 4.0,
+        L_mH: 4.0,
+        C_uF: 0.010,
+        rcSnubber: false,
+        znoArrester: false,
+        tripping: false,
+        progress: 0,     // 0 = closed, 1 = full gap + TRV settled
+        gapRatio: 0,     // 0..1 contact separation
+        stateText: 'VCB CLOSED (11 kV BUS)'
+      }
+    };
 
-document.getElementById('btn-trip-test').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [VCB TRIP TEST] Tripping solenoid fired. 33kV Vacuum Interrupter opened cleanly. Arc extinguished at first zero crossing.';
-});
+    function addLog(msg) {
+      S.logs.unshift(`[${new Date().toLocaleTimeString('en-GB', { hour12: false })}] ${msg}`);
+      if (S.logs.length > 35) S.logs.pop();
+      $('sgp-log').textContent = S.logs.join('\n');
+    }
 
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
+    /* ── Deterministic Solvers for All 3 Pillars ────────────────────────────── */
+    function solveIdmt() {
+      return computeRelayOp(S.idmt.If, S.idmt.curve, S.idmt.ct, S.idmt.ps, S.idmt.tms, S.idmt.highSet, S.idmt.highSetPsm);
+    }
 
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
+    function solveFeeder() {
+      const f = S.feeder;
+      const r1 = computeRelayOp(f.If, f.r1.curve, f.r1.ct, f.r1.ps, f.r1.tms);
+      const r2 = computeRelayOp(f.If, f.r2.curve, f.r2.ct, f.r2.ps, f.r2.tms);
+      const r3 = computeRelayOp(f.If, f.r3.curve, f.r3.ct, f.r3.ps, f.r3.tms);
 
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
+      // Active fault exposes upstream relays only
+      const activeR3 = f.faultLoc === 'F3';
+      const activeR2 = f.faultLoc === 'F3' || f.faultLoc === 'F2';
+      const activeR1 = true;
 
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
+      const dt23 = r2.top - r3.top;
+      const dt12 = r1.top - r2.top;
 
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
+      // Scan log current range 250 A .. 10000 A for any TCC curve inversion/crossing
+      let crossing = false;
+      for (let i = 0; i <= 30; i++) {
+        const cur = 250 * Math.pow(40, i / 30);
+        const t3 = computeRelayOp(cur, f.r3.curve, f.r3.ct, f.r3.ps, f.r3.tms).top;
+        const t2 = computeRelayOp(cur, f.r2.curve, f.r2.ct, f.r2.ps, f.r2.tms).top;
+        const t1 = computeRelayOp(cur, f.r1.curve, f.r1.ct, f.r1.ps, f.r1.tms).top;
+        if ((isFinite(t3) && t2 <= t3 + 0.05) || (isFinite(t2) && t1 <= t2 + 0.05)) {
+          crossing = true;
+          break;
+        }
+      }
+      const marginOk = !crossing && dt23 >= 0.30 && dt12 >= 0.30;
+      return { r1, r2, r3, activeR1, activeR2, activeR3, dt23, dt12, crossing, marginOk };
+    }
 
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/switchgear_protection.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
+    function solveVcb() {
+      const v = S.vcb;
+      const Vrms = 11.0;
+      const Vm = Math.SQRT2 * Vrms / Math.sqrt(3); // 8.9815 kV peak phase
+      const L = v.L_mH * 1e-3;
+      const C = (v.C_uF + (v.rcSnubber ? 0.05 : 0)) * 1e-6; // Snubber adds parallel damping C
+      const omegaN = 1 / Math.sqrt(L * C);
+      const fnKhz = omegaN / (2 * Math.PI * 1000);
+      const zeta = v.rcSnubber ? 0.38 : 0.004; // Damped vs natural low-loss LC
+      const tPeakUs = (Math.PI * Math.sqrt(L * C)) * 1e6;
+      const overshoot = Math.exp(-zeta * Math.PI / Math.sqrt(Math.max(0.05, 1 - zeta * zeta)));
+      const rawVpeak = Vm * (1 + overshoot);
+
+      const Zsurge = Math.sqrt(L / C);
+      const vChopRaw = (v.dutyMode === 'chop') ? (v.iChop * Zsurge) / 1000 : 0; // kV
+      const rawPeakTotal = v.dutyMode === 'chop'
+        ? Math.sqrt(Vm * Vm + vChopRaw * vChopRaw) + Vm * 0.72
+        : rawVpeak;
+      const znoClampKv = 18.5;
+      const clampedByZno = v.znoArrester && rawPeakTotal > znoClampKv;
+      const vPeak = clampedByZno ? znoClampKv : rawPeakTotal;
+
+      const rrrvAvg = (2 * Vm) / tPeakUs; // kV / us (2*Vm / (pi*sqrt(LC)))
+      const rrrvMax = (omegaN * Vm) / 1e6 * (v.rcSnubber ? 0.56 : 1.0); // kV / us effective
+
+      // Vacuum gap dielectric recovery curve (us -> kV): heavy arc plasma (fault) vs cold 4A chop gap
+      const vdiel = v.dutyMode === 'chop'
+        ? tUs => 21.0 + 20.0 * (1 - Math.exp(-tUs / 12.0))
+        : tUs => 3.0 + 28.0 * (1 - Math.exp(-tUs / 24.0));
+      let restrike = false, restrikeUs = 0, restrikeKv = 0;
+      for (let tUs = 1.0; tUs <= 90; tUs += 0.5) {
+        const tSec = tUs * 1e-6;
+        let vtrv = Vm * (1 - Math.cos(omegaN * tSec)) * Math.exp(-zeta * omegaN * tSec);
+        if (v.dutyMode === 'chop') {
+          vtrv += vChopRaw * Math.sin(omegaN * tSec) * Math.exp(-zeta * omegaN * tSec);
+        }
+        if (v.znoArrester && vtrv > znoClampKv) vtrv = znoClampKv;
+        if (vtrv > vdiel(tUs)) {
+          restrike = true;
+          restrikeUs = tUs;
+          restrikeKv = vtrv;
+          break;
+        }
+      }
+      return { Vm, L, C, omegaN, fnKhz, zeta, tPeakUs, vPeak, rrrvAvg, rrrvMax, Zsurge, vChopRaw, rawPeakTotal, clampedByZno, vdiel, restrike, restrikeUs, restrikeKv };
+    }
+
+    /* ── Left Hardware Canvas Setup & Navigation ────────────────────────────── */
+    const sgpCanvas = $('sgp-canvas');
+    const sCtx = sgpCanvas.getContext('2d');
+    const scopeCanvas = $('scope-canvas');
+    const scCtx = scopeCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [sgpCanvas, scopeCanvas].forEach(cv => {
+        const rect = cv.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          cv.width = Math.round(rect.width * dpr);
+          cv.height = Math.round(rect.height * dpr);
+        }
+      });
+    }
+
+    function toWorld(clientX, clientY) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = sgpCanvas.getBoundingClientRect();
+      const px = (clientX - rect.left) * dpr, py = (clientY - rect.top) * dpr;
+      const w = sgpCanvas.width, h = sgpCanvas.height;
+      const scale = Math.min(w / 960, h / 470) * S.zoom;
+      return {
+        x: (px - w * 0.5 - S.panX * dpr) / scale + 480,
+        y: (py - h * 0.5 - S.panY * dpr) / scale + 235
+      };
+    }
+
+    function rr(c, x, y, w, h, rad, fill, stroke, lw = 1.5) {
+      c.beginPath();
+      if (c.roundRect) c.roundRect(x, y, w, h, rad); else c.rect(x, y, w, h);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+    }
+
+    /* ── Left Canvas Renderers (IDMT · Radial Feeder · VCB Bottle) ──────────── */
+    function drawLeftCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = sgpCanvas.width, h = sgpCanvas.height;
+      if (!w || !h) return;
+
+      sCtx.save();
+      sCtx.fillStyle = '#00141b';
+      sCtx.fillRect(0, 0, w, h);
+
+      const scale = Math.min(w / 960, h / 470) * S.zoom;
+      sCtx.translate(w * 0.5 + S.panX * dpr, h * 0.5 + S.panY * dpr);
+      sCtx.scale(scale, scale);
+      sCtx.translate(-480, -235);
+
+      if (S.showGrid) {
+        sCtx.strokeStyle = 'rgba(56, 189, 248, 0.075)';
+        sCtx.lineWidth = 1;
+        for (let gx = -240; gx <= 1200; gx += 40) {
+          sCtx.beginPath(); sCtx.moveTo(gx, -140); sCtx.lineTo(gx, 620); sCtx.stroke();
+        }
+        for (let gy = -140; gy <= 620; gy += 40) {
+          sCtx.beginPath(); sCtx.moveTo(-240, gy); sCtx.lineTo(1200, gy); sCtx.stroke();
+        }
+      }
+
+      S.hits = {};
+      if (S.pillar === 'idmt') drawIdmtCanvas(sCtx);
+      else if (S.pillar === 'feeder') drawFeederCanvas(sCtx);
+      else drawVcbCanvas(sCtx);
+
+      sCtx.restore();
+    }
+
+    function drawIdmtCanvas(c) {
+      const res = solveIdmt();
+      const m = S.idmt;
+
+      // Left Cabinet: Electromechanical Induction-Disc Relay (51)
+      rr(c, 55, 52, 395, 370, 14, '#00222d', '#147491', 2);
+      c.fillStyle = '#38bdf8'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText('ELECTROMECHANICAL INDUCTION RELAY (CDG-51)', 74, 76);
+
+      // Upper E-Core & Lower U-Core Electromagnet + Shading Coil
+      rr(c, 128, 92, 120, 48, 6, '#1e293b', '#64748b', 1.5);
+      c.fillStyle = '#fbbf24'; c.font = '700 10px "JetBrains Mono", monospace';
+      c.fillText('UPPER E-CORE', 148, 114);
+      c.fillStyle = m.running ? '#38bdf8' : '#64748b';
+      c.fillRect(148, 122, 80, 10);
+
+      // Plug-Setting Bridge (Interactive Tap Positions 50%..200%)
+      rr(c, 80, 102, 22, 150, 5, '#00171f', '#0e5266', 1.2);
+      [50, 75, 100, 125, 150, 175, 200].forEach((tap, idx) => {
+        const py = 114 + idx * 20;
+        const activeTap = m.ps === tap;
+        c.fillStyle = activeTap ? '#fbbf24' : '#334155';
+        c.beginPath(); c.arc(91, py, 5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = activeTap ? '#f0fdfa' : '#94a3b8'; c.font = '700 9px "JetBrains Mono", monospace';
+        c.fillText(tap + '%', 107, py + 3);
+        S.hits['ps_' + tap] = { x: 76, y: py - 9, w: 50, h: 18, act: 'setPs', val: tap };
+      });
+
+      // Aluminum Induction Disc centered at (258, 228)
+      const cx = 258, cy = 228, rDisc = 86;
+      c.save();
+      c.translate(cx, cy);
+      c.beginPath(); c.arc(0, 0, rDisc + 8, 0, Math.PI * 2);
+      c.strokeStyle = 'rgba(56,189,248,0.28)'; c.lineWidth = 2; c.stroke();
+
+      const discTheta = (m.discDeg * Math.PI) / 180;
+      c.save();
+      c.rotate(discTheta);
+      const discGrad = c.createRadialGradient(-18, -18, 6, 0, 0, rDisc);
+      discGrad.addColorStop(0, '#cbd5e1');
+      discGrad.addColorStop(0.75, '#64748b');
+      discGrad.addColorStop(1, '#334155');
+      c.fillStyle = discGrad;
+      c.beginPath(); c.arc(0, 0, rDisc, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.stroke();
+
+      // Index sector & moving contact arm
+      for (let s = 0; s < 6; s++) {
+        const a = (s * Math.PI) / 3;
+        c.strokeStyle = '#0f172a'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * rDisc, Math.sin(a) * rDisc); c.stroke();
+      }
+      c.strokeStyle = m.tripped ? '#f43f5e' : '#38bdf8';
+      c.lineWidth = 5;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(rDisc + 14, 0); c.stroke();
+      c.fillStyle = m.tripped ? '#f43f5e' : '#f0fdfa';
+      c.beginPath(); c.arc(rDisc + 14, 0, 5.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Stationary Fixed Trip Contact at 0 rad (Right side) & TMS Backstop
+      const tmsRad = -((m.tms * 270) * Math.PI) / 180;
+      c.fillStyle = '#34d399';
+      c.fillRect(rDisc + 10, -8, 16, 16);
+      c.fillStyle = '#fbbf24';
+      c.beginPath(); c.arc(Math.cos(tmsRad) * (rDisc + 10), Math.sin(tmsRad) * (rDisc + 10), 6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e2f1f6'; c.font = '700 10px "JetBrains Mono", monospace';
+      c.fillText('TRIP', rDisc + 30, 4);
+      c.fillText('TMS=' + m.tms.toFixed(2), Math.cos(tmsRad) * (rDisc + 18) - 24, Math.sin(tmsRad) * (rDisc + 18) - 10);
+
+      // Permanent Damping Brake Magnet
+      rr(c, -96, -16, 46, 32, 4, '#7f1d1d', '#f43f5e', 1.4);
+      c.fillStyle = '#fecdd3'; c.font = '700 9px "JetBrains Mono", monospace';
+      c.fillText('DAMP', -86, 3);
+      c.restore();
+
+      // Trip Flag Box
+      rr(c, 74, 344, 155, 58, 8, m.tripped ? 'rgba(244,63,94,0.22)' : '#00171f', m.tripped ? '#f43f5e' : '#0e5266', 1.6);
+      c.fillStyle = m.tripped ? '#f43f5e' : '#94a3b8'; c.font = '800 13px "JetBrains Mono", monospace';
+      c.fillText(m.tripped ? 'FLAG: TRIPPED!' : 'FLAG: RESET', 92, 378);
+
+      // Progress Bar below disc
+      const pct = m.tripped ? 100 : (isFinite(res.top) ? clamp((m.elapsed / res.top) * 100, 0, 100) : 0);
+      rr(c, 245, 344, 185, 58, 8, '#00171f', '#0e5266', 1.4);
+      c.fillStyle = '#9ec0cc'; c.font = '700 10px "JetBrains Mono", monospace';
+      c.fillText(`TIMER: ${m.elapsed.toFixed(2)} / ${isFinite(res.top) ? res.top.toFixed(3) + 's' : 'NO PICKUP'}`, 256, 365);
+      c.fillStyle = '#0f2933'; c.fillRect(256, 376, 162, 12);
+      c.fillStyle = m.tripped ? '#f43f5e' : '#38bdf8'; c.fillRect(256, 376, 1.62 * pct, 12);
+
+      // Right Panel on Canvas: Numerical Microprocessor Relay + CT Circuit
+      rr(c, 476, 52, 430, 370, 14, '#00222d', '#147491', 2);
+      c.fillStyle = '#34d399'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText('NUMERICAL IEC 60255 RELAY LCD & CT LOOP', 494, 76);
+
+      // Primary Line + CT Toroid + Burden Loop
+      c.strokeStyle = m.running || m.tripped ? '#fbbf24' : '#38bdf8'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(496, 122); c.lineTo(884, 122); c.stroke();
+      c.beginPath(); c.arc(570, 122, 18, 0, Math.PI * 2);
+      c.strokeStyle = '#fb923c'; c.lineWidth = 4; c.stroke();
+      c.fillStyle = '#f0fdfa'; c.font = '700 10px "JetBrains Mono", monospace';
+      c.fillText(`If = ${m.If} A (${m.ct})`, 602, 114);
+      c.fillStyle = '#34d399';
+      c.fillText(`Isec = ${res.isec.toFixed(2)} A   Ipick = ${res.ipick.toFixed(2)} A`, 602, 138);
+
+      // OLED LCD Display inside Numerical Relay
+      rr(c, 504, 168, 374, 160, 10, '#04141c', '#22d3ee', 1.8);
+      c.fillStyle = res.psm <= 1 ? '#94a3b8' : (m.tripped ? '#f43f5e' : '#38bdf8');
+      c.font = '700 15px "JetBrains Mono", monospace';
+      c.fillText(`CURVE : ${res.curve.name}`, 522, 200);
+      c.fillStyle = '#f0fdfa'; c.font = '700 14px "JetBrains Mono", monospace';
+      c.fillText(`PSM   : ${res.psm.toFixed(2)} x I_pick`, 522, 228);
+      c.fillStyle = res.instTripped ? '#fb923c' : '#34d399';
+      c.fillText(`t_op  : ${isFinite(res.top) ? res.top.toFixed(3) + ' s' : 'BELOW PICKUP'} ${res.instTripped ? '[50 INST!]' : ''}`, 522, 256);
+      c.fillStyle = m.tripped ? '#f43f5e' : '#fbbf24';
+      c.fillText(`STAT  : ${m.tripped ? 'TRIP COIL ENERGIZED' : (m.running ? 'INTEGRATING FAULT...' : 'ARMED ON LINE')}`, 522, 286);
+      c.fillStyle = '#94a3b8'; c.font = '600 11px "JetBrains Mono", monospace';
+      c.fillText(`FORMULA: t = (${res.curve.k} * ${m.tms.toFixed(2)}) / (${res.psm.toFixed(2)}^${res.curve.alpha} - 1)`, 522, 312);
+
+      // Clickable Canvas Inject / Reset Pill
+      rr(c, 504, 344, 180, 58, 8, '#0284c7', '#38bdf8', 1.6);
+      c.fillStyle = '#fff'; c.font = '700 13px "JetBrains Mono", monospace';
+      c.fillText(m.running ? 'TIMING FAULT...' : 'INJECT FAULT (51)', 524, 378);
+      S.hits.canvasInject = { x: 504, y: 344, w: 180, h: 58, act: 'injectIdmt' };
+
+      rr(c, 698, 344, 180, 58, 8, '#00171f', '#34d399', 1.6);
+      c.fillStyle = '#34d399'; c.font = '700 13px "JetBrains Mono", monospace';
+      c.fillText('RESET DISC & FLAG', 716, 378);
+      S.hits.canvasReset = { x: 698, y: 344, w: 180, h: 58, act: 'resetIdmt' };
+    }
+
+    function drawFeederCanvas(c) {
+      const f = S.feeder, sol = solveFeeder();
+      rr(c, 36, 48, 888, 384, 14, '#00222d', '#147491', 2);
+      c.fillStyle = '#38bdf8'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText('33 / 11 kV 3-SECTION RADIAL DISTRIBUTION FEEDER — TIME GRADING SIMULATION', 56, 74);
+
+      // Substation 33/11 kV Source Transformer
+      rr(c, 58, 180, 74, 96, 8, '#00171f', '#fbbf24', 2);
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 2;
+      c.beginPath(); c.arc(95, 212, 16, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(95, 240, 16, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#fbbf24'; c.font = '700 10px "JetBrains Mono", monospace';
+      c.fillText('33/11 kV', 68, 294);
+
+      // Single-Line Feeder Trunk + Active Surge Highlight
+      const fX = f.faultLoc === 'F1' ? 310 : f.faultLoc === 'F2' ? 560 : 815;
+      c.strokeStyle = '#0e5266'; c.lineWidth = 6;
+      c.beginPath(); c.moveTo(132, 228); c.lineTo(890, 228); c.stroke();
+
+      // Energized trunk until tripped CB blocks current
+      const cutX = f.cbOpen.CB1 ? 210 : (f.cbOpen.CB2 ? 460 : (f.cbOpen.CB3 ? 710 : fX));
+      const busCol = (f.running && !f.trippedBy) ? '#f43f5e' : '#38bdf8';
+      c.strokeStyle = busCol; c.lineWidth = 6;
+      c.beginPath(); c.moveTo(132, 228); c.lineTo(Math.min(cutX, fX), 228); c.stroke();
+
+      // Draw R1/CB1, R2/CB2, R3/CB3 stations
+      const stations = [
+        { id: 'CB1', relay: 'R1', x: 210, res: sol.r1, cfg: f.r1, active: sol.activeR1, stuck: false, col: '#fbbf24' },
+        { id: 'CB2', relay: 'R2', x: 460, res: sol.r2, cfg: f.r2, active: sol.activeR2, stuck: false, col: '#38bdf8' },
+        { id: 'CB3', relay: 'R3', x: 710, res: sol.r3, cfg: f.r3, active: sol.activeR3, stuck: f.cb3Stuck, col: '#34d399' }
+      ];
+      stations.forEach(st => {
+        const isOpen = f.cbOpen[st.id];
+        rr(c, st.x - 42, 100, 84, 72, 8, '#00171f', st.stuck ? '#f43f5e' : st.col, 1.8);
+        c.fillStyle = st.col; c.font = '800 12px "JetBrains Mono", monospace';
+        c.fillText(`${st.relay} (${st.cfg.curve})`, st.x - 34, 120);
+        c.fillStyle = '#e2f1f6'; c.font = '600 10px "JetBrains Mono", monospace';
+        c.fillText(`TMS ${st.cfg.tms.toFixed(2)}`, st.x - 34, 137);
+        const timerTxt = st.active
+          ? `${f.running ? f.elapsed.toFixed(2) + '/' : ''}${isFinite(st.res.top) ? st.res.top.toFixed(3) + 's' : '∞'}`
+          : 'IDLE';
+        c.fillStyle = isOpen ? '#f43f5e' : (st.active ? '#fbbf24' : '#64748b');
+        c.fillText(timerTxt, st.x - 34, 156);
+
+        // Circuit Breaker Box on Feeder
+        rr(c, st.x - 20, 208, 40, 40, 6, isOpen ? 'rgba(52,211,153,0.2)' : (st.stuck ? 'rgba(244,63,94,0.25)' : '#0284c7'), isOpen ? '#34d399' : '#f0fdfa', 2);
+        c.fillStyle = '#fff'; c.font = '700 11px "JetBrains Mono", monospace';
+        c.fillText(st.id, st.x - 11, 232);
+        c.fillStyle = isOpen ? '#34d399' : (st.stuck ? '#f43f5e' : '#9ec0cc');
+        c.font = '700 10px "JetBrains Mono", monospace';
+        c.fillText(isOpen ? 'OPEN (TRIP)' : (st.stuck ? 'STUCK FAIL!' : 'CLOSED'), st.x - 24, 268);
+      });
+
+      // Grading Margin Arrows between Stations
+      const drawDelta = (x1, x2, dt, lbl) => {
+        c.strokeStyle = dt >= 0.30 ? '#34d399' : '#f43f5e';
+        c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(x1, 186); c.lineTo(x2, 186); c.stroke();
+        c.fillStyle = dt >= 0.30 ? '#34d399' : '#f43f5e';
+        c.font = '700 10px "JetBrains Mono", monospace';
+        c.fillText(`${lbl} = ${isFinite(dt) ? dt.toFixed(3) + 's' : '∞'}`, (x1 + x2) * 0.5 - 38, 198);
+      };
+      drawDelta(255, 415, sol.dt12, 'Δt12');
+      drawDelta(505, 665, sol.dt23, 'Δt23');
+
+      // Clickable Fault Targets F1, F2, F3
+      [{ id: 'F1', x: 310 }, { id: 'F2', x: 560 }, { id: 'F3', x: 815 }].forEach(fp => {
+        const sel = f.faultLoc === fp.id;
+        rr(c, fp.x - 32, 304, 64, 52, 8, sel ? 'rgba(244,63,94,0.25)' : '#00171f', sel ? '#f43f5e' : '#0e5266', sel ? 2 : 1.2);
+        c.strokeStyle = sel ? '#f43f5e' : '#475569'; c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(fp.x, 228); c.lineTo(fp.x - 7, 262); c.lineTo(fp.x + 7, 272); c.lineTo(fp.x, 304);
+        c.stroke();
+        c.fillStyle = sel ? '#fda4af' : '#94a3b8'; c.font = '800 12px "JetBrains Mono", monospace';
+        c.fillText(fp.id, fp.x - 8, 328);
+        c.font = '600 9px "JetBrains Mono", monospace';
+        c.fillText(sel ? `${f.If}A` : 'SET', fp.x - 16, 344);
+        S.hits['floc_' + fp.id] = { x: fp.x - 32, y: 260, w: 64, h: 96, act: 'setFloc', val: fp.id };
+      });
+
+      // Coordination Verdict Strip
+      const msg = sol.crossing
+        ? 'ALARM: CURVE CROSSING DETECTED — UPSTREAM RELAY TRIPS OUT OF SEQUENCE!'
+        : (sol.marginOk ? `COORDINATION OK: Δt23=${sol.dt23.toFixed(3)}s, Δt12=${sol.dt12.toFixed(3)}s (Selectivity Enforced)` : 'MARGIN LOW: Increase upstream TMS so Δt ≥ 0.30 s');
+      rr(c, 58, 376, 844, 38, 8, sol.marginOk ? 'rgba(52,211,153,0.14)' : 'rgba(244,63,94,0.18)', sol.marginOk ? '#34d399' : '#f43f5e', 1.6);
+      c.fillStyle = sol.marginOk ? '#34d399' : '#fda4af'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText(f.trippedBy ? `${msg}  |  CLEARED BY: ${f.trippedBy}` : msg, 76, 399);
+    }
+
+    function drawVcbCanvas(c) {
+      const v = S.vcb, res = solveVcb();
+      rr(c, 36, 48, 888, 384, 14, '#00222d', '#147491', 2);
+      c.fillStyle = '#38bdf8'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText('11 kV VACUUM CIRCUIT BREAKER (VCB) CUTAWAY BOTTLES — 10⁻⁶ TORR CHAMBER', 56, 74);
+
+      // Ceramic Insulator Sheds + Translucent Glass Bottle
+      rr(c, 225, 96, 310, 270, 18, 'rgba(56,189,248,0.06)', '#38bdf8', 2);
+      for (let i = 0; i < 6; i++) {
+        rr(c, 186, 114 + i * 38, 36, 16, 4, '#334155', '#94a3b8', 1.2);
+        rr(c, 538, 114 + i * 38, 36, 16, 4, '#334155', '#94a3b8', 1.2);
+      }
+
+      // Metallic Vapor Condensation Shield (Floating Center Cylinder Walls)
+      c.fillStyle = '#fbbf24'; c.fillRect(258, 152, 10, 145); c.fillRect(492, 152, 10, 145);
+      c.fillStyle = '#fbbf24'; c.font = '700 9px "JetBrains Mono", monospace';
+      c.fillText('VAPOR SHIELD', 274, 144);
+
+      // Top Stationary Stem + Spiral CuCr Contact
+      const gapPx = v.gapRatio * 48;
+      c.fillStyle = '#d97706';
+      c.fillRect(356, 78, 48, 122); // Upper copper stem
+      rr(c, 326, 198, 108, 22, 4, '#f59e0b', '#fef08a', 1.4); // Stationary CuCr spiral contact
+
+      // Bottom Moving CuCr Contact + Stainless Steel Bellows
+      const movY = 220 + gapPx;
+      rr(c, 326, movY, 108, 22, 4, '#f59e0b', '#fef08a', 1.4); // Moving CuCr spiral contact
+      c.fillStyle = '#d97706'; c.fillRect(356, movY + 22, 48, 120 - gapPx);
+      // Corrugated Stainless Steel Bellows
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const bx = k % 2 === 0 ? 336 : 352;
+        const by = 290 + (k / 10) * 65;
+        k === 0 ? c.moveTo(bx, by) : c.lineTo(bx, by);
+      }
+      c.stroke();
+
+      // Metal-Vapor Plasma Arc or Restrike Lightning inside Gap!
+      if (gapPx > 3 && (v.tripping && v.progress < 0.55 || (v.progress >= 0.55 && res.restrike))) {
+        const isRestrike = v.progress >= 0.55 && res.restrike;
+        const grad = c.createRadialGradient(380, 220 + gapPx * 0.5, 4, 380, 220 + gapPx * 0.5, 58);
+        grad.addColorStop(0, isRestrike ? 'rgba(244,63,94,0.95)' : 'rgba(224,242,254,0.95)');
+        grad.addColorStop(0.5, isRestrike ? 'rgba(251,146,60,0.55)' : 'rgba(56,189,248,0.45)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = grad;
+        c.fillRect(310, 195, 140, 75);
+        c.strokeStyle = isRestrike ? '#f43f5e' : '#e0f2fe';
+        c.lineWidth = isRestrike ? 4 : 6;
+        c.beginPath();
+        c.moveTo(355, 220); c.lineTo(372, 220 + gapPx * 0.45); c.lineTo(395, 220 + gapPx * 0.65); c.lineTo(380, movY);
+        c.stroke();
+      }
+
+      // Parallel RC Surge Suppressor & ZnO Arrester Pods on Right Side
+      rr(c, 610, 118, 286, 110, 10, v.rcSnubber ? 'rgba(52,211,153,0.16)' : '#00171f', v.rcSnubber ? '#34d399' : '#0e5266', 1.6);
+      c.fillStyle = v.rcSnubber ? '#34d399' : '#94a3b8'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText(`RC SNUBBER: ${v.rcSnubber ? 'CONNECTED (+0.05μF)' : 'DISCONNECTED'}`, 626, 146);
+      c.fillStyle = '#e2f1f6'; c.font = '600 11px "JetBrains Mono", monospace';
+      c.fillText(`f_n = ${res.fnKhz.toFixed(2)} kHz`, 626, 174);
+      c.fillText(`RRRV_max = ${res.rrrvMax.toFixed(3)} kV/μs`, 626, 196);
+      S.hits.vcbRc = { x: 610, y: 118, w: 286, h: 110, act: 'toggleRc' };
+
+      rr(c, 610, 246, 286, 120, 10, v.znoArrester ? 'rgba(56,189,248,0.16)' : '#00171f', v.znoArrester ? '#38bdf8' : '#0e5266', 1.6);
+      c.fillStyle = v.znoArrester ? '#38bdf8' : '#94a3b8'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText(`ZnO ARRESTER: ${v.znoArrester ? 'ACTIVE (18.5 kV CLAMP)' : 'BYPASSED'}`, 626, 274);
+      c.fillStyle = res.restrike ? '#f43f5e' : '#34d399'; c.font = '700 12px "JetBrains Mono", monospace';
+      c.fillText(res.restrike ? `ARC RESTRIKE @ ${res.restrikeUs.toFixed(1)} μs!` : 'CURRENT-ZERO EXTINCTION OK', 626, 304);
+      c.fillStyle = '#fbbf24'; c.font = '600 11px "JetBrains Mono", monospace';
+      c.fillText(`V_peak = ${res.vPeak.toFixed(2)} kV  |  t_pk = ${res.tPeakUs.toFixed(2)} μs`, 626, 330);
+      if (v.dutyMode === 'chop') {
+        c.fillStyle = '#fb923c';
+        c.fillText(`V_chop = ${res.vChopRaw.toFixed(2)} kV (I_chop=${v.iChop}A)`, 626, 350);
+      }
+      S.hits.vcbZno = { x: 610, y: 246, w: 286, h: 120, act: 'toggleZno' };
+
+      c.fillStyle = '#9ec0cc'; c.font = '700 11px "JetBrains Mono", monospace';
+      c.fillText('CuCr SPIRAL CONTACTS + BELLOWS', 268, 396);
+    }
+
+    /* ── Right Scope Renderer (Log-Log TCC / 3-Relay TCC / TRV Oscilloscope) ── */
+    function drawScopeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = scopeCanvas.width, h = scopeCanvas.height;
+      if (!w || !h) return;
+
+      const c = scCtx;
+      c.save();
+      c.fillStyle = '#00141b';
+      c.fillRect(0, 0, w, h);
+
+      if (S.pillar === 'idmt' || S.pillar === 'feeder') drawLogLogTcc(c, w, h, dpr);
+      else drawTrvScope(c, w, h, dpr);
+      c.restore();
+    }
+
+    function drawLogLogTcc(c, w, h, dpr) {
+      const padL = 44 * dpr, padR = 16 * dpr, padT = 24 * dpr, padB = 26 * dpr;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      // x: log10(100 A) = 2 to log10(20000 A) = 4.301; y: log10(0.01 s) = -2 to log10(100 s) = 2
+      const lxMin = 2.0, lxMax = Math.log10(20000);
+      const lyMin = -2.0, lyMax = 2.0;
+      const xOf = cur => padL + ((Math.log10(clamp(cur, 100, 20000)) - lxMin) / (lxMax - lxMin)) * pw;
+      const yOf = sec => padT + (1 - (Math.log10(clamp(sec, 0.01, 100)) - lyMin) / (lyMax - lyMin)) * ph;
+
+      c.strokeStyle = 'rgba(56,189,248,0.14)'; c.lineWidth = 1;
+      [100, 200, 400, 1000, 2000, 4000, 10000, 20000].forEach(cur => {
+        const x = xOf(cur);
+        c.beginPath(); c.moveTo(x, padT); c.lineTo(x, h - padB); c.stroke();
+        c.fillStyle = '#6591a0'; c.font = `${8.5 * dpr}px "JetBrains Mono"`; c.textAlign = 'center';
+        c.fillText(cur >= 1000 ? (cur / 1000) + 'k' : String(cur), x, h - 8 * dpr);
+      });
+      [0.01, 0.1, 1, 10, 100].forEach(sec => {
+        const y = yOf(sec);
+        c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke();
+        c.fillStyle = '#6591a0'; c.font = `${8.5 * dpr}px "JetBrains Mono"`; c.textAlign = 'right';
+        c.fillText(sec + 's', padL - 5 * dpr, y + 3 * dpr);
+      });
+      c.textAlign = 'left';
+
+      const plotCurve = (curveKey, ctStr, psPct, tms, col, lw, hsEn, hsMult) => {
+        c.strokeStyle = col; c.lineWidth = lw * dpr; c.beginPath();
+        let started = false;
+        for (let i = 0; i <= 140; i++) {
+          const cur = 100 * Math.pow(200, i / 140);
+          const op = computeRelayOp(cur, curveKey, ctStr, psPct, tms, hsEn, hsMult);
+          if (!isFinite(op.top) || op.top > 99) continue;
+          const x = xOf(cur), y = yOf(op.top);
+          if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y);
+        }
+        c.stroke();
+      };
+
+      if (S.pillar === 'idmt') {
+        const m = S.idmt;
+        c.fillStyle = '#38bdf8'; c.font = `700 ${9.5 * dpr}px "JetBrains Mono"`;
+        c.fillText(`LOG-LOG TCC (CT ${m.ct}, PS=${m.ps}%, TMS=${m.tms.toFixed(2)})`, padL, 14 * dpr);
+        ['LTI', 'EI', 'VI', 'SI'].forEach(k => {
+          const active = k === m.curve;
+          plotCurve(k, m.ct, m.ps, m.tms, IEC_CURVES[k].col, active ? 2.6 : 1.0, active && m.highSet, m.highSetPsm);
         });
-        aside.appendChild(btn);
+        const curRes = solveIdmt();
+        if (isFinite(curRes.top)) {
+          const px = xOf(m.If), py = yOf(curRes.top);
+          c.strokeStyle = 'rgba(244,63,94,0.6)'; c.setLineDash([4, 4]);
+          c.beginPath(); c.moveTo(px, padT); c.lineTo(px, h - padB); c.stroke(); c.setLineDash([]);
+          c.fillStyle = '#f43f5e'; c.beginPath(); c.arc(px, py, 4.5 * dpr, 0, Math.PI * 2); c.fill();
+        }
+      } else {
+        const f = S.feeder, sol = solveFeeder();
+        c.fillStyle = sol.crossing ? '#f43f5e' : '#34d399'; c.font = `700 ${9.5 * dpr}px "JetBrains Mono"`;
+        c.fillText(sol.crossing ? '3-RELAY TCC: CURVE CROSSING ALERT!' : `3-RELAY COORDINATED TCC (If=${f.If}A, Δt23=${sol.dt23.toFixed(2)}s)`, padL, 14 * dpr);
+        plotCurve(f.r3.curve, f.r3.ct, f.r3.ps, f.r3.tms, '#34d399', 2.2);
+        plotCurve(f.r2.curve, f.r2.ct, f.r2.ps, f.r2.tms, '#38bdf8', 2.2);
+        plotCurve(f.r1.curve, f.r1.ct, f.r1.ps, f.r1.tms, '#fbbf24', 2.2);
+        const fx = xOf(f.If);
+        c.strokeStyle = '#f43f5e'; c.lineWidth = 1.6 * dpr;
+        c.beginPath(); c.moveTo(fx, padT); c.lineTo(fx, h - padB); c.stroke();
+        [ [sol.r3.top, '#34d399'], [sol.r2.top, '#38bdf8'], [sol.r1.top, '#fbbf24'] ].forEach(([tt, col]) => {
+          if (isFinite(tt)) { c.fillStyle = col; c.beginPath(); c.arc(fx, yOf(tt), 4 * dpr, 0, Math.PI * 2); c.fill(); }
+        });
+      }
+    }
+
+    function drawTrvScope(c, w, h, dpr) {
+      const res = solveVcb(), v = S.vcb;
+      const padL = 44 * dpr, padR = 16 * dpr, padT = 24 * dpr, padB = 24 * dpr;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const vMax = 45.0; // kV vertical ceiling
+      const xOf = tUs => padL + (tUs / 90) * pw;
+      const yOf = kv => padT + (1 - clamp(kv, 0, vMax) / vMax) * ph;
+
+      c.strokeStyle = 'rgba(56,189,248,0.14)'; c.lineWidth = 1;
+      [0, 10, 20, 30, 40].forEach(kv => {
+        const y = yOf(kv);
+        c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke();
+        c.fillStyle = '#6591a0'; c.font = `${8.5 * dpr}px "JetBrains Mono"`; c.textAlign = 'right';
+        c.fillText(kv + 'kV', padL - 4 * dpr, y + 3 * dpr);
+      });
+      [0, 20, 40, 60, 80].forEach(us => {
+        const x = xOf(us);
+        c.beginPath(); c.moveTo(x, padT); c.lineTo(x, h - padB); c.stroke();
+        c.fillStyle = '#6591a0'; c.font = `${8.5 * dpr}px "JetBrains Mono"`; c.textAlign = 'center';
+        c.fillText(us + 'μs', x, h - 7 * dpr);
+      });
+      c.textAlign = 'left';
+      c.fillStyle = res.restrike ? '#f43f5e' : '#34d399'; c.font = `700 ${9.5 * dpr}px "JetBrains Mono"`;
+      c.fillText(`TRV vs DIELECTRIC RACE (fn=${res.fnKhz.toFixed(1)}kHz, Vpk=${res.vPeak.toFixed(1)}kV)`, padL, 14 * dpr);
+
+      // Rising Vacuum Gap Dielectric Strength Curve (dashed green)
+      c.strokeStyle = '#34d399'; c.lineWidth = 2.2 * dpr; c.setLineDash([5, 3]); c.beginPath();
+      for (let tUs = 0; tUs <= 90; tUs += 1) {
+        const x = xOf(tUs), y = yOf(res.vdiel(tUs));
+        tUs === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+      }
+      c.stroke(); c.setLineDash([]);
+
+      // TRV Damped Cosine Curve (+ Chopping Surge if active)
+      c.strokeStyle = res.restrike ? '#f43f5e' : '#38bdf8'; c.lineWidth = 2.4 * dpr; c.beginPath();
+      for (let tUs = 0; tUs <= 90; tUs += 0.5) {
+        const tSec = tUs * 1e-6;
+        let vtrv = res.Vm * (1 - Math.cos(res.omegaN * tSec)) * Math.exp(-res.zeta * res.omegaN * tSec);
+        if (v.dutyMode === 'chop') vtrv += res.vChopRaw * Math.sin(res.omegaN * tSec) * Math.exp(-res.zeta * res.omegaN * tSec);
+        if (v.znoArrester && vtrv > 20.5) vtrv = 20.5;
+        const x = xOf(tUs), y = yOf(vtrv);
+        tUs === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+      }
+      c.stroke();
+
+      if (res.restrike) {
+        const rx = xOf(res.restrikeUs), ry = yOf(res.restrikeKv);
+        c.fillStyle = '#f43f5e'; c.beginPath(); c.arc(rx, ry, 5 * dpr, 0, Math.PI * 2); c.fill();
+        c.font = `700 ${9 * dpr}px "JetBrains Mono"`;
+        c.fillText('RESTRIKE!', clamp(rx + 6, padL, w - 70 * dpr), Math.max(padT + 14, ry - 6));
+      }
+    }
+
+    /* ── Update Telemetry, HUD Chips, KaTeX & Render ────────────────────────── */
+    function updateUI() {
+      let badgeTxt = '', ok = true, tex = '';
+      if (S.pillar === 'idmt') {
+        const res = solveIdmt(), m = S.idmt;
+        $('left-title').textContent = 'Electromechanical IDMT Induction-Disc & Numerical Relay (51/50)';
+        $('left-sub-badge').textContent = `${m.curve} · CT ${m.ct} · PS ${m.ps}%`;
+        $('left-status-badge').textContent = m.tripped ? 'TRIP FLAG RED' : (m.running ? 'DISC ROTATING' : 'STANDBY · ARMED');
+        $('left-status-badge').className = m.tripped ? 'ov-badge danger' : (m.running ? 'ov-badge warn' : 'ov-badge good');
+        badgeTxt = `IEC ${m.curve} · PSM=${res.psm.toFixed(2)} · t_op=${isFinite(res.top) ? res.top.toFixed(3) + ' s' : '∞'}`;
+        ok = res.psm > 1.0;
+
+        $('hud-c1').innerHTML = `PSM <b>${res.psm.toFixed(2)}</b>`;
+        $('hud-c2').innerHTML = `t_op <b>${isFinite(res.top) ? res.top.toFixed(3) + ' s' : '∞'}</b>`;
+        $('hud-c3').innerHTML = `I_sec <b>${res.isec.toFixed(2)} A</b>`;
+        $('hud-c4').innerHTML = `I_pick <b>${res.ipick.toFixed(2)} A</b>`;
+        $('hud-c5').innerHTML = `State <b>${m.tripped ? 'TRIPPED' : 'READY'}</b>`;
+        $('ov-line1').textContent = `${m.curve} (k=${res.curve.k}, α=${res.curve.alpha}) · TMS=${m.tms.toFixed(2)}`;
+        $('ov-line2').textContent = `High-Set 50: ${m.highSet ? m.highSetPsm + '× (' + (m.highSetPsm * res.ct.nCt * res.ipick).toFixed(0) + 'A)' : 'OFF'} · If=${m.If} A`;
+
+        $('m-lbl-1').textContent = 'Plug Setting Multiplier'; $('m-val-1').textContent = res.psm.toFixed(2);
+        $('m-lbl-2').textContent = 'Operating Time t_op'; $('m-val-2').textContent = isFinite(res.top) ? `${res.top.toFixed(3)} s` : 'No Pickup';
+        $('m-lbl-3').textContent = 'CT Secondary Current'; $('m-val-3').textContent = `${res.isec.toFixed(2)} A`;
+        $('m-lbl-4').textContent = 'Protection Mode'; $('m-val-4').textContent = res.instTripped ? '50 Instantaneous (0.02s)' : res.curve.name;
+
+        tex = `PSM = \\frac{${m.If}}{${res.ct.nCt}\\cdot ${res.ipick.toFixed(2)}} = ${res.psm.toFixed(2)}, \\quad t_{\\text{op}} = \\frac{${res.curve.k}\\cdot ${m.tms.toFixed(2)}}{(${res.psm.toFixed(2)})^{${res.curve.alpha}} - 1} = ${isFinite(res.top) ? res.top.toFixed(3) + '\\text{ s}' : '\\infty'}`;
+      } else if (S.pillar === 'feeder') {
+        const sol = solveFeeder(), f = S.feeder;
+        $('left-title').textContent = '3-Section 11 kV Radial Feeder Coordination (R1 -> R2 -> R3)';
+        $('left-sub-badge').textContent = `Fault ${f.faultLoc} = ${f.If} A · CB3 ${f.cb3Stuck ? 'STUCK' : 'OK'}`;
+        $('left-status-badge').textContent = f.trippedBy ? `CLEARED BY ${f.trippedBy}` : (sol.crossing ? 'CURVE CROSSING!' : 'GRADING READY');
+        $('left-status-badge').className = sol.marginOk ? 'ov-badge good' : 'ov-badge danger';
+        badgeTxt = `R3=${sol.r3.top.toFixed(3)}s | R2=${sol.r2.top.toFixed(3)}s | R1=${sol.r1.top.toFixed(3)}s`;
+        ok = sol.marginOk;
+
+        $('hud-c1').innerHTML = `t_op3 <b>${sol.r3.top.toFixed(3)} s</b>`;
+        $('hud-c2').innerHTML = `t_op2 <b>${sol.r2.top.toFixed(3)} s</b>`;
+        $('hud-c3').innerHTML = `t_op1 <b>${sol.r1.top.toFixed(3)} s</b>`;
+        $('hud-c4').innerHTML = `Δt23 <b>${sol.dt23.toFixed(3)} s</b>`;
+        $('hud-c5').innerHTML = `Δt12 <b>${sol.dt12.toFixed(3)} s</b>`;
+        $('ov-line1').textContent = `R1 ${f.r1.curve}(${f.r1.tms.toFixed(2)}) · R2 ${f.r2.curve}(${f.r2.tms.toFixed(2)}) · R3 ${f.r3.curve}(${f.r3.tms.toFixed(2)})`;
+        $('ov-line2').textContent = `Active Fault ${f.faultLoc} @ ${f.If} A · Curves ${sol.crossing ? 'CROSSING!' : 'DISCRIMINATED'}`;
+
+        $('m-lbl-1').textContent = 'Primary R3 / Mid R2'; $('m-val-1').textContent = `${sol.r3.top.toFixed(3)}s / ${sol.r2.top.toFixed(3)}s`;
+        $('m-lbl-2').textContent = 'Δt23 (R2 − R3)'; $('m-val-2').textContent = `${sol.dt23.toFixed(3)} s`; $('m-val-2').className = sol.dt23 >= 0.30 ? 'metric-val good' : 'metric-val danger';
+        $('m-lbl-3').textContent = 'Δt12 (R1 − R2)'; $('m-val-3').textContent = `${sol.dt12.toFixed(3)} s`;
+        $('m-lbl-4').textContent = 'Curve Audit'; $('m-val-4').textContent = sol.crossing ? 'CROSSING FAULT' : (sol.marginOk ? 'PASS (CTI ≥ 0.30s)' : 'LOW MARGIN');
+        $('m-val-4').className = sol.marginOk ? 'metric-val good' : 'metric-val danger';
+
+        tex = `t_{\\text{op3}} = ${sol.r3.top.toFixed(3)}\\text{ s},\\; \\Delta t_{23} = ${sol.dt23.toFixed(3)}\\text{ s},\\; \\Delta t_{12} = ${sol.dt12.toFixed(3)}\\text{ s}`;
+      } else {
+        const res = solveVcb(), v = S.vcb;
+        $('left-title').textContent = '11 kV Vacuum Circuit Breaker (VCB) Cutaway & Microsecond TRV Scope';
+        $('left-sub-badge').textContent = `${v.dutyMode === 'chop' ? 'Chopping 4A' : v.IfkA + 'kA'} · L=${v.L_mH}mH · C=${v.C_uF.toFixed(3)}μF`;
+        $('left-status-badge').textContent = res.restrike ? 'ARC RESTRIKE RISK!' : 'CLEAN EXTINCTION';
+        $('left-status-badge').className = res.restrike ? 'ov-badge danger' : 'ov-badge good';
+        badgeTxt = `fn=${res.fnKhz.toFixed(2)} kHz · Vpk=${res.vPeak.toFixed(2)} kV · RRRV=${res.rrrvMax.toFixed(3)} kV/μs`;
+        ok = !res.restrike;
+
+        $('hud-c1').innerHTML = `f_n <b>${res.fnKhz.toFixed(2)} kHz</b>`;
+        $('hud-c2').innerHTML = `V_pk <b>${res.vPeak.toFixed(2)} kV</b>`;
+        $('hud-c3').innerHTML = `t_pk <b>${res.tPeakUs.toFixed(2)} μs</b>`;
+        $('hud-c4').innerHTML = `RRRV_avg <b>${res.rrrvAvg.toFixed(3)} kV/μs</b>`;
+        $('hud-c5').innerHTML = `RRRV_max <b>${res.rrrvMax.toFixed(3)} kV/μs</b>`;
+        $('ov-line1').textContent = `Vm=${res.Vm.toFixed(2)} kV · RC Snubber=${v.rcSnubber ? 'ON' : 'OFF'} · ZnO=${v.znoArrester ? 'ON' : 'OFF'}`;
+        $('ov-line2').textContent = v.dutyMode === 'chop' ? `Chop V=${res.vChopRaw.toFixed(2)} kV (Raw ${res.rawPeakTotal.toFixed(1)}kV)` : `Gap Status: ${v.stateText}`;
+
+        $('m-lbl-1').textContent = 'Natural Freq f_n'; $('m-val-1').textContent = `${res.fnKhz.toFixed(2)} kHz`;
+        $('m-lbl-2').textContent = 'Peak TRV / t_peak'; $('m-val-2').textContent = `${res.vPeak.toFixed(2)} kV @ ${res.tPeakUs.toFixed(2)} μs`;
+        $('m-lbl-3').textContent = 'RRRV (Avg / Max)'; $('m-val-3').textContent = `${res.rrrvAvg.toFixed(3)} / ${res.rrrvMax.toFixed(3)} kV/μs`;
+        $('m-lbl-4').textContent = v.dutyMode === 'chop' ? 'Chopping Surge' : 'Gap Extinction Race';
+        $('m-val-4').textContent = res.restrike ? `RESTRIKE @ ${res.restrikeUs.toFixed(1)} μs` : (res.clampedByZno ? 'ZnO CLAMPED SAFE (18.5kV)' : 'DIELECTRIC > TRV OK');
+        $('m-val-4').className = res.restrike ? 'metric-val danger' : 'metric-val good';
+
+        tex = v.dutyMode === 'chop'
+          ? `V_{\\text{chop}} = I_{\\text{chop}}\\sqrt{\\frac{L}{C}} = ${v.iChop}\\times ${(res.Zsurge).toFixed(0)} = ${res.vChopRaw.toFixed(2)}\\text{ kV},\\; V_{\\text{pk}} = ${res.vPeak.toFixed(2)}\\text{ kV}`
+          : `f_n = \\frac{1}{2\\pi\\sqrt{LC}} = ${res.fnKhz.toFixed(2)}\\text{ kHz},\\quad V_{\\text{pk}} = ${res.vPeak.toFixed(2)}\\text{ kV},\\quad RRRV_{\\max} = ${res.rrrvMax.toFixed(3)}\\text{ kV/}\\mu\\text{s}`;
+      }
+
+      $('top-verdict-badge').textContent = badgeTxt;
+      $('top-verdict-badge').className = ok ? 'ov-badge good' : 'ov-badge danger';
+
+      if (window.katex) {
+        window.katex.render(tex, $('live-formula'), { displayMode: true, throwOnError: false });
+      }
+      drawLeftCanvas();
+      drawScopeCanvas();
+      renderChallengeHUD();
+    }
+
+    /* ── 9 Progressive Switchgear & Protection Challenges (Tracks 1–3) ──────── */
+    const LABS = [
+      {
+        title: 'Lab 1: PSM & IEC Standard Inverse (SI) Operating Time',
+        track: 'Track 1 · IEC 60255 Curves',
+        obj: 'Configure CT = 400/1 A, PS = 100%, Curve = SI, TMS = 0.30, inject I_f = 4000 A (PSM = 10.0) and verify t_op = 0.891 s.',
+        load: () => { setPillar('idmt'); S.idmt.curve = 'SI'; S.idmt.ct = '400/1'; S.idmt.ps = 100; S.idmt.tms = 0.20; S.idmt.If = 3000; S.idmt.tripped = false; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('idmt'); S.idmt.curve = 'SI'; S.idmt.ct = '400/1'; S.idmt.ps = 100; S.idmt.tms = 0.30; S.idmt.If = 4000; S.idmt.highSet = false; S.idmt.tripped = true; S.idmt.discDeg = 360; S.idmt.elapsed = solveIdmt().top; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['CT 400/1 A, PS=100%, Curve=SI, TMS=0.30', () => S.idmt.curve === 'SI' && S.idmt.ct === '400/1' && S.idmt.ps === 100 && Math.abs(S.idmt.tms - 0.30) < 0.015],
+          ['Inject 4000 A (PSM = 10.0) & Trip Relay (t_op = 0.891 s)', () => Math.abs(solveIdmt().psm - 10.0) < 0.05 && Math.abs(solveIdmt().top - 0.891) < 0.02 && S.idmt.tripped]
+        ],
+        proof: () => 't_op = (0.14 × 0.30) / (10^0.02 − 1) = 0.042 / 0.04713 = 0.891 s verified on disc & log-log TCC.'
+      },
+      {
+        title: 'Lab 2: Steep Inverse Action — EI vs SI Characteristic Speed',
+        track: 'Track 1 · IEC 60255 Curves',
+        obj: 'Select Extremely Inverse (EI) with CT=400/1, PS=100%, TMS=0.25 at I_f=4000 A (PSM=10) to achieve ultra-fast 0.202 s thermal protection.',
+        load: () => { setPillar('idmt'); S.idmt.curve = 'SI'; S.idmt.ct = '400/1'; S.idmt.ps = 100; S.idmt.tms = 0.25; S.idmt.If = 4000; S.idmt.tripped = false; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('idmt'); S.idmt.curve = 'EI'; S.idmt.ct = '400/1'; S.idmt.ps = 100; S.idmt.tms = 0.25; S.idmt.If = 4000; S.idmt.highSet = false; S.idmt.tripped = true; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['Curve switched to Extremely Inverse (EI)', () => S.idmt.curve === 'EI'],
+          ['At PSM=10, TMS=0.25 -> t_op = 0.202 s (< 0.25 s)', () => Math.abs(solveIdmt().psm - 10) < 0.05 && Math.abs(solveIdmt().top - 0.202) < 0.01]
+        ],
+        proof: () => 'EI (α=2) yields t_op = (80×0.25)/(100−1) = 0.202 s at 10× pickup vs 0.743 s for SI, matching I²t fuses.'
+      },
+      {
+        title: 'Lab 3: Instantaneous High-Set (50) Close-In Busbar Protection',
+        track: 'Track 1 · IEC 60255 Curves',
+        obj: 'Enable the High-Set (50) element at ≥12× pickup and inject ≥4800 A (PSM ≥ 12) so fault clears instantaneously in 0.020 s.',
+        load: () => { setPillar('idmt'); S.idmt.curve = 'SI'; S.idmt.ct = '400/1'; S.idmt.ps = 100; S.idmt.highSet = false; S.idmt.If = 4000; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('idmt'); S.idmt.highSet = true; S.idmt.highSetPsm = 12; S.idmt.If = 5200; S.idmt.tripped = true; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['Instantaneous High-Set (50) Enabled', () => S.idmt.highSet === true],
+          ['High-current fault cleared instantaneously (t_op = 0.020 s)', () => solveIdmt().instTripped && solveIdmt().top <= 0.025]
+        ],
+        proof: () => 'Element 50 bypasses inverse disc delay once PSM ≥ 12 (≥4800 A), clearing close-in busbar faults in 1 cycle (0.020 s).'
+      },
+      {
+        title: 'Lab 4: Two-Relay Feeder Time-Grading Synthesis (Δt ≥ 0.35 s)',
+        track: 'Track 2 · Radial Coordination',
+        obj: 'With F3 = 3000 A and R3 (200/1, SI, PS=100%, TMS=0.10 -> 0.251 s), tune R2 (400/1, SI) so Δt23 ≥ 0.35 s with zero crossings.',
+        load: () => { setPillar('feeder'); S.feeder.faultLoc = 'F3'; S.feeder.If = 3000; S.feeder.r3.tms = 0.10; S.feeder.r2.tms = 0.12; S.feeder.r1.tms = 0.35; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('feeder'); S.feeder.faultLoc = 'F3'; S.feeder.If = 3000; S.feeder.r3 = { curve:'SI', ct:'200/1', ps:100, tms:0.10 }; S.feeder.r2 = { curve:'SI', ct:'400/1', ps:100, tms:0.28 }; S.feeder.r1 = { curve:'SI', ct:'600/1', ps:100, tms:0.35 }; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['R2 downstream margin Δt23 ≥ 0.35 s at F3', () => solveFeeder().dt23 >= 0.35],
+          ['Zero TCC Curve Crossings across range', () => !solveFeeder().crossing]
+        ],
+        proof: () => 'At 3000 A, R3=0.251 s and R2(TMS=0.28)=0.946 s provide Δt23 = 0.695 s > 0.35 s CTI selectivity.'
+      },
+      {
+        title: 'Lab 5: Full 3-Relay Feeder & CB3 Stuck Backup Clearance',
+        track: 'Track 2 · Radial Coordination',
+        obj: 'Coordinate R1/R2/R3 (SI), activate [CB3 Stuck], inject F3=3000 A and verify R2 trips CB2 cleanly without tripping upstream R1.',
+        load: () => { setPillar('feeder'); S.feeder.faultLoc = 'F3'; S.feeder.If = 3000; S.feeder.cb3Stuck = false; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('feeder'); S.feeder.faultLoc = 'F3'; S.feeder.If = 3000; S.feeder.cb3Stuck = true; S.feeder.r3 = { curve:'SI', ct:'200/1', ps:100, tms:0.10 }; S.feeder.r2 = { curve:'SI', ct:'400/1', ps:100, tms:0.28 }; S.feeder.r1 = { curve:'SI', ct:'600/1', ps:100, tms:0.35 }; S.feeder.cbOpen = { CB1: false, CB2: true, CB3: false }; S.feeder.trippedBy = 'R2 / CB2 BACKUP'; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['All 3 relays coordinated (Δt ≥ 0.30 s, Zero Crossings)', () => solveFeeder().marginOk],
+          ['CB3 Stuck tested & cleared by CB2 backup (CB1 stays closed)', () => S.feeder.cb3Stuck && S.feeder.cbOpen.CB2 && !S.feeder.cbOpen.CB1]
+        ],
+        proof: () => 'When CB3 fails, R2 operates at t=0.946 s to open CB2, clearing F3 before R1 reaches t=1.498 s (preserving Bus B supply).'
+      },
+      {
+        title: 'Lab 6: Diagnose & Fix Upstream Curve-Crossing Bug (EI above SI)',
+        track: 'Track 2 · Radial Coordination',
+        obj: 'Diagnose why main substation breaker R1 (EI curve) trips before remote R3 on high faults! Fix R1/R2 curves & TMS so zero crossings occur.',
+        load: () => { setPillar('feeder'); S.feeder.faultLoc = 'F3'; S.feeder.If = 4800; S.feeder.r1.curve = 'EI'; S.feeder.r1.tms = 0.25; S.feeder.r2.curve = 'SI'; S.feeder.r2.tms = 0.25; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('feeder'); S.feeder.r1.curve = 'SI'; S.feeder.r1.tms = 0.35; S.feeder.r2.curve = 'SI'; S.feeder.r2.tms = 0.28; S.feeder.r3.curve = 'SI'; S.feeder.r3.tms = 0.10; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['Upstream curve family matches selectivity (zero TCC crossings)', () => !solveFeeder().crossing],
+          ['Positive grading margins Δt23 ≥ 0.30 s & Δt12 ≥ 0.30 s', () => solveFeeder().marginOk]
+        ],
+        proof: () => 'Steeper EI curves upstream plunge below SI downstream at high fault kA; matching SI curves with graded TMS restores selectivity.'
+      },
+      {
+        title: 'Lab 7: 11 kV VCB Clean Current-Zero Interruption (Case B)',
+        track: 'Track 3 · VCB Arc & TRV',
+        obj: 'Interrupt 12 kA symmetrical fault at L=4.0 mH, C=0.010 μF (fn=25.16 kHz, Vpk=17.96 kV, RRRV_avg=0.904 kV/μs) with zero restrike.',
+        load: () => { setPillar('vcb'); S.vcb.dutyMode = 'fault'; S.vcb.IfkA = 12.0; S.vcb.L_mH = 4.0; S.vcb.C_uF = 0.010; S.vcb.rcSnubber = false; S.vcb.znoArrester = false; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('vcb'); S.vcb.dutyMode = 'fault'; S.vcb.IfkA = 12.0; S.vcb.L_mH = 4.0; S.vcb.C_uF = 0.010; S.vcb.rcSnubber = false; S.vcb.progress = 1; S.vcb.gapRatio = 1; S.vcb.stateText = 'ARC EXTINGUISHED'; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['Benchmark LC set (fn ≈ 25.16 kHz, Vpk ≈ 17.96 kV)', () => Math.abs(solveVcb().fnKhz - 25.16) < 0.3 && Math.abs(solveVcb().vPeak - 17.96) < 0.3],
+          ['Dielectric recovery exceeds TRV (Clean Clearance)', () => !solveVcb().restrike && S.vcb.gapRatio >= 0.9]
+        ],
+        proof: () => 'Vacuum CuCr gap recovers dielectric strength faster than 17.96 kV @ 19.87 μs TRV (RRRV_avg=0.904 kV/μs).'
+      },
+      {
+        title: 'Lab 8: High-RRRV Arc Restrike & RC Snubber Damping',
+        track: 'Track 3 · VCB Arc & TRV',
+        obj: 'Notice low bus C (0.002 μF, L=6.0 mH) pushes RRRV above dielectric recovery causing Restrike! Engage the RC Snubber to achieve clean extinction.',
+        load: () => { setPillar('vcb'); S.vcb.dutyMode = 'fault'; S.vcb.IfkA = 14.0; S.vcb.L_mH = 6.0; S.vcb.C_uF = 0.002; S.vcb.rcSnubber = false; S.vcb.znoArrester = false; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('vcb'); S.vcb.L_mH = 6.0; S.vcb.C_uF = 0.002; S.vcb.rcSnubber = true; S.vcb.gapRatio = 1; S.vcb.progress = 1; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['High-inductance low-C network (C ≤ 0.003 μF)', () => S.vcb.C_uF <= 0.003 && S.vcb.L_mH >= 5.0],
+          ['RC Surge Suppressor engaged & Arc Restrike prevented', () => S.vcb.rcSnubber && !solveVcb().restrike]
+        ],
+        proof: () => 'Adding the parallel RC Snubber slows fn and damps overshoot (ζ=0.38), dropping RRRV cleanly beneath the dielectric envelope.'
+      },
+      {
+        title: 'Lab 9: Inductive Current Chopping & ZnO Surge Arrester Clamp',
+        track: 'Track 3 · VCB Arc & TRV',
+        obj: 'Switch off unloaded 11 kV transformer (Chop mode, I_chop=4 A, L=20 mH, C=0.002 μF) generating V_chop surge, then clamp safely with ZnO Arrester.',
+        load: () => { setPillar('vcb'); S.vcb.dutyMode = 'chop'; S.vcb.iChop = 4.0; S.vcb.L_mH = 20.0; S.vcb.C_uF = 0.002; S.vcb.rcSnubber = false; S.vcb.znoArrester = false; syncControlsToDom(); updateUI(); },
+        fix: () => { setPillar('vcb'); S.vcb.dutyMode = 'chop'; S.vcb.iChop = 4.0; S.vcb.L_mH = 20.0; S.vcb.C_uF = 0.002; S.vcb.znoArrester = true; S.vcb.gapRatio = 1; S.vcb.progress = 1; syncControlsToDom(); updateUI(); },
+        checks: [
+          ['Inductive Chopping duty active with V_chop surge', () => S.vcb.dutyMode === 'chop' && solveVcb().vChopRaw >= 8.0],
+          ['ZnO Surge Arrester ON clamping overvoltage safely', () => S.vcb.znoArrester && solveVcb().clampedByZno && !solveVcb().restrike]
+        ],
+        proof: () => 'Current chopping traps magnetic energy ½LI_chop², converting to V_chop = 12.65 kV; ZnO arrester clamps peak safely to 18.5 kV.'
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-track-tag').textContent = lab.track;
+      $('lab-obj').textContent = lab.obj;
+      $('lab-checks').innerHTML = lab.checks.map(([txt, fn]) => {
+        const ok = fn();
+        return `<div class="chk-row"><span>${txt}</span><span class="chk-tag ${ok ? 'pass' : 'wait'}">${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      const done = S.completedLabs.size;
+      const pct = Math.round((done / LABS.length) * 100);
+      $('lab-score-text').textContent = `Score: ${pct}% · ${done} / ${LABS.length} Cleared`;
+      $('lab-progress-bar').style.width = `${pct}%`;
+      $('hdr-progress').textContent = `Completed Protection Labs: ${done} / ${LABS.length}`;
+      $('hdr-rank').textContent = `Rank: ${done >= 9 ? 'Chief Protection Eng' : done >= 5 ? 'Substation Prot Eng' : done >= 2 ? 'Relay Tester II' : 'Junior Trainee'}`;
+    }
+
+    /* ── Ledger & Exports ───────────────────────────────────────────────────── */
+    function renderLedger() {
+      $('ledger-body').innerHTML = S.ledger.map((r, idx) => `
+        <tr class="${idx === 0 ? 'active-row' : ''}">
+          <td><b>${r.p}</b></td><td>${r.cfg}</td><td>${r.out}</td><td>${r.margin}</td><td>${r.aud}</td>
+        </tr>`).join('');
+    }
+    function seedBenchmarks() {
+      S.ledger = [
+        { p: 'IDMT SI', cfg: '400/1A · PS 100% · TMS 0.25 · 4kA', out: 'PSM 10.00 · t=0.743 s', margin: 'Isec=10.00 A', aud: 'Case A PASS' },
+        { p: 'IDMT VI/EI', cfg: '400/1A · TMS 0.25 · 4kA (PSM 10)', out: 'VI=0.375s · EI=0.202s', margin: '800A SI=2.507s', aud: 'Steep Match' },
+        { p: 'Feeder 3-CB', cfg: 'R3(0.10) < R2(0.28) < R1(0.35)', out: '0.251s < 0.946s < 1.498s', margin: 'Δt23=0.695s', aud: '0 Crossings' },
+        { p: '11kV VCB', cfg: 'L=4.0mH · C=0.01μF · Vm=8.98kV', out: 'Vpk=17.96kV @ 19.87μs', margin: 'fn=25.16kHz · RRRV 1.42', aud: 'Case B PASS' }
+      ];
+      renderLedger();
+    }
+    function logCurrentPoint() {
+      if (S.pillar === 'idmt') {
+        const res = solveIdmt();
+        S.ledger.unshift({ p: `IDMT ${S.idmt.curve}`, cfg: `${S.idmt.ct} · PS ${S.idmt.ps}% · TMS ${S.idmt.tms.toFixed(2)} · ${S.idmt.If}A`, out: `PSM ${res.psm.toFixed(2)} · t=${isFinite(res.top) ? res.top.toFixed(3) + 's' : '∞'}`, margin: `Isec=${res.isec.toFixed(2)}A`, aud: res.instTripped ? '50 INST' : 'IEC 60255' });
+      } else if (S.pillar === 'feeder') {
+        const sol = solveFeeder();
+        S.ledger.unshift({ p: `Feeder ${S.feeder.faultLoc}`, cfg: `${S.feeder.If}A · CB3 ${S.feeder.cb3Stuck ? 'STUCK' : 'OK'}`, out: `${sol.r3.top.toFixed(3)} / ${sol.r2.top.toFixed(3)} / ${sol.r1.top.toFixed(3)}s`, margin: `Δt23=${sol.dt23.toFixed(3)}s`, aud: sol.marginOk ? 'PASS' : 'MISCOORD' });
+      } else {
+        const res = solveVcb();
+        S.ledger.unshift({ p: `VCB ${S.vcb.dutyMode}`, cfg: `L=${S.vcb.L_mH}mH · C=${S.vcb.C_uF.toFixed(3)}μF`, out: `Vpk=${res.vPeak.toFixed(2)}kV @ ${res.tPeakUs.toFixed(2)}μs`, margin: `fn=${res.fnKhz.toFixed(2)}kHz`, aud: res.restrike ? 'RESTRIKE' : 'CLEAR OK' });
+      }
+      if (S.ledger.length > 14) S.ledger.pop();
+      renderLedger();
+      playTone(760, 0.05);
+    }
+
+    /* ── Pillar & Mode Synchronization ──────────────────────────────────────── */
+    function syncControlsToDom() {
+      $('idmt-curve').value = S.idmt.curve;
+      $('idmt-ct').value = S.idmt.ct;
+      $('idmt-ps').value = S.idmt.ps; $('val-ps').textContent = S.idmt.ps + '%';
+      $('idmt-tms').value = S.idmt.tms; $('val-tms').textContent = S.idmt.tms.toFixed(2);
+      $('idmt-if').value = S.idmt.If; $('val-if').textContent = S.idmt.If + ' A';
+      $('chk-highset').checked = S.idmt.highSet;
+      $('idmt-hs-psm').value = S.idmt.highSetPsm; $('val-hs-psm').textContent = S.idmt.highSetPsm + '×';
+      const ctObj = parseCt(S.idmt.ct);
+      $('lbl-ct').textContent = S.idmt.ct + ' A';
+      $('lbl-ps-tms').textContent = `${S.idmt.ps}% · ${S.idmt.tms.toFixed(2)}`;
+      $('lbl-hs-amps').textContent = `${(S.idmt.highSetPsm * ctObj.nCt * ctObj.is * (S.idmt.ps / 100)).toFixed(0)} A`;
+
+      ['F1', 'F2', 'F3'].forEach(id => $('btn-loc-' + id.toLowerCase()).classList.toggle('active', S.feeder.faultLoc === id));
+      $('lbl-f-loc').textContent = S.feeder.faultLoc;
+      $('feeder-if').value = S.feeder.If; $('val-f-cur').textContent = S.feeder.If + ' A';
+      $('btn-cb3-stuck').textContent = `Simulate CB3 Stuck: ${S.feeder.cb3Stuck ? 'ON' : 'OFF'}`;
+      $('btn-cb3-stuck').classList.toggle('active', S.feeder.cb3Stuck);
+      $('lbl-cb3-state').textContent = S.feeder.cb3Stuck ? 'STUCK FAIL' : 'CB3 OK';
+
+      ['r1', 'r2', 'r3'].forEach(k => {
+        const r = S.feeder[k];
+        $(k + '-curve').value = r.curve; $(k + '-ct').value = r.ct; $(k + '-ps').value = r.ps; $(k + '-tms').value = r.tms;
+        $(`lbl-${k}-sum`).textContent = `${r.curve} · ${r.ct} · TMS ${Number(r.tms).toFixed(2)}`;
+      });
+
+      $('vcb-duty-mode').value = S.vcb.dutyMode;
+      $('vcb-if').value = S.vcb.IfkA;
+      $('lbl-vcb-cur-name').textContent = S.vcb.dutyMode === 'chop' ? 'Inductive Stress Ref' : 'Symmetrical Fault';
+      $('val-vcb-cur').textContent = S.vcb.dutyMode === 'chop' ? `${S.vcb.iChop.toFixed(1)} A Chop` : `${S.vcb.IfkA.toFixed(1)} kA`;
+      $('vcb-l').value = S.vcb.L_mH; $('val-vcb-l').textContent = `${S.vcb.L_mH.toFixed(1)} mH`;
+      $('vcb-c').value = S.vcb.C_uF; $('val-vcb-c').textContent = `${S.vcb.C_uF.toFixed(3)} μF`;
+      $('lbl-vcb-lc').textContent = `${S.vcb.L_mH.toFixed(1)} mH · ${S.vcb.C_uF.toFixed(3)} μF`;
+      $('vcb-ichop').value = S.vcb.iChop; $('lbl-ichop').textContent = `${S.vcb.iChop.toFixed(1)} A`;
+      $('btn-rc-snubber').textContent = `RC Snubber: ${S.vcb.rcSnubber ? 'ON' : 'OFF'}`;
+      $('btn-rc-snubber').classList.toggle('active', S.vcb.rcSnubber);
+      $('btn-zno-arrester').textContent = `ZnO Arrester: ${S.vcb.znoArrester ? 'ON' : 'OFF'}`;
+      $('btn-zno-arrester').classList.toggle('active', S.vcb.znoArrester);
+      $('lbl-vcb-prot').textContent = (S.vcb.rcSnubber ? 'RC ' : '') + (S.vcb.znoArrester ? 'ZnO' : '') || 'Direct Bus';
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      S.panX = 0; S.panY = 0; S.zoom = 1.0; $('zoom-pct').textContent = '100%';
+      document.querySelectorAll('#pillar-tabs .pill').forEach(x => x.classList.toggle('active', x.dataset.pillar === p));
+      $('tray-idmt').classList.toggle('hidden', p !== 'idmt');
+      $('tray-feeder').classList.toggle('hidden', p !== 'feeder');
+      $('tray-vcb').classList.toggle('hidden', p !== 'vcb');
+      if (sgpCad && !sgpCad.userPicked) sgpCad.view = p;
+      updateUI();
+    }
+
+    function injectIdmtFault() {
+      S.idmt.tripped = false; S.idmt.elapsed = 0; S.idmt.discDeg = 0;
+      const res = solveIdmt();
+      if (res.psm <= 1.0) {
+        addLog(`[IDMT] Fault ${S.idmt.If}A below pickup (PSM=${res.psm.toFixed(2)} <= 1.0). Relay remains idle.`);
+        playTone(210, 0.12, 'sawtooth', 0.05);
+        S.idmt.running = false;
+      } else {
+        S.idmt.running = true;
+        addLog(`[IDMT FAULT] Injected ${S.idmt.If}A (${S.idmt.curve}, PSM=${res.psm.toFixed(2)}) -> Expecting trip in ${res.top.toFixed(3)}s.`);
+        playTone(640, 0.05);
+      }
+      updateUI();
+    }
+
+    function injectFeederFault() {
+      S.feeder.cbOpen = { CB1: false, CB2: false, CB3: false };
+      S.feeder.trippedBy = null; S.feeder.elapsed = 0; S.feeder.running = true;
+      addLog(`[FEEDER ${S.feeder.faultLoc}] Fault ${S.feeder.If}A injected. CB3=${S.feeder.cb3Stuck ? 'STUCK' : 'OK'}.`);
+      playTone(620, 0.06);
+      updateUI();
+    }
+
+    function triggerVcbTrip() {
+      S.vcb.tripping = true; S.vcb.progress = 0; S.vcb.gapRatio = 0; S.vcb.stateText = 'CONTACT PARTING...';
+      addLog(`[VCB TRIP] Separating CuCr contacts (${S.vcb.dutyMode}, L=${S.vcb.L_mH}mH, C=${S.vcb.C_uF.toFixed(3)}μF)...`);
+      playTripClunk();
+      updateUI();
+    }
+
+    /* ── InkworksV2 3D CAD Suite (IDMT Relay · 3-CB Substation · 11 kV VCB) ─── */
+    let sgpCad = { viewer: null, view: 'idmt', mounted: null, exploded: false, userPicked: false };
+
+    function sync3dButtons() {
+      document.querySelectorAll('#tabs-3d-cad [data-cad]').forEach(b => b.classList.toggle('active', b.dataset.cad === sgpCad.view));
+      const b1 = $('btn-3d-action1'), b2 = $('btn-3d-action2'), b3 = $('btn-3d-action3');
+      if (b1) b1.textContent = sgpCad.view === 'idmt' ? 'Inject 51 Fault' : sgpCad.view === 'feeder' ? `Inject ${S.feeder.faultLoc} Fault` : 'Trip 11 kV VCB';
+      if (b2) { b2.textContent = `CB3 Stuck: ${S.feeder.cb3Stuck ? 'ON' : 'OFF'}`; b2.classList.toggle('active', S.feeder.cb3Stuck); }
+      if (b3) { b3.textContent = `RC Snubber: ${S.vcb.rcSnubber ? 'ON' : 'OFF'}`; b3.classList.toggle('active', S.vcb.rcSnubber); }
+    }
+
+    function buildIdmt3dSpec() {
+      return {
+        id: 'idmt', fig: 'Fig. 01',
+        title: 'IEC 60255 Induction-Disc Overcurrent Relay (51 / 50)',
+        caption: 'E-Core Electromagnet · Perforated Aluminum Disc · Plug-Setting Bridge · Permanent Brake Magnet',
+        cycle: 360, speeds: [1, 12, 60], defaultSlow: 1,
+        view: { target: [0.0, 0.55, 0], dir: [5.4, 4.6, 8.2], dist: 8.8, minDist: 4, maxDist: 22 },
+        instances: { label: 'Disc Travel', short: 'Relay', offsets: [0] },
+        actions: [{ key: 'explode', label: sgpCad.exploded ? 'Assemble' : 'Explode', active: sgpCad.exploded, onClick(btn) { sgpCad.exploded = !sgpCad.exploded; btn.classList.toggle('on', sgpCad.exploded); btn.textContent = sgpCad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } }],
+        degPerSec: () => { const r = solveIdmt(); return r.psm > 1 ? clamp(160 / Math.max(0.2, r.top), 80, 480) : 0; },
+        phases: [
+          { name: 'Pickup Threshold Check', nick: 'Pick', key: 'PICKUP', color: 'blue', text: 'CT secondary current enters plug bridge; disc torque builds once PSM > 1.0.' },
+          { name: 'Induction Eddy Torque', nick: 'Sweep', key: 'SWEEP', color: 'ochre', text: 'Upper E-core flux induces eddy currents rotating aluminum disc against brake magnet.' },
+          { name: 'Inverse Integration', nick: 'Grade', key: 'GRADE', color: 'green', text: 'Angular travel θ = ∫dt/t_op tracks exact IEC inverse operating time.' },
+          { name: 'Trip Contact Closure', nick: 'Trip', key: 'TRIP', color: 'red', text: 'Moving silver contact bridges stationary backstop, latching red Trip Flag.' }
+        ],
+        readouts() {
+          const r = solveIdmt();
+          return [
+            { label: 'PSM / Curve', value: `${r.psm.toFixed(2)} (${S.idmt.curve})`, cls: r.psm > 1 ? 'on' : '' },
+            { label: 'Operating Time', value: isFinite(r.top) ? `${r.top.toFixed(3)} s` : 'No Pickup', cls: r.instTripped ? 'hot' : 'on' },
+            { label: 'PS% / TMS', value: `${S.idmt.ps}% / ${S.idmt.tms.toFixed(2)}`, cls: '' },
+            { label: 'Relay Flag', value: S.idmt.tripped ? 'TRIPPED!' : 'ARMED', cls: S.idmt.tripped ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const frame = kit.part(new T.BoxGeometry(4.4, 0.16, 3.2), kit.M.dark);
+          frame.position.set(0, -0.08, 0);
+          const glassCover = kit.ghost(new T.BoxGeometry(4.2, 1.8, 3.0));
+          glassCover.position.set(0, 0.85, 0);
+          ghostGrp.add(glassCover);
+          root.add(frame);
+
+          // E-Core Electromagnet + Copper Shading Coil
+          const eCore = kit.part(new T.BoxGeometry(1.1, 0.65, 1.35), kit.M.steel);
+          eCore.position.set(-1.15, 0.95, 0);
+          const coilMat = kit.toon('copper');
+          const coil = kit.part(new T.CylinderGeometry(0.32, 0.32, 0.8, 18), coilMat);
+          coil.position.set(-1.15, 1.45, 0);
+          root.add(eCore, coil);
+
+          // Spinning Aluminum Disc + Red Moving Contact Arm
+          const disc = kit.part(new T.CylinderGeometry(1.15, 1.15, 0.08, 32), kit.M.alloy);
+          disc.position.set(0.15, 0.65, 0);
+          disc.add(kit.markLine(1.16, 0.15));
+          const spindle = kit.part(new T.CylinderGeometry(0.08, 0.08, 1.35, 14), kit.M.steel);
+          spindle.position.set(0.15, 0.72, 0);
+          root.add(disc, spindle);
+
+          // Brake Magnet + Clickable Plug Bridge + Trip Flag
+          const brakeMag = kit.part(new T.BoxGeometry(0.68, 0.35, 0.82), kit.M.accent);
+          brakeMag.position.set(1.15, 0.65, 0.72);
+          const plugMat = kit.toon('brass');
+          const plugBridge = kit.part(new T.BoxGeometry(0.45, 0.42, 1.4), plugMat);
+          plugBridge.position.set(-1.7, 0.32, 0);
+          const flagMat = kit.toon('rubber');
+          const tripFlag = kit.part(new T.BoxGeometry(0.55, 0.38, 0.14), flagMat);
+          tripFlag.position.set(1.4, 1.25, -0.8);
+          const arcFlash = kit.flash(1.0);
+          arcFlash.position.set(1.25, 0.78, -0.35);
+          streamGrp.add(arcFlash);
+          root.add(brakeMag, plugBridge, tripFlag);
+
+          const fluxStm = kit.stream([[-1.5, 1.4, 0], [-1.15, 1.0, 0], [-0.4, 0.7, 0], [0.2, 0.7, 0]], kit.HUES.blue, { count: 16, size: 0.18, parent: streamGrp });
+
+          return {
+            root,
+            clickables: [
+              { obj: plugBridge, label: 'Cycle Plug Setting PS% (50 -> 200%)', onClick() { const vals = [50, 75, 100, 125, 150, 200]; S.idmt.ps = vals[(vals.indexOf(S.idmt.ps) + 1) % vals.length]; syncControlsToDom(); playTone(720, 0.04); updateUI(); } },
+              { obj: disc, label: 'Inject / Reset Fault on IDMT Disc', onClick() { S.idmt.tripped ? $('btn-idmt-reset').click() : $('btn-idmt-inject').click(); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const res = solveIdmt();
+              const exp = sgpCad.exploded ? 1 : 0;
+              glassCover.position.y = 0.85 + exp * 0.8;
+              eCore.position.y = 0.95 + exp * 0.3;
+              const angle = S.idmt.running || S.idmt.tripped ? S.idmt.discDeg : theta;
+              disc.rotation.y = angle * kit.D2R;
+              coilMat.color.setHex(res.psm > 1 ? 0x38bdf8 : 0xd97706);
+              flagMat.color.setHex(S.idmt.tripped ? 0xf43f5e : 0x334155);
+              arcFlash.material.opacity = S.idmt.tripped ? (0.4 + 0.4 * Math.abs(Math.sin(theta * 3 * kit.D2R))) : 0;
+              arcFlash.material.color.set(kit.HUES.red);
+              fluxStm.advance(((dTheta || 0) / 360) * (res.psm > 1 ? 1.5 : 0.25));
+            },
+            callouts: [
+              { n: 1, name: 'E-Core & Shading Coil', desc: 'Shifted magnetic flux generates eddy torque proportional to (PSM^α − 1).', at(v) { coil.localToWorld(v.set(0, 0.35, 0)); } },
+              { n: 2, name: 'Aluminum Induction Disc', desc: 'Click disc to inject fault; red arm sweeps linearly toward stationary trip contact.', at(v) { disc.localToWorld(v.set(0.7, 0.1, 0)); } },
+              { n: 3, name: 'Plug-Setting Bridge (PS%)', desc: 'Click bridge to cycle current pickup taps (50%–200%).', at(v) { plugBridge.localToWorld(v.set(0, 0.25, 0)); } },
+              { n: 4, name: 'Brake Magnet & Trip Flag', desc: 'Permanent magnet damps disc speed cleanly; red flag drops at exact t_op.', at(v) { tripFlag.localToWorld(v.set(0, 0.2, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildFeeder3dSpec() {
+      return {
+        id: 'feeder', fig: 'Fig. 02',
+        title: '11 kV 3-Section Radial Distribution Substation Cubicles (CB1 · CB2 · CB3)',
+        caption: 'Draw-out VCB breaker trucks · Ring CTs · Click Fault Spheres (F1, F2, F3) to test selectivity',
+        cycle: 360, speeds: [1, 12, 60], defaultSlow: 1,
+        view: { target: [0.0, 0.55, 0], dir: [6.4, 5.2, 9.2], dist: 10.6, minDist: 4, maxDist: 24 },
+        instances: { label: 'Grading Sequence', short: 'Feeder', offsets: [0] },
+        actions: [{ key: 'explode', label: sgpCad.exploded ? 'Assemble' : 'Explode', active: sgpCad.exploded, onClick(btn) { sgpCad.exploded = !sgpCad.exploded; btn.classList.toggle('on', sgpCad.exploded); btn.textContent = sgpCad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } }],
+        degPerSec: () => 220,
+        phases: [
+          { name: 'Fault Surge Onset', nick: 'Fault', key: 'FAULT', color: 'red', text: 'High fault current flows from 33/11 kV source transformer toward F1, F2, or F3.' },
+          { name: 'Downstream R3 Timing', nick: 'R3', key: 'R3 PRI', color: 'green', text: 'Lowest TMS relay R3 clears remote fault F3 fastest before R2 or R1 trip.' },
+          { name: 'CTI Backup Window (Δt)', nick: 'Δt', key: 'BACKUP', color: 'ochre', text: 'If CB3 is stuck, R2 continues timing cleanly across Δt ≥ 0.30s margin to open CB2.' },
+          { name: 'Section Isolated', nick: 'Clear', key: 'CLEAR', color: 'blue', text: 'Only faulted bus section isolates; upstream feeders remain energized.' }
+        ],
+        readouts() {
+          const sol = solveFeeder();
+          return [
+            { label: 'R3 / R2 / R1', value: `${sol.r3.top.toFixed(2)} / ${sol.r2.top.toFixed(2)} / ${sol.r1.top.toFixed(2)}s`, cls: 'on' },
+            { label: 'Δt23 Margin', value: `${sol.dt23.toFixed(3)} s`, cls: sol.dt23 >= 0.30 ? 'good' : 'hot' },
+            { label: 'Fault / CB3', value: `${S.feeder.faultLoc} (${S.feeder.If}A) · ${S.feeder.cb3Stuck ? 'STUCK' : 'OK'}`, cls: S.feeder.cb3Stuck ? 'hot' : '' },
+            { label: 'TCC Audit', value: sol.crossing ? 'CROSSING!' : (sol.marginOk ? 'SELECTIVE OK' : 'LOW MARGIN'), cls: sol.marginOk ? 'on' : 'hot' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const pad = kit.part(new T.BoxGeometry(8.6, 0.16, 3.6), kit.M.dark);
+          pad.position.set(0, -0.08, 0);
+          root.add(pad);
+
+          // Main Overhead Copper Busbar
+          const bus = kit.part(kit.xCyl(0.11, 8.0, 16), kit.M.copper);
+          bus.position.set(0, 1.45, -0.4);
+          root.add(bus);
+
+          const cbs = [];
+          [-2.6, 0.0, 2.6].forEach((x, idx) => {
+            const cub = kit.ghost(new T.BoxGeometry(1.75, 1.9, 1.8));
+            cub.position.set(x, 0.95, 0);
+            ghostGrp.add(cub);
+            const tm = kit.toon(idx === 0 ? 'brass' : (idx === 1 ? 'alloy' : 'steel'));
+            const truck = kit.part(new T.BoxGeometry(1.15, 0.95, 1.15), tm);
+            truck.position.set(x, 0.55, 0.2);
+            const ctRing = kit.part(new T.CylinderGeometry(0.28, 0.28, 0.22, 18), kit.M.copper);
+            ctRing.rotation.x = Math.PI * 0.5;
+            ctRing.position.set(x, 1.45, -0.4);
+            root.add(truck, ctRing);
+            cbs.push({ id: 'CB' + (idx + 1), cub, truck, tm });
+          });
+
+          // Clickable Fault Spheres F1, F2, F3
+          const clickables = [];
+          const faultNodes = [];
+          [-1.3, 1.3, 3.65].forEach((fx, idx) => {
+            const fId = 'F' + (idx + 1);
+            const fm = kit.toon('accent');
+            const fBall = kit.part(new T.SphereGeometry(0.28, 16, 12), fm);
+            fBall.position.set(fx, 0.42, 0.85);
+            const fFlash = kit.flash(1.2);
+            fFlash.position.set(fx, 0.42, 0.85);
+            streamGrp.add(fFlash);
+            root.add(fBall);
+            faultNodes.push({ id: fId, fm, fBall, fFlash });
+            clickables.push({
+              obj: fBall,
+              label: `Inject Fault at ${fId}`,
+              onClick() { S.feeder.faultLoc = fId; syncControlsToDom(); injectFeederFault(); sync3dButtons(); }
+            });
+          });
+          clickables.push({
+            obj: cbs[2].truck,
+            label: 'Toggle CB3 Stuck Failure',
+            onClick() { $('btn-cb3-stuck').click(); sync3dButtons(); }
+          });
+
+          const faultStm = kit.stream([[-3.8, 1.45, -0.4], [-1.3, 1.45, -0.4], [1.3, 1.45, -0.4], [3.65, 1.45, -0.4]], kit.HUES.red, { count: 22, size: 0.2, parent: streamGrp });
+
+          return {
+            root, clickables,
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const exp = sgpCad.exploded ? 1 : 0;
+              cbs.forEach(c => {
+                c.cub.position.y = 0.95 + exp * 0.7;
+                const isOpen = S.feeder.cbOpen[c.id];
+                c.truck.position.z = isOpen ? 0.85 : 0.2; // Draw-out truck slides forward on trip!
+                c.tm.color.setHex(isOpen ? 0x34d399 : (c.id === 'CB3' && S.feeder.cb3Stuck ? 0xf43f5e : 0x94a3b8));
+              });
+              faultNodes.forEach(fn => {
+                const act = S.feeder.faultLoc === fn.id;
+                fn.fm.color.setHex(act ? 0xf43f5e : 0x334155);
+                fn.fBall.scale.setScalar(act ? 1.25 : 0.82);
+                fn.fFlash.material.opacity = act ? (0.45 + 0.4 * Math.abs(Math.sin(theta * 3 * kit.D2R))) : 0;
+                fn.fFlash.material.color.set(kit.HUES.red);
+              });
+              faultStm.mat.color.set(S.feeder.trippedBy ? kit.HUES.blue : kit.HUES.red);
+              faultStm.advance(((dTheta || 0) / 360) * 1.5);
+            },
+            callouts: [
+              { n: 1, name: 'CB1 / R1 Source Panel', desc: 'Substation incomer breaker truck (draws forward when open).', at(v) { cbs[0].truck.localToWorld(v.set(0, 0.4, 0)); } },
+              { n: 2, name: 'CB2 / R2 Mid Backup Truck', desc: 'Clears F3 cleanly if CB3 fails to trip after Δt ≥ 0.30s grading margin.', at(v) { cbs[1].truck.localToWorld(v.set(0, 0.4, 0)); } },
+              { n: 3, name: 'CB3 / R3 Remote Breaker', desc: 'Click CB3 truck to toggle Stuck Breaker fault; lowest TMS clears F3 first.', at(v) { cbs[2].truck.localToWorld(v.set(0, 0.4, 0)); } },
+              { n: 4, name: 'Fault Injection Nodes (F1–F3)', desc: 'Click any red fault node along the feeder to inject a fault there.', at(v) { faultNodes[2].fBall.localToWorld(v.set(0, 0.25, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildVcb3dSpec() {
+      return {
+        id: 'vcb', fig: 'Fig. 03',
+        title: '11 kV Vacuum Circuit Breaker (VCB) Bottle Cutaway & TRV Protection',
+        caption: 'CuCr Spiral Contacts · Stainless Steel Bellows · Vapor Shield · RC Snubber & ZnO Surge Arrester',
+        cycle: 360, speeds: [1, 12, 60], defaultSlow: 12,
+        view: { target: [0.0, 0.9, 0], dir: [5.4, 3.6, 8.8], dist: 9.2, minDist: 4, maxDist: 22 },
+        instances: { label: 'Interruption Stroke', short: 'VCB', offsets: [0] },
+        actions: [{ key: 'explode', label: sgpCad.exploded ? 'Assemble' : 'Explode', active: sgpCad.exploded, onClick(btn) { sgpCad.exploded = !sgpCad.exploded; btn.classList.toggle('on', sgpCad.exploded); btn.textContent = sgpCad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } }],
+        degPerSec: () => 220,
+        phases: [
+          { name: 'Closed Carry Duty', nick: 'Closed', key: 'CLOSED', color: 'blue', text: 'Spiral-petal CuCr butt contacts carry continuous load or fault current with minimal contact resistance.' },
+          { name: 'Contact Parting & Plasma', nick: 'Arcing', key: 'ARC', color: 'ochre', text: 'Trip spring retracts moving stem inside flexible bellows; diffuse metal vapor conducts until current zero.' },
+          { name: 'Current-Zero Extinction', nick: 'Zero', key: 'EXTINCT', color: 'green', text: 'At natural current zero, vapor condenses onto center shield within microseconds.' },
+          { name: 'TRV vs Dielectric Race', nick: 'TRV Race', key: 'TRV', color: 'red', text: 'Network TRV (fn = 1/2π√LC) races vacuum gap dielectric recovery; Snubber/ZnO block restrike.' }
+        ],
+        readouts() {
+          const r = solveVcb();
+          return [
+            { label: 'Natural Freq f_n', value: `${r.fnKhz.toFixed(2)} kHz`, cls: 'on' },
+            { label: 'Peak TRV / t_pk', value: `${r.vPeak.toFixed(2)} kV @ ${r.tPeakUs.toFixed(1)}μs`, cls: r.restrike ? 'hot' : 'on' },
+            { label: 'RRRV Max', value: `${r.rrrvMax.toFixed(3)} kV/μs`, cls: '' },
+            { label: 'Gap Outcome', value: r.restrike ? 'ARC RESTRIKE!' : 'CLEAR EXTINCTION', cls: r.restrike ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const base = kit.part(new T.BoxGeometry(5.6, 0.16, 2.8), kit.M.dark);
+          base.position.set(0, -0.08, 0);
+          root.add(base);
+
+          // Vacuum Ceramic / Glass Chamber (center x=-0.5)
+          const chamberGhost = kit.ghost(new T.CylinderGeometry(1.15, 1.15, 2.4, 24));
+          chamberGhost.position.set(-0.6, 1.3, 0);
+          const vaporShield = kit.ghost(new T.CylinderGeometry(0.85, 0.85, 1.1, 20));
+          vaporShield.position.set(-0.6, 1.3, 0);
+          ghostGrp.add(chamberGhost, vaporShield);
+
+          // Upper Stationary Stem + CuCr Spiral Contact
+          const topStem = kit.part(new T.CylinderGeometry(0.24, 0.24, 1.0, 18), kit.M.copper);
+          topStem.position.set(-0.6, 2.2, 0);
+          const topContact = kit.part(kit.gearGeometry(0.54, 8, 0.16, 0.1), kit.M.brass);
+          topContact.rotation.x = Math.PI * 0.5;
+          topContact.position.set(-0.6, 1.62, 0);
+          root.add(topStem, topContact);
+
+          // Lower Moving CuCr Contact + Bellows Spring
+          const botContact = kit.part(kit.gearGeometry(0.54, 8, 0.16, 0.1), kit.M.brass);
+          botContact.rotation.x = Math.PI * 0.5;
+          botContact.position.set(-0.6, 1.42, 0);
+          const botStem = kit.part(new T.CylinderGeometry(0.24, 0.24, 1.0, 18), kit.M.copper);
+          botStem.position.set(-0.6, 0.85, 0);
+          const bellows = kit.part(kit.springGeometry(0.32, 6, 0.04, 0.65), kit.M.steel, { outline: false });
+          bellows.position.set(-0.6, 0.2, 0);
+          root.add(botContact, botStem, bellows);
+
+          // Clickable RC Snubber & ZnO Surge Arrester Pods on Right (unoccluded separation)
+          const rcMat = kit.toon('steel');
+          const rcPod = kit.part(new T.BoxGeometry(1.0, 0.82, 0.92), rcMat);
+          rcPod.position.set(1.35, 0.45, 0.72);
+          const znoMat = kit.toon('alloy');
+          const znoPod = kit.part(new T.CylinderGeometry(0.34, 0.34, 1.25, 18), znoMat);
+          znoPod.position.set(2.3, 0.65, -0.58);
+          root.add(rcPod, znoPod);
+
+          const arcPlasma = kit.flash(1.35);
+          arcPlasma.position.set(-0.6, 1.45, 0);
+          streamGrp.add(arcPlasma);
+          const vaporStm = kit.stream([[-0.6, 1.45, 0], [0.05, 1.45, 0.2], [0.25, 1.45, 0]], kit.HUES.blue, { count: 16, size: 0.18, parent: streamGrp });
+
+          return {
+            root,
+            clickables: [
+              { obj: botContact, label: 'Trip / Reclose 11 kV VCB Bottle', onClick() { S.vcb.gapRatio > 0.5 ? $('btn-vcb-reset').click() : $('btn-vcb-trip').click(); } },
+              { obj: rcPod, label: 'Toggle Parallel RC Surge Snubber', onClick() { $('btn-rc-snubber').click(); sync3dButtons(); } },
+              { obj: znoPod, label: 'Toggle ZnO Surge Arrester', onClick() { $('btn-zno-arrester').click(); sync3dButtons(); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const res = solveVcb();
+              const exp = sgpCad.exploded ? 1 : 0;
+              chamberGhost.position.y = 1.3 + exp * 0.7;
+              const openFrac = S.vcb.tripping ? S.vcb.gapRatio : clamp((theta % 360) / 140, 0, 1);
+              const drop = openFrac * 0.45;
+              botContact.position.y = 1.42 - drop;
+              botStem.position.y = 0.85 - drop * 0.65;
+              bellows.scale.y = Math.max(0.45, 1 - openFrac * 0.38);
+
+              rcMat.color.setHex(S.vcb.rcSnubber ? 0x34d399 : 0x475569);
+              znoMat.color.setHex(S.vcb.znoArrester ? 0x38bdf8 : 0x64748b);
+
+              const activeArc = openFrac > 0.08 && (openFrac < 0.72 || res.restrike);
+              arcPlasma.material.opacity = activeArc ? (0.45 + 0.45 * Math.abs(Math.sin(theta * 4 * kit.D2R))) : 0;
+              arcPlasma.material.color.set(res.restrike ? kit.HUES.red : '#e0f2fe');
+              vaporStm.mat.opacity = activeArc ? 0.9 : 0.15;
+              vaporStm.mat.color.set(res.restrike ? kit.HUES.red : kit.HUES.blue);
+              vaporStm.advance(((dTheta || 0) / 360) * 1.4);
+            },
+            callouts: [
+              { n: 1, name: 'Spiral CuCr Contacts', desc: 'Click moving contact to trip/close VCB; transverse axial B-field rotates arc root.', at(v) { botContact.localToWorld(v.set(0.45, 0, 0)); } },
+              { n: 2, name: 'Stainless Steel Bellows', desc: 'Hermetically seals 10^-6 Torr vacuum while permitting 12 mm contact travel.', at(v) { bellows.localToWorld(v.set(-0.3, 0.2, 0)); } },
+              { n: 3, name: 'Parallel RC Snubber', desc: 'Click to toggle RC damping (+0.05 μF, ζ=0.38) suppressing RRRV restrike.', at(v) { rcPod.localToWorld(v.set(0, 0.1, 0)); } },
+              { n: 4, name: 'ZnO Surge Arrester', desc: 'Click to clamp inductive current-chopping overvoltage at 18.5 kV ceiling.', at(v) { znoPod.localToWorld(v.set(0, 0.55, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function selectCadView(vName, force) {
+      sgpCad.view = vName || 'idmt';
+      sync3dButtons();
+      if (!sgpCad.viewer) {
+        sgpCad.viewer = window.InkworksV2.createViewer($('sgp-3d-stage'), {
+          defaultTheme: 'dark',
+          height: 440,
+          syncSource() { return { simState: S, playing: S.mode === '3d' }; },
+          onAngleChange(deg, spec, isCont, dir) {
+            if (!spec || isCont || !dir) return;
+            if (spec.id === 'idmt') { S.idmt.discDeg = deg; S.idmt.tripped = deg >= 350; updateUI(); }
+          }
+        });
+      }
+      if (!force && sgpCad.mounted === sgpCad.view) { sgpCad.viewer.resize(); return; }
+      sgpCad.mounted = sgpCad.view;
+      const spec = sgpCad.view === 'feeder' ? buildFeeder3dSpec()
+                 : sgpCad.view === 'vcb' ? buildVcb3dSpec()
+                 : buildIdmt3dSpec();
+      sgpCad.viewer.mountMechanism(spec);
+    }
+
+    /* ── 10-Question Switchgear Certification Quiz ──────────────────────────── */
+    const QUIZ = [
+      { q: 'Which IEC 60255 curve uses constants k = 0.14 and α = 0.02?', opts: ['Standard Inverse (SI)', 'Very Inverse (VI)', 'Extremely Inverse (EI)', 'Long-Time Inverse (LTI)'], a: 0, exp: 'Standard Inverse uses k=0.14, α=0.02; VI uses 13.5/1.0 and EI uses 80/2.0.' },
+      { q: 'With CT = 400/1 A, PS = 100%, TMS = 0.25, and SI curve at I_f = 4000 A (PSM = 10), what is t_op?', opts: ['0.375 s', '0.743 s', '1.498 s', '2.507 s'], a: 1, exp: 't_op = (0.14 × 0.25) / (10^0.02 − 1) = 0.035 / 0.04713 = 0.743 s (Benchmark Case A).' },
+      { q: 'Why is an Extremely Inverse (EI, α = 2) relay ideal for coordinating with HRC fuses and transformers?', opts: ['Matches constant-time delay', 'Follows I²t thermal heating curve tightly', 'Ignores inrush completely', 'Removes CT secondary burden'], a: 1, exp: 'Since α = 2 makes operating time inversely proportional to I², it closely tracks I²t fuse melting characteristics.' },
+      { q: 'What minimum Coordination Time Interval (Δt margin) is enforced between upstream and downstream radial relays?', opts: ['0.02 – 0.05 s', '0.30 – 0.40 s', '1.50 – 2.00 s', '0.00 s (Simultaneous)'], a: 1, exp: 'Δt = t_CB (0.06 s) + relay overshoot + CT/safety factor requires ~0.30–0.40 s.' },
+      { q: 'What happens if an Extremely Inverse (EI) relay is mistakenly installed upstream of a Standard Inverse (SI) relay?', opts: ['Better sensitivity', 'Curve crossing at high fault currents causes upstream nuisance tripping first', 'Zero CT saturation', 'Instantaneous clearance of F3 only'], a: 1, exp: 'At high PSM, the EI curve plunges below SI and trips the main substation breaker before the remote feeder relay.' },
+      { q: 'In a 11 kV VCB (Vm = 8.98 kV, L = 4.0 mH, C = 0.01 μF), what is the undamped natural TRV frequency fn and V_peak?', opts: ['5.0 kHz / 8.98 kV', '25.16 kHz / 17.96 kV', '50.0 Hz / 11.0 kV', '100 kHz / 35 kV'], a: 1, exp: 'fn = 1/(2π√(4e-3×1e-8)) = 25.16 kHz and undamped V_peak = 2·Vm = 17.96 kV at t_peak = 19.87 μs.' },
+      { q: 'What causes an Arc Restrike after natural current zero inside a Vacuum Circuit Breaker?', opts: ['Excessive SF6 pressure', 'TRV rises faster than the vacuum gap dielectric recovery voltage', 'Coil resistance overheating', 'Zero load inductance'], a: 1, exp: 'Whenever v_TRV(t) exceeds V_dielectric(t), the vacuum gap breaks down again for another half-cycle.' },
+      { q: 'How does a parallel RC Surge Suppressor prevent TRV restrike in VCB circuits?', opts: ['Increases short-circuit kA', 'Adds capacitance & damping (lower fn and lower RRRV)', 'Opens upstream isolator', 'Eliminates arc vapor shield'], a: 1, exp: 'Larger C reduces ωn = 1/√(LC) and resistor R damps oscillation, slashing RRRV beneath the dielectric curve.' },
+      { q: 'Which equation determines inductive Current Chopping overvoltage V_chop when a VCB chops small current I_chop?', opts: ['V_chop = I_chop · √(L/C)', 'V_chop = I_chop · R_dc', 'V_chop = 0.14 / (PSM − 1)', 'V_chop = Vm / √3'], a: 0, exp: 'Stored magnetic energy ½ L I_chop² converts cleanly to ½ C V_chop², yielding V_chop = I_chop · √(L/C).' },
+      { q: 'What device protects unloaded transformer windings specifically against high-magnitude current chopping surges?', opts: ['Induction disc coil', 'ZnO Metal-Oxide Surge Arrester', 'Open-drain pull-up resistor', 'Rope brake dyno'], a: 1, exp: 'ZnO varistors clamp switching overvoltages above their knee voltage safely below winding BIL.' }
+    ];
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const q = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = q.q;
+      $('q-exp').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certificate' : 'Next Question →';
+      $('q-opts').innerHTML = q.opts.map((o, i) => `<button class="q-opt" data-i="${i}"><b>${'ABCD'[i]}.</b> <span>${o}</span></button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        if (!$('btn-q-next').disabled) return;
+        const pick = +b.dataset.i, ok = pick === q.a;
+        $('q-opts').querySelectorAll('.q-opt').forEach((x, i) => {
+          x.classList.toggle('correct', i === q.a);
+          if (i === pick && !ok) x.classList.add('wrong');
+        });
+        if (ok) { qScore++; playChime(); } else playTone(210, 0.14, 'sawtooth', 0.06);
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = q.exp; $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    /* ── Event Bindings ─────────────────────────────────────────────────────── */
+    document.querySelectorAll('#mode-tabs .pill').forEach(btn => btn.onclick = () => {
+      S.mode = btn.dataset.mode;
+      document.querySelectorAll('#mode-tabs .pill').forEach(x => x.classList.toggle('active', x === btn));
+      document.querySelectorAll('.view-section').forEach(v => v.classList.toggle('active', v.id === `view-${S.mode}`));
+      playTone(700, 0.04);
+      if (S.mode === 'sim') { resizeCanvases(); updateUI(); }
+      else if (S.mode === '3d') {
+        const tgt = sgpCad.userPicked ? sgpCad.view : S.pillar;
+        selectCadView(tgt, false);
+        setTimeout(() => sgpCad.viewer && sgpCad.viewer.resize(), 30);
       }
     });
-  });
 
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
+    document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.onclick = () => { playTone(660, 0.04); setPillar(b.dataset.pillar); });
+    document.querySelectorAll('#right-tabs .subtab').forEach(b => b.onclick = () => {
+      S.rightTab = b.dataset.rtab;
+      document.querySelectorAll('#right-tabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.rtab-panel').forEach(p => p.classList.toggle('active', p.id === `rtab-${S.rightTab}`));
+      playTone(680, 0.04);
+      if (S.rightTab === 'scope') { resizeCanvases(); drawScopeCanvas(); }
+    });
 
-drawSgpCurve();
-</script>
+    // IDMT Controls
+    $('idmt-curve').onchange = e => { S.idmt.curve = e.target.value; playTone(680, 0.04); syncControlsToDom(); updateUI(); };
+    $('idmt-ct').onchange = e => { S.idmt.ct = e.target.value; playTone(680, 0.04); syncControlsToDom(); updateUI(); };
+    $('idmt-ps').oninput = e => { S.idmt.ps = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('idmt-tms').oninput = e => { S.idmt.tms = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('idmt-if').oninput = e => { S.idmt.If = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('chk-highset').onchange = e => { S.idmt.highSet = e.target.checked; playTone(720, 0.04); syncControlsToDom(); updateUI(); };
+    $('idmt-hs-psm').oninput = e => { S.idmt.highSetPsm = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('btn-idmt-inject').onclick = injectIdmtFault;
+    $('btn-idmt-reset').onclick = () => { S.idmt.running = false; S.idmt.tripped = false; S.idmt.elapsed = 0; S.idmt.discDeg = 0; playTone(560, 0.04); updateUI(); };
+
+    // Feeder Controls
+    document.querySelectorAll('[data-floc]').forEach(b => b.onclick = () => { S.feeder.faultLoc = b.dataset.floc; playTone(680, 0.04); syncControlsToDom(); updateUI(); });
+    $('feeder-if').oninput = e => { S.feeder.If = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('btn-cb3-stuck').onclick = () => { S.feeder.cb3Stuck = !S.feeder.cb3Stuck; playTone(S.feeder.cb3Stuck ? 320 : 680, 0.05); syncControlsToDom(); sync3dButtons(); updateUI(); };
+    $('btn-feeder-inject').onclick = injectFeederFault;
+    $('btn-feeder-reset').onclick = () => { S.feeder.running = false; S.feeder.cbOpen = { CB1: false, CB2: false, CB3: false }; S.feeder.trippedBy = null; S.feeder.elapsed = 0; playTone(580, 0.04); updateUI(); };
+    $('btn-preset-coord').onclick = () => { S.feeder.r3 = { curve:'SI', ct:'200/1', ps:100, tms:0.10 }; S.feeder.r2 = { curve:'SI', ct:'400/1', ps:100, tms:0.28 }; S.feeder.r1 = { curve:'SI', ct:'600/1', ps:100, tms:0.35 }; playChime(); syncControlsToDom(); updateUI(); };
+    $('btn-preset-cross').onclick = () => { S.feeder.r1.curve = 'EI'; S.feeder.r1.tms = 0.25; S.feeder.r2.curve = 'SI'; S.feeder.r2.tms = 0.25; S.feeder.If = 4800; playTone(220, 0.1, 'sawtooth', 0.05); syncControlsToDom(); updateUI(); };
+    ['r1', 'r2', 'r3'].forEach(k => {
+      [k + '-curve', k + '-ct', k + '-ps', k + '-tms'].forEach(id => {
+        $(id).onchange = () => {
+          S.feeder[k] = { curve: $(k + '-curve').value, ct: $(k + '-ct').value, ps: +$(k + '-ps').value || 100, tms: +$(k + '-tms').value || 0.2 };
+          syncControlsToDom(); updateUI();
+        };
+      });
+    });
+
+    // VCB Controls
+    $('vcb-duty-mode').onchange = e => { S.vcb.dutyMode = e.target.value; playTone(680, 0.04); syncControlsToDom(); updateUI(); };
+    $('vcb-if').oninput = e => { S.vcb.IfkA = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('vcb-l').oninput = e => { S.vcb.L_mH = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('vcb-c').oninput = e => { S.vcb.C_uF = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('vcb-ichop').oninput = e => { S.vcb.iChop = +e.target.value; syncControlsToDom(); updateUI(); };
+    $('btn-rc-snubber').onclick = () => { S.vcb.rcSnubber = !S.vcb.rcSnubber; playTone(S.vcb.rcSnubber ? 760 : 520, 0.05); syncControlsToDom(); sync3dButtons(); updateUI(); };
+    $('btn-zno-arrester').onclick = () => { S.vcb.znoArrester = !S.vcb.znoArrester; playTone(S.vcb.znoArrester ? 760 : 520, 0.05); syncControlsToDom(); updateUI(); };
+    $('btn-vcb-trip').onclick = triggerVcbTrip;
+    $('btn-vcb-reset').onclick = () => { S.vcb.tripping = false; S.vcb.progress = 0; S.vcb.gapRatio = 0; S.vcb.stateText = 'VCB CLOSED (11 kV BUS)'; playTone(560, 0.04); updateUI(); };
+
+    // 3D CAD Bar Events
+    document.querySelectorAll('#tabs-3d-cad [data-cad]').forEach(b => b.onclick = () => { sgpCad.userPicked = true; playTone(680, 0.04); selectCadView(b.dataset.cad, true); });
+    $('btn-3d-action1').onclick = () => { if (sgpCad.view === 'idmt') injectIdmtFault(); else if (sgpCad.view === 'feeder') injectFeederFault(); else triggerVcbTrip(); };
+    $('btn-3d-action2').onclick = () => $('btn-cb3-stuck').click();
+    $('btn-3d-action3').onclick = () => $('btn-rc-snubber').click();
+
+    // Challenge & Ledger Events
+    $('lab-select').innerHTML = LABS.map((l, i) => `<option value="${i}">${l.title}</option>`).join('');
+    $('lab-select').onchange = e => { S.activeLabIdx = +e.target.value; $('lab-proof').classList.remove('show'); renderChallengeHUD(); };
+    $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); $('lab-proof').classList.remove('show'); playTone(660, 0.05); };
+    $('btn-lab-fix').onclick = () => { LABS[S.activeLabIdx].fix(); playTone(760, 0.05); };
+    $('btn-lab-verify').onclick = () => {
+      const lab = LABS[S.activeLabIdx], pass = lab.checks.every(([, fn]) => fn()), box = $('lab-proof');
+      if (pass) { S.completedLabs.add(S.activeLabIdx); box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof(); box.style.borderColor = 'var(--accent-2)'; playChime(); }
+      else { box.textContent = 'INCOMPLETE — Resolve all PENDING protection audit items first (or click Apply Verified Fix).'; box.style.borderColor = 'var(--danger)'; playTone(210, 0.14, 'sawtooth', 0.06); }
+      box.classList.add('show'); renderChallengeHUD();
+    };
+    $('btn-log-point').onclick = logCurrentPoint;
+    $('btn-seed-bench').onclick = () => { seedBenchmarks(); playChime(); };
+    $('btn-export-csv').onclick = () => {
+      const csv = ['Pillar,Config,Output,Margin,Audit', ...S.ledger.map(r => `"${r.p}","${r.cfg}","${r.out}","${r.margin}","${r.aud}"`)].join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'switchgear_protection_report.csv'; a.click();
+    };
+    $('btn-export-md').onclick = () => {
+      const md = '# Switchgear & Protection Report (EE/S5/SGP)\n\n| Pillar | Setup | Timing / Peak | Margin | Audit |\n|---|---|---|---|---|\n' +
+        S.ledger.map(r => `| ${r.p} | ${r.cfg} | ${r.out} | ${r.margin} | ${r.aud} |`).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = 'switchgear_protection_report.md'; a.click();
+    };
+    $('btn-clear-log').onclick = () => { S.logs = []; $('sgp-log').textContent = ''; };
+
+    // Audio, Guide, Quiz, Zoom, Fullscreen
+    $('btn-audio').onclick = () => { soundOn = !soundOn; $('btn-audio').textContent = `Sound: ${soundOn ? 'ON' : 'OFF'}`; $('btn-audio').classList.toggle('active', soundOn); if (soundOn) playTone(720, 0.04); };
+    $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+    $('btn-q-next').onclick = () => {
+      if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+      else {
+        $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${Math.round(qScore / QUIZ.length * 100)}%)`;
+        $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+        $('cert-modal').classList.add('active'); playChime();
+      }
+    };
+    $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+    $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+    sgpCanvas.onpointerdown = e => {
+      if (e.button === 0 && !S.spaceDown) {
+        const pt = toWorld(e.clientX, e.clientY);
+        for (const k in S.hits) {
+          const h = S.hits[k];
+          if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) {
+            if (h.act === 'setPs') { S.idmt.ps = h.val; syncControlsToDom(); playTone(740, 0.04); updateUI(); return; }
+            if (h.act === 'injectIdmt') { injectIdmtFault(); return; }
+            if (h.act === 'resetIdmt') { $('btn-idmt-reset').click(); return; }
+            if (h.act === 'setFloc') { S.feeder.faultLoc = h.val; syncControlsToDom(); playTone(700, 0.04); updateUI(); return; }
+            if (h.act === 'toggleRc') { $('btn-rc-snubber').click(); return; }
+            if (h.act === 'toggleZno') { $('btn-zno-arrester').click(); return; }
+          }
+        }
+      }
+      S.drag = true; S.lastX = e.clientX; S.lastY = e.clientY; sgpCanvas.classList.add('is-dragging');
+    };
+    window.addEventListener('pointerup', () => { S.drag = false; sgpCanvas.classList.remove('is-dragging'); });
+    sgpCanvas.onpointermove = e => {
+      if (S.drag) {
+        S.panX += e.clientX - S.lastX; S.panY += e.clientY - S.lastY;
+        S.lastX = e.clientX; S.lastY = e.clientY; drawLeftCanvas();
+      } else {
+        const pt = toWorld(e.clientX, e.clientY);
+        let hit = false;
+        for (const k in S.hits) { const h = S.hits[k]; if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) hit = true; }
+        sgpCanvas.classList.toggle('is-hover', hit);
+      }
+    };
+    sgpCanvas.onwheel = e => {
+      e.preventDefault();
+      const f = e.deltaY < 0 ? 1.12 : 1 / 1.12, oldZ = S.zoom;
+      S.zoom = clamp(S.zoom * f, 0.4, 3.0);
+      const r = sgpCanvas.getBoundingClientRect();
+      const mx = e.clientX - r.left - r.width / 2, my = e.clientY - r.top - r.height / 2;
+      S.panX = mx - (mx - S.panX) * (S.zoom / oldZ); S.panY = my - (my - S.panY) * (S.zoom / oldZ);
+      $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas();
+    };
+    $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-reset').onclick = $('btn-zoom-fit').onclick = () => { S.zoom = 1.0; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawLeftCanvas(); };
+    $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawLeftCanvas(); };
+
+    function toggleFullscreen() {
+      const card = $('canvas-card'), fs = !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', fs);
+      document.body.classList.toggle('is-canvas-fullscreen', fs);
+      $('fs-label').textContent = fs ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(() => { resizeCanvases(); drawLeftCanvas(); }, 40);
+    }
+    $('btn-fullscreen').onclick = toggleFullscreen;
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') S.spaceDown = true;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen();
+      else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+      else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+      else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      else if (e.key === '0') $('btn-zoom-reset').click();
+    });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') S.spaceDown = false; });
+    window.addEventListener('resize', () => { resizeCanvases(); drawLeftCanvas(); drawScopeCanvas(); });
+
+    /* ── 60 FPS Integration Loop (Induction Disc · Feeder Trip · VCB TRV) ───── */
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (S.mode === 'sim') {
+        if (S.pillar === 'idmt' && S.idmt.running) {
+          const res = solveIdmt();
+          S.idmt.elapsed += dt;
+          if (now - S.idmt.lastWhir > 160) { S.idmt.lastWhir = now; playTone(165, 0.04, 'sine', 0.018); }
+          if (S.idmt.elapsed >= res.top) {
+            S.idmt.elapsed = res.top; S.idmt.discDeg = 360; S.idmt.running = false; S.idmt.tripped = true;
+            addLog(`[IDMT TRIP] Relay operated in ${res.top.toFixed(3)}s (PSM=${res.psm.toFixed(2)}). Trip Flag RED.`);
+            playTripClunk(); updateUI();
+          } else {
+            S.idmt.discDeg = (S.idmt.elapsed / res.top) * 360;
+            drawLeftCanvas();
+          }
+        }
+        if (S.pillar === 'feeder' && S.feeder.running) {
+          const sol = solveFeeder(), f = S.feeder;
+          f.elapsed += dt;
+          if (f.faultLoc === 'F3' && !f.cb3Stuck && f.elapsed >= sol.r3.top) {
+            f.cbOpen.CB3 = true; f.running = false; f.trippedBy = 'R3 / CB3 PRIMARY';
+            addLog(`[SELECTIVE TRIP] CB3 isolated F3 cleanly at ${sol.r3.top.toFixed(3)}s (R2/R1 stayed closed).`);
+            playTripClunk(); updateUI();
+          } else if (f.faultLoc !== 'F1' && ((f.faultLoc === 'F3' && f.cb3Stuck) || f.faultLoc === 'F2') && f.elapsed >= sol.r2.top) {
+            f.cbOpen.CB2 = true; f.running = false; f.trippedBy = f.faultLoc === 'F3' ? 'R2 / CB2 BACKUP' : 'R2 / CB2 PRIMARY';
+            addLog(`[FEEDER TRIP] ${f.trippedBy} cleared ${f.faultLoc} at ${sol.r2.top.toFixed(3)}s (CB1 remained closed).`);
+            playTripClunk(); updateUI();
+          } else if (f.elapsed >= sol.r1.top) {
+            f.cbOpen.CB1 = true; f.running = false; f.trippedBy = 'R1 / CB1 MAIN';
+            addLog(`[FEEDER TRIP] Main Substation CB1 cleared ${f.faultLoc} at ${sol.r1.top.toFixed(3)}s.`);
+            playTripClunk(); updateUI();
+          } else {
+            drawLeftCanvas();
+          }
+        }
+        if (S.pillar === 'vcb' && S.vcb.tripping) {
+          S.vcb.progress += dt * 0.75;
+          S.vcb.gapRatio = clamp(S.vcb.progress * 1.4, 0, 1);
+          if (S.vcb.progress >= 1.0) {
+            S.vcb.tripping = false; S.vcb.progress = 1.0; S.vcb.gapRatio = 1.0;
+            const res = solveVcb();
+            S.vcb.stateText = res.restrike ? `ARC RESTRIKE @ ${res.restrikeUs.toFixed(1)} μs` : 'ARC EXTINGUISHED';
+            addLog(res.restrike ? `[VCB RESTRIKE] TRV overtook dielectric at ${res.restrikeUs.toFixed(1)} μs!` : `[VCB CLEAR] Clean current-zero interruption (Vpk=${res.vPeak.toFixed(2)}kV, RRRV_max=${res.rrrvMax.toFixed(3)} kV/μs).`);
+            if (res.restrike) playArcRestrike(); else playChime();
+            updateUI();
+          } else {
+            drawLeftCanvas();
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.body, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }]
+      });
+    }
+    seedBenchmarks();
+    syncControlsToDom();
+    renderQuiz();
+    resizeCanvases();
+    addLog('[READY] Switchgear & Protection Lab (IEC 60255 + IEC 62271-100) @ #00212b.');
+    updateUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
 </body>
 </html>
