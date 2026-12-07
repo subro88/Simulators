@@ -1,343 +1,2258 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Power Electronics &amp; Drives Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Power Electronics & Drives Virtual Lab for WBSCTE 5th Sem EE (EE/S5/PED). Simulate SCR Controlled Rectifiers with Firing Angle α, DC-DC Buck/Boost Choppers, SPWM Inverters, and inspect 3D Power Electronics model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power Electronics &amp; Drives Virtual Lab (EE/S5/PED) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Power Electronics &amp; Drives Virtual Laboratory: 1-Phase Full-Controlled SCR Bridge Rectifier &amp; Inversion, Buck/Boost DC-DC Choppers &amp; Separately Excited DC Motor Drive, Synchronized 4-Channel DSO, and Harmonic FFT Analysis." />
+  <meta name="theme-color" content="#00212b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../../shared/site.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00171f;
+      --surface: #052a35;
+      --surface-2: #073542;
+      --surface-3: #04242e;
+      --surface-hover: #0a4252;
+      --border: rgba(125, 211, 220, 0.18);
+      --border-hi: rgba(125, 211, 220, 0.38);
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --violet: #c084fc;
+      --danger: #fb7185;
+      --text: #e4f4f6;
+      --dim: #92b6bf;
+      --muted: #628892;
+      --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --r: 12px;
+      --r-sm: 7px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 108%, rgba(52, 211, 153, 0.06), transparent 55%),
+        linear-gradient(rgba(125, 211, 220, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 220, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      padding: 20px 24px 56px 64px;
+    }
+    @media (max-width: 1180px) { body { padding: 18px 16px 48px; } }
+
+    .skip-link {
+      position: absolute; top: -120px; left: 16px; z-index: 99999;
+      padding: 10px 18px; background: var(--accent); color: var(--bg-deep);
+      font-weight: 700; font-size: 0.85rem; border-radius: 0 0 8px 8px;
+      text-decoration: none; transition: top 0.15s;
+    }
+    .skip-link:focus { top: 0; }
+
+    .logo-fixed {
+      position: fixed; top: 14px; left: 14px; z-index: 1200;
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border-hi);
+      box-shadow: 0 4px 18px rgba(0, 12, 16, 0.55); transition: transform 0.18s, border-color 0.18s;
+      text-decoration: none; cursor: pointer;
+    }
+    .logo-fixed:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .logo-fixed img { width: 32px; height: 32px; object-fit: contain; }
+    body.is-canvas-fullscreen #sim-sidebar-toggle,
+    body.is-canvas-fullscreen #sim-sidebar,
+    body.is-canvas-fullscreen #sim-sidebar-backdrop,
+    body.is-canvas-fullscreen .logo-fixed {
+      display: none !important;
+    }
+
+    #app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+      background: rgba(5, 42, 53, 0.85); border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.78rem; color: var(--dim);
+      flex-wrap: wrap; backdrop-filter: blur(8px); margin-bottom: 0;
+    }
+    .site-nav-back {
+      display: inline-flex; align-items: center; gap: 6px; font-weight: 600;
+      color: var(--accent); text-decoration: none; padding: 4px 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 6px;
+      background: rgba(34, 211, 238, 0.08); transition: background 0.15s;
+    }
+    .site-nav-back:hover { background: rgba(34, 211, 238, 0.18); }
+    .nav-sep { color: var(--muted); }
+
+    .tool-header {
+      background: linear-gradient(135deg, rgba(5, 42, 53, 0.96), rgba(4, 36, 46, 0.92));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 22px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      box-shadow: 0 12px 30px rgba(0, 12, 16, 0.45);
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge-code, .badge-topic, .badge-wbscte {
+      font: 700 0.69rem var(--mono); letter-spacing: 0.04em; padding: 3px 9px; border-radius: 5px;
+    }
+    .badge-code { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.34); }
+    .badge-topic { background: rgba(34, 211, 238, 0.12); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.3); }
+    .badge-wbscte { background: rgba(52, 211, 153, 0.12); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.3); }
+    h1 { font-size: clamp(1.32rem, 2.2vw, 1.85rem); font-weight: 800; letter-spacing: -0.02em; color: #f0fdfa; line-height: 1.2; }
+    .subtitle { margin-top: 6px; font-size: 0.86rem; color: var(--dim); max-width: 84ch; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 7px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); color: #fff; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn:focus-visible, .pill:focus-visible, .subtab:focus-visible, .zoom-btn:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: var(--accent); color: #00171f; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #00171f; }
+    .btn.amber { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .btn.amber:hover { background: rgba(251, 191, 36, 0.24); }
+    .btn.success { background: rgba(52, 211, 153, 0.16); border-color: var(--accent-2); color: var(--accent-2); }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: var(--danger); }
+    .btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .mode-bar, .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r); padding: 7px 12px;
+    }
+    .pill-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .group-lbl { font: 700 0.67rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+      border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .pill svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pill:hover { color: var(--text); background: var(--surface-2); }
+    .pill.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(14, 116, 144, 0.38));
+      border-color: rgba(34, 211, 238, 0.5); color: #f0fdfa;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.16);
+    }
+
+    select, input[type="number"] {
+      background: var(--bg-deep); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font: 600 0.78rem var(--font);
+      outline: none; cursor: pointer;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--accent); }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* MANDATORY STRICT 3:2 RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 12, 16, 0.42); min-width: 0;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px; background: var(--surface-3);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    .canvas-card.is-fullscreen {
+      position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh;
+      border-radius: 0; background: var(--bg-deep); display: flex; flex-direction: column;
+    }
+    .canvas-card.is-fullscreen .canvas-viewport { flex: 1; height: auto !important; min-height: 0; }
+
+    .canvas-viewport { position: relative; height: 500px; background: #00141b; overflow: hidden; }
+    #ped-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #ped-canvas.is-dragging { cursor: grabbing; }
+    #ped-canvas.is-hover-interactive { cursor: pointer; }
+
+    .canvas-hud {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: none; z-index: 5;
+    }
+    .hud-chip {
+      background: rgba(0, 23, 31, 0.88); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; font: 600 0.68rem var(--mono); color: var(--dim);
+      backdrop-filter: blur(6px);
+    }
+    .hud-chip b { color: var(--amber); }
+    .hud-chip.good b { color: var(--accent-2); }
+    .hud-chip.cyan b { color: var(--accent); }
+    .hud-chip.danger b { color: var(--danger); }
+
+    .canvas-zoom-bar {
+      position: absolute; bottom: 10px; left: 10px; z-index: 6;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      padding: 4px 6px; border-radius: 8px; backdrop-filter: blur(8px);
+    }
+    .zoom-btn {
+      min-width: 28px; height: 26px; padding: 0 7px; border-radius: 5px;
+      border: 1px solid transparent; background: var(--surface-2); color: var(--text);
+      font: 700 0.72rem var(--mono); cursor: pointer; transition: all 0.14s;
+    }
+    .zoom-btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .zoom-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .zoom-pct { font: 600 0.69rem var(--mono); color: var(--dim); padding: 0 6px; min-width: 44px; text-align: center; }
+
+    .canvas-readout {
+      position: absolute; bottom: 10px; right: 10px; z-index: 5;
+      background: rgba(0, 23, 31, 0.92); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font: 600 0.69rem var(--mono);
+      color: var(--dim); pointer-events: none; line-height: 1.48; backdrop-filter: blur(8px);
+    }
+    .canvas-readout b { color: var(--text); }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 900px) { .tray-grid { grid-template-columns: 1fr; } }
+    .tray-box {
+      background: rgba(0, 23, 31, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tray-label {
+      font: 700 0.67rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent); display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    }
+    .tray-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim); font: 600 0.69rem var(--mono);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: #fff; }
+    .chip-btn.active { background: rgba(34, 211, 238, 0.22); border-color: var(--accent); color: #fff; }
+    .chip-btn.ok { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.14); }
+    .chip-btn.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.12); }
+    .chip-btn.bad { border-color: var(--danger); color: var(--danger); background: rgba(251, 113, 133, 0.12); }
+    .switch-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font: 600 0.7rem var(--mono); cursor: pointer;
+    }
+    .switch-chip input { accent-color: var(--accent-2); cursor: pointer; }
+
+    /* Right Pane DSO & Plots */
+    .right-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .subtab {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim); font-size: 0.71rem; font-weight: 700; cursor: pointer;
+    }
+    .subtab:hover { border-color: var(--accent); color: var(--text); }
+    .subtab.active { background: var(--accent); color: var(--bg-deep); border-color: var(--accent); }
+
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .chart-wrap {
+      height: 245px; background: #00141b; border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden; position: relative;
+    }
+    #right-canvas { width: 100%; height: 100%; display: block; }
+
+    .dmm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .dmm {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .dmm.good { border-color: rgba(52, 211, 153, 0.42); background: rgba(52, 211, 153, 0.06); }
+    .dmm.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.06); }
+    .dmm.bad { border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.07); }
+    .dmm-lbl { font: 700 0.62rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+    .dmm-val { font: 800 0.93rem var(--mono); color: #f0fdfa; }
+    .dmm.good .dmm-val { color: var(--accent-2); }
+    .dmm.warn .dmm-val { color: var(--amber); }
+    .dmm.bad .dmm-val { color: var(--danger); }
+    .dmm-sub { font: 500 0.63rem var(--mono); color: var(--muted); }
+
+    .formula-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 0.77rem; color: var(--text); overflow-x: auto;
+    }
+    .console-log {
+      background: #001218; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font: 500 0.71rem/1.46 var(--mono); color: var(--dim);
+      max-height: 105px; overflow-y: auto; flex: 1;
+    }
+
+    .bottom-deck { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 1120px) { .bottom-deck { grid-template-columns: 1fr; } }
+
+    .table-wrap { max-height: 295px; overflow: auto; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    .ledger th {
+      position: sticky; top: 0; background: var(--surface-3); color: var(--accent);
+      text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border-hi);
+      font-size: 0.67rem; text-transform: uppercase; z-index: 2;
+    }
+    .ledger td { padding: 6px 9px; border-bottom: 1px solid rgba(125, 211, 220, 0.08); color: var(--text); }
+    .ledger tr.active-row { background: rgba(34, 211, 238, 0.12); }
+    .ledger tr:hover td { background: rgba(34, 211, 238, 0.06); }
+
+    .challenge-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .challenge-brief {
+      background: rgba(34, 211, 238, 0.07); border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.78rem; color: var(--text); line-height: 1.45;
+    }
+    .audit-list { display: flex; flex-direction: column; gap: 5px; }
+    .audit-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 6px; background: var(--bg-deep);
+      border: 1px solid var(--border); font: 600 0.71rem var(--mono);
+    }
+    .audit-row.pass { border-color: rgba(52, 211, 153, 0.48); background: rgba(52, 211, 153, 0.08); }
+    .audit-tag { font-weight: 800; color: var(--amber); }
+    .audit-row.pass .audit-tag { color: var(--accent-2); }
+    .proof-box {
+      display: none; background: rgba(52, 211, 153, 0.08); border: 1px solid var(--accent-2);
+      border-radius: 8px; padding: 8px 11px; font: 500 0.72rem/1.45 var(--mono); color: #d1fae5;
+      white-space: pre-line;
+    }
+    .proof-box.show { display: block; }
+
+    .ov-badge {
+      padding: 4px 9px; border-radius: 6px; font: 700 0.71rem var(--mono);
+      background: rgba(0, 23, 31, 0.7); border: 1px solid var(--border); color: var(--dim);
+    }
+    .ov-badge.good { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.1); }
+    .ov-badge.warn { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.1); }
+    .ov-badge.danger { border-color: var(--danger); color: var(--danger); background: rgba(251, 113, 133, 0.12); }
+
+    .view-section { display: none; flex-direction: column; gap: 14px; }
+    .view-section.active { display: flex; }
+
+    .three-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+    @media (max-width: 980px) { .three-grid { grid-template-columns: 1fr; } }
+    #three-viewport { width: 100%; height: 470px; display: block; background: #00141b; cursor: grab; border-radius: 8px; }
+    #three-viewport:active { cursor: grabbing; }
+    .comp-card {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); cursor: pointer; transition: all 0.16s;
+    }
+    .comp-card:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+    .comp-card.active { border-color: var(--accent); background: rgba(34, 211, 238, 0.16); box-shadow: 0 0 14px rgba(34, 211, 238, 0.14); }
+    .comp-card h4 { font-size: 0.82rem; color: #f0fdfa; margin-bottom: 3px; }
+    .comp-card p { font-size: 0.72rem; color: var(--dim); line-height: 1.42; }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1120px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px; min-width: 0;
+    }
+    .theory-card h3 { font-size: 0.91rem; color: var(--accent); }
+    .theory-card p { font-size: 0.79rem; color: var(--dim); line-height: 1.52; }
+    .theory-math {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; overflow-x: auto; font-size: 0.76rem;
+    }
+
+    .quiz-shell { max-width: 880px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .quiz-qcard {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .quiz-opt {
+      text-align: left; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--text); font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); background: rgba(34, 211, 238, 0.08); }
+    .quiz-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #fff; }
+    .quiz-opt.wrong { border-color: var(--danger); background: rgba(251, 113, 133, 0.16); color: #fff; }
+    .quiz-feedback { display: none; padding: 10px 12px; border-radius: 8px; font-size: 0.78rem; line-height: 1.48; }
+    .quiz-feedback.show { display: block; }
+
+    .user-guide {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px 20px; font-size: 0.81rem; color: var(--dim); line-height: 1.62;
+    }
+    .user-guide h3 { color: var(--accent); margin-bottom: 8px; font-size: 0.96rem; }
+    .user-guide ol { margin-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .site-footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding-top: 8px; }
+
+    .cert-modal {
+      position: fixed; inset: 0; z-index: 10000; background: rgba(0, 14, 19, 0.84);
+      display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(8px);
+    }
+    .cert-modal.active { display: flex; }
+    .cert-card {
+      background: linear-gradient(155deg, #052a35, #00171f); border: 2px solid var(--amber);
+      border-radius: 14px; padding: 26px 28px; max-width: 520px; width: 100%; text-align: center;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a href="#app" class="skip-link">Skip to workbench</a>
+  <a class="logo-fixed" href="../../index.html" title="Return to NHIT VisualLab Home" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="32" height="32" />
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 5th Semester (EE/S5/PED)</span>
-  </nav>
+  <main id="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a class="site-nav-back" href="../../index.html">&larr; All Tools</a>
+      <span class="nav-sep">/</span>
+      <span>Electrical Engineering</span>
+      <span class="nav-sep">/</span>
+      <span>Power Electronics &amp; Drives (EE/S5/PED)</span>
+      <span class="nav-sep">/</span>
+      <strong style="color:var(--accent);">SCR Rectifier, Buck/Boost Chopper &amp; 4-Ch DSO</strong>
+    </nav>
 
-  <header>
-    <h1>Power Electronics &amp; Drives Virtual Lab</h1>
-    <p class="subtitle">SCR Bridge Phase Controlled Rectification, Buck/Boost DC Choppers &amp; Real-Time Firing Waveform</p>
-  </header>
-
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Converter Circuits</button>
-        <button class="pill" data-value="quiz">Quiz</button>
-      </div>
-    </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; SCR Firing Tables</a>
-    </div>
-  </div>
-
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">SCR Thyristor Stud &amp; IGBT Inverter</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of SCR Stud Package Anode/Cathode, Aluminum Heatsink Fins, Gate Pulse Trigger Transformer, and IGBT Inverter Bridge Module.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <header class="tool-header">
+      <div>
+        <div class="badges">
+          <span class="badge-code">EE/S5/PED</span>
+          <span class="badge-topic">SCR Phase Bridge · Buck/Boost DC-DC · 4-Ch DSO &amp; FFT</span>
+          <span class="badge-wbscte">WBSCTE 5th Semester · VisualLab V2</span>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <h1>Power Electronics &amp; Drives Virtual Lab</h1>
+        <p class="subtitle">Solid-state power conversion &amp; DC drive workbench: <strong>1Φ Full-Controlled SCR Bridge</strong> (<code>T1–T4</code>, Freewheeling Diode &amp; 2-Quadrant Inversion), <strong>Buck &amp; Boost Choppers</strong> with Separately Excited DC Motor Shaft &amp; CCM/DCM boundary solver, and <strong>Synchronized 4-Channel DSO + Harmonic FFT</strong>.</p>
       </div>
-    </section>
-  </div>
-
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="ped-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Converter:</label>
-        <select id="conv-select" class="ped-select">
-          <option value="scr">1. 1-Phase Fully Controlled SCR Bridge (Vdc = 2Vm/π·cos α)</option>
-          <option value="buck">2. DC-DC Step-Down Buck Chopper (Vo = D·Vs)</option>
-          <option value="boost">3. DC-DC Step-Up Boost Chopper (Vo = Vs / (1-D))</option>
-        </select>
+      <div class="header-actions">
+        <button class="btn" id="btn-audio" aria-pressed="true" title="Toggle Web Audio gate triggers and feedback chimes">
+          <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span id="audio-label">Sound: ON</span>
+        </button>
+        <button class="btn" id="btn-ped-audio" aria-pressed="false" title="Toggle continuous 100 Hz SCR buzz / chopper switching whine (opt-in)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h2l2-4 2 8 2-4h2"/></svg>
+          <span id="ped-audio-label">Converter Hum: OFF</span>
+        </button>
+        <button class="btn" id="btn-guide-jump">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Converter Guide</span>
+        </button>
       </div>
+    </header>
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Firing Angle &alpha; (&deg;):</label>
-        <input type="range" id="alpha-range" min="0" max="180" step="5" value="45" class="slider-ctrl">
-        <span id="alpha-val" style="font-weight:700;color:#38bdf8;width:35px;display:inline-block;">45&deg;</span>
+    <!-- Canonical 4-Mode Navigation -->
+    <div class="mode-bar" role="toolbar" aria-label="Laboratory mode selector">
+      <div class="pill-group" id="mode-tabs">
+        <button class="pill active" data-mode="sim">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Simulate</span>
+        </button>
+        <button class="pill" data-mode="3d">
+          <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>3D Model</span>
+        </button>
+        <button class="pill" data-mode="theory">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Theorems &amp; Proofs</span>
+        </button>
+        <button class="pill" data-mode="quiz">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Quiz &amp; Practice</span>
+        </button>
       </div>
-
-      <div class="ctrl-group">
-        <label class="ctrl-label">AC Supply (V RMS):</label>
-        <input type="number" id="vrms-in" value="230" min="50" max="440" class="num-input">
-      </div>
-
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-toggle-ped">Animate Waveform ⏵</button>
-        <button class="btn-action success" id="btn-invert-mode">Set Inverter Mode (α = 120°)</button>
+      <div class="pill-group">
+        <span class="ov-badge good" id="hdr-progress">Completed Drive Labs: 0 / 9</span>
+        <span class="ov-badge warn" id="hdr-rank">Rank: Trainee Power Tech</span>
       </div>
     </div>
 
-    <!-- Dual Canvas & Real-time Waveform -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">AC Input Waveform vs SCR Output Voltage Waveform vo(t)</span>
-          <span class="badge" id="vdc-badge">Average Vdc = 146.42 V</span>
+    <!-- ═══ VIEW 1: SIMULATE WORKBENCH ══════════════════════════════════════════════ -->
+    <section id="view-sim" class="view-section active">
+      <div class="pillar-bar">
+        <div class="pill-group" id="pillar-tabs" role="tablist" aria-label="Power Converter Pillar">
+          <span class="group-lbl">Module</span>
+          <button class="pill active" id="tab-p-scr" data-pillar="scr"><code>01</code> SCR Bridge Rectifier</button>
+          <button class="pill" id="tab-p-chop" data-pillar="chop"><code>02</code> Buck / Boost &amp; Drive</button>
+          <button class="pill" id="tab-p-harm" data-pillar="harm"><code>03</code> Firing &amp; Harmonics</button>
         </div>
-        <canvas id="ped-canvas" width="700" height="420"></canvas>
+
+        <div class="pill-group">
+          <span class="group-lbl">Benchmark</span>
+          <select id="preset-sel" aria-label="Benchmark Operating Case">
+            <option value="scr_bench60">Bench A: SCR 230V · α=60° R-L CCM (103.54 V)</option>
+            <option value="scr_r60">Bench A: SCR 230V · α=60° R/FWD (155.30 V)</option>
+            <option value="scr_inv120">Bench A: SCR 230V · α=120° Regen Inv (-103.54 V)</option>
+            <option value="buck_servo">Challenge: Buck Servo 48→18V (D=37.5%, CCM)</option>
+            <option value="buck_25">Bench B: Buck 48V · D=25% (12.00 V CCM)</option>
+            <option value="buck_50">Bench B: Buck 48V · D=50% (24.00 V CCM)</option>
+            <option value="boost_50">Bench B: Boost 48V · D=50% (96.00 V CCM)</option>
+          </select>
+          <button class="btn primary" id="btn-apply-preset">Load Case</button>
+          <button class="btn amber" id="btn-slowmo">Slow-Mo: ON</button>
+        </div>
       </div>
 
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Converter Performance &amp; Harmonics</span>
-        </div>
-        <div class="ped-grid">
-          <div class="ped-box"><span class="ped-lbl">Average DC Voltage (Vdc)</span><span class="ped-val" id="disp-vdc">146.42 V</span></div>
-          <div class="ped-box"><span class="ped-lbl">RMS Output Voltage (Vrms)</span><span class="ped-val" id="disp-vrms">219.23 V</span></div>
-          <div class="ped-box"><span class="ped-lbl">Load Current (Io, R=10&Omega;)</span><span class="ped-val" id="disp-io">14.64 A</span></div>
-          <div class="ped-box"><span class="ped-lbl">Form Factor (FF)</span><span class="ped-val" id="disp-ff">1.497</span></div>
-          <div class="ped-box"><span class="ped-lbl">Ripple Factor (RF)</span><span class="ped-val" id="disp-rf">1.114</span></div>
-          <div class="ped-box"><span class="ped-lbl">Operating Quadrant</span><span class="ped-val" id="disp-quad" style="color:#10b981;">1st Quadrant (Rectification)</span></div>
+      <!-- STRICT 3:2 DUAL-VIEWPORT WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr = 60%) -->
+        <div class="card canvas-card" id="canvas-card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot"></span><span id="left-title">1Φ Fully-Controlled 4-SCR Bridge Converter (T1–T4 + FWD)</span></div>
+            <div class="pill-group">
+              <span class="ov-badge good" id="quad-badge">Q1 RECTIFICATION (AC → DC)</span>
+              <span class="ov-badge" id="left-sub-badge">α = 60° · R-L CCM</span>
+              <button class="btn" id="btn-fullscreen" title="Toggle Fullscreen Workbench (F)">
+                <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span id="fs-label">Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport">
+            <div class="canvas-hud">
+              <span class="hud-chip cyan" id="hud-c1">Vdc <b>103.54 V</b></span>
+              <span class="hud-chip" id="hud-c2">Vrms <b>230.0 V</b></span>
+              <span class="hud-chip good" id="hud-c3">PF <b>0.450 lag</b></span>
+              <span class="hud-chip" id="hud-c4">THD <b>48.3%</b></span>
+              <span class="hud-chip good" id="hud-c5">Mode <b>CCM (FWD OFF)</b></span>
+            </div>
+
+            <canvas id="ped-canvas" aria-label="Animated 4-SCR Full-Bridge Rectifier, Buck/Boost DC Chopper Loops, and Spinning DC Motor Shaft Canvas"></canvas>
+
+            <div class="canvas-zoom-bar" role="group" aria-label="Canvas Zoom Controls">
+              <button class="zoom-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+              <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+              <button class="zoom-btn" id="btn-zoom-reset" title="Reset View (0)">1:1</button>
+              <button class="zoom-btn" id="btn-zoom-fit" title="Fit Workbench">Fit</button>
+              <button class="zoom-btn active" id="btn-toggle-grid" title="Toggle Grid (G)">Grid</button>
+              <span class="zoom-pct" id="zoom-pct">100%</span>
+            </div>
+
+            <div class="canvas-readout" id="canvas-readout">
+              <div>Line 1: <b id="ov-line1">230 Vrms (Vm=325.27V) · Firing α = 60°</b></div>
+              <div>Line 2: <b id="ov-line2">Pair Active: T1–T2 / T3–T4 Alternating</b></div>
+              <div>Line 3: <b id="ov-line3">Drag Timing Bar to Tune α / D · Click FWD</b></div>
+            </div>
+          </div>
+
+          <!-- CONTEXTUAL PARAMETER TRAYS -->
+          <div class="tray">
+            <!-- PILLAR 01 / 03 TRAY: SCR Bridge Rectifier -->
+            <div class="tray-grid" id="tray-scr">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. AC Supply &amp; Topology</span><span id="lbl-vm" style="color:var(--accent-2);">Vm=325.3 V</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn active" data-vrms="230">230 V</button>
+                  <button class="chip-btn" data-vrms="110">110 V</button>
+                  <button class="chip-btn active" data-scrtopo="full">Full Bridge</button>
+                  <button class="chip-btn" data-scrtopo="semi">Semi</button>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Load:</span>
+                  <button class="chip-btn" data-scrload="R">R</button>
+                  <button class="chip-btn active" data-scrload="RL">R-L</button>
+                  <button class="chip-btn" data-scrload="RLE">Motor R-L-E</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. Gate Firing Angle <span style="text-transform:none;">&alpha;</span></span><span id="lbl-alpha" style="color:var(--amber);">60° (3.33 ms)</span></div>
+                <div class="tray-row">
+                  <input type="range" id="alpha-rng" min="0" max="165" step="1" value="60" style="flex:1;" aria-label="SCR firing angle degrees" />
+                </div>
+                <div class="tray-row">
+                  <button class="chip-btn" data-a="0">0°</button>
+                  <button class="chip-btn" data-a="30">30°</button>
+                  <button class="chip-btn active" data-a="60">60°</button>
+                  <button class="chip-btn" data-a="90">90°</button>
+                  <button class="chip-btn" data-a="120">120° Inv</button>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. Commutation &amp; Faults</span><span id="lbl-fwd-stat" style="color:var(--dim);">FWD: OFF</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn" id="btn-fwd">FWD Freewheel: OFF</button>
+                  <button class="chip-btn" id="btn-gate-fault">Open T3–T4 Gate</button>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">R_load:</span>
+                  <input type="range" id="scr-r-rng" min="5" max="50" step="1" value="10" style="flex:1;" aria-label="SCR Load resistance Ohm" />
+                  <b id="lbl-scr-r" style="font:700 0.7rem var(--mono);min-width:38px;text-align:right;">10 Ω</b>
+                </div>
+              </div>
+            </div>
+
+            <!-- PILLAR 02 TRAY: Buck / Boost DC-DC Chopper & Drive -->
+            <div class="tray-grid hidden" id="tray-chop">
+              <div class="tray-box">
+                <div class="tray-label"><span>1. Chopper &amp; Input Bus</span><span id="lbl-chop-mode" style="color:var(--accent-2);">CCM OK</span></div>
+                <div class="tray-row">
+                  <button class="chip-btn active" data-ctopo="buck">Buck Step-Down</button>
+                  <button class="chip-btn" data-ctopo="boost">Boost Step-Up</button>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);min-width:26px;">Vin</span>
+                  <input type="range" id="vin-rng" min="12" max="220" step="2" value="48" style="flex:1;" aria-label="Chopper input voltage" />
+                  <b id="lbl-vin" style="font:700 0.7rem var(--mono);min-width:44px;text-align:right;">48 V</b>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>2. PWM Duty <span style="text-transform:none;">D</span> &amp; Freq <span style="text-transform:none;">f<sub>s</sub></span></span><span id="lbl-duty" style="color:var(--amber);">37.5% · 20 kHz</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);min-width:14px;">D</span>
+                  <input type="range" id="duty-rng" min="5" max="92" step="0.5" value="37.5" style="flex:1;" aria-label="Duty cycle percent" />
+                  <span style="font-size:0.68rem;color:var(--dim);">fs</span>
+                  <input type="range" id="fs-rng" min="5" max="50" step="1" value="20" style="width:68px;" aria-label="Switching frequency kHz" />
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">Load:</span>
+                  <button class="chip-btn active" data-cload="R">Resistor R</button>
+                  <button class="chip-btn" data-cload="motor">DC Motor Shaft</button>
+                  <input type="range" id="chop-r-rng" min="4" max="80" step="1" value="6" style="width:62px;" aria-label="Chopper load resistance Ohm" />
+                  <b id="lbl-chop-r" style="font:700 0.69rem var(--mono);">6 Ω</b>
+                </div>
+              </div>
+
+              <div class="tray-box">
+                <div class="tray-label"><span>3. Filter L, C &amp; ESR <span style="text-transform:none;">R<sub>L</sub></span></span><span id="lbl-lcrit" style="color:var(--accent);">Lcrit=93.8 μH</span></div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">L</span>
+                  <input type="range" id="l-rng" min="40" max="3000" step="20" value="1000" style="flex:1;" aria-label="Inductance microHenry" />
+                  <b id="lbl-l" style="font:700 0.69rem var(--mono);min-width:52px;text-align:right;">1000 μH</b>
+                </div>
+                <div class="tray-row">
+                  <span style="font-size:0.68rem;color:var(--dim);">C</span>
+                  <input type="range" id="c-rng" min="10" max="500" step="10" value="100" style="flex:1;" aria-label="Capacitance microFarad" />
+                  <b id="lbl-c" style="font:700 0.69rem var(--mono);min-width:46px;text-align:right;">100 μF</b>
+                  <label class="switch-chip" title="Toggle inductor copper ESR (0.5 Ω) for Boost gain collapse test">
+                    <input type="checkbox" id="chk-esr" /> ESR 0.5Ω
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="console-box">
-          <div class="console-title">Power Electronics Telemetry Log:</div>
-          <div class="console-log" id="ped-log">
-            &gt; Initialized Power Electronics &amp; Drives Virtual Lab.<br>
-            &gt; 1-Phase Fully Controlled SCR Bridge: AC Supply = 230V RMS, Vm = 325.27V.<br>
-            &gt; Gate trigger pulses dispatched at firing angle &alpha; = 45.0&deg;.<br>
-            &gt; Average output voltage Vdc = (2*Vm/&pi;)*cos(45&deg;) = 146.42 V. Rectification active.
+        <!-- RIGHT PANE (2fr = 40%) -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);"></span>4-Channel DSO &amp; Harmonic Analyzer</div>
+            <div class="right-tabs" id="right-tabs" role="tablist">
+              <button class="subtab active" data-rtab="dso">4-Ch DSO</button>
+              <button class="subtab" data-rtab="gain">V<sub>dc</sub> / Gain Curves</button>
+              <button class="subtab" data-rtab="fft">FFT Spectrum</button>
+            </div>
+          </div>
+
+          <div class="right-body">
+            <div class="chart-wrap">
+              <canvas id="right-canvas" aria-label="Synchronized 4-Channel Power Electronics Oscilloscope, Characteristic Gain Curves, and Input Current FFT Spectrum"></canvas>
+            </div>
+
+            <!-- 6 Precision Telemetry Tiles -->
+            <div class="dmm-grid">
+              <div class="dmm good" id="dmm-1">
+                <div class="dmm-lbl">SCR Output (<span style="text-transform:none;">V<sub>dc</sub> · I<sub>o</sub></span>)</div>
+                <div class="dmm-val" id="m-val-1">103.54 V · 10.35 A</div>
+                <div class="dmm-sub" id="m-sub-1">Vrms_out=230.0 V · FF=2.22 · CCM</div>
+              </div>
+              <div class="dmm warn" id="dmm-2">
+                <div class="dmm-lbl">Input <span style="text-transform:none;">PF · DPF · THD%</span></div>
+                <div class="dmm-val" id="m-val-2">PF 0.450 · THD 48.3%</div>
+                <div class="dmm-sub" id="m-sub-2">DPF=cos(60°)=0.500 · Q1 Rect</div>
+              </div>
+              <div class="dmm good" id="dmm-3">
+                <div class="dmm-lbl">Chopper (<span style="text-transform:none;">V<sub>o</sub> · I<sub>o</sub> · L<sub>crit</sub></span>)</div>
+                <div class="dmm-val" id="m-val-3">18.00 V · 3.00 A</div>
+                <div class="dmm-sub" id="m-sub-3">Buck D=37.5% · Lcrit=93.8 μH (CCM)</div>
+              </div>
+              <div class="dmm" id="dmm-4">
+                <div class="dmm-lbl">Ripple (<span style="text-transform:none;">&Delta;I<sub>L</sub> · &Delta;V<sub>o</sub></span>) &amp; RPM</div>
+                <div class="dmm-val" id="m-val-4">0.563 A · 35.2 mV</div>
+                <div class="dmm-sub" id="m-sub-4">N = 103 RPM (Shaft Coupled)</div>
+              </div>
+              <div class="dmm" id="dmm-5">
+                <div class="dmm-lbl">Gate Sync &amp; Conduction</div>
+                <div class="dmm-val" id="m-val-5">T1–T2 / T3–T4 Balanced</div>
+                <div class="dmm-sub" id="m-sub-5">f_ripple = 100 Hz · Gate Healthy</div>
+              </div>
+              <div class="dmm good" id="dmm-6">
+                <div class="dmm-lbl">Efficiency &amp; Quad Mode</div>
+                <div class="dmm-val" id="m-val-6">P_dc 1.07 kW · CCM</div>
+                <div class="dmm-sub" id="m-sub-6">Power Flow: AC Grid -> DC Load</div>
+              </div>
+            </div>
+
+            <div class="formula-box" id="live-formula">
+              $$V_{\text{dc}} = \frac{2 V_m}{\pi}\cos\alpha = 103.54\text{ V}, \quad \text{PF} = 0.9003\cos\alpha = 0.450$$
+            </div>
+
+            <div class="console-log" id="ped-log" aria-live="polite"></div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S5/PED Power Electronics &amp; Drives</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. SCR Phase-Controlled Rectifiers</h3>
-          <p>Single-phase fully controlled bridge converter average DC voltage: $V_{dc} = \frac{2 V_m}{\pi} \cos \alpha$. For $\alpha < 90^\circ$, it operates as a rectifier (power flow AC $\to$ DC); for $\alpha > 90^\circ$ with inductive R-L load, it operates as a line-commutated inverter (DC $\to$ AC).</p>
+      <!-- BOTTOM PANE: Observation Notebook & 9-Lab Converter Design Engine -->
+      <div class="bottom-deck">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--accent-2);"></span>Converter Benchmark &amp; Characteristic Log</div>
+            <div class="pill-group">
+              <button class="btn" id="btn-log-point">Log Operating Point</button>
+              <button class="btn" id="btn-seed-bench">Load Bench A &amp; B</button>
+              <button class="btn amber" id="btn-export-csv">Export CSV</button>
+              <button class="btn" id="btn-export-md">Export MD</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Converter</th>
+                  <th>Parameters</th>
+                  <th>Output V / I</th>
+                  <th>PF / Ripple</th>
+                  <th>Mode / Audit</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="theory-item">
-          <h3>2. DC-DC Chopper Drives</h3>
-          <p><strong>Buck Converter:</strong> $V_o = D V_s$ ($D < 1$, step-down).<br><strong>Boost Converter:</strong> $V_o = \frac{V_s}{1 - D}$ ($D < 1$, step-up). Used in variable DC traction motor speed control.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Sinusoidal PWM Inverters</h3>
-          <p>Comparing high-frequency triangular carrier with reference sine wave generates variable-frequency, variable-voltage (V/f) AC drives for 3-phase induction motors.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Power Semiconductor Devices</h3>
-          <p>SCR, TRIAC, GTO, Power MOSFET (high frequency), and IGBT (high voltage &amp; current with low conduction losses).</p>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);"></span>Converter Design &amp; Diagnostics Engine (9 Labs)</div>
+            <select id="lab-select" aria-label="Select converter challenge lab">
+              <option value="0">Lab 1: SCR Resistive Load Firing Sweep (α = 60°)</option>
+              <option value="1">Lab 2: R-L Negative Excursion &amp; Freewheeling Diode</option>
+              <option value="2">Lab 3: Two-Quadrant Regenerative Inversion (α = 120°)</option>
+              <option value="3">Lab 4: Buck Servo Design 48→18V (ΔIL ≤ 0.6A, ΔVo ≤ 50mV)</option>
+              <option value="4">Lab 5: CCM to DCM Transition Hunt (L &lt; L_crit)</option>
+              <option value="5">Lab 6: Boost Parasitic ESR Gain Collapse (RL = 0.5 Ω)</option>
+              <option value="6">Lab 7: Chopper-Fed 220V DC Motor Speed Regulation</option>
+              <option value="7">Lab 8: Missing Gate Pulse (Open T3–T4 Gate) Diagnosis</option>
+              <option value="8">Lab 9: Input Power Factor &amp; Lagging Harmonic Audit</option>
+            </select>
+          </div>
+          <div class="challenge-body">
+            <div class="challenge-brief" id="lab-brief"></div>
+            <div class="audit-list" id="lab-checks"></div>
+            <div class="pill-group" style="justify-content:space-between;">
+              <div class="pill-group">
+                <button class="btn" id="btn-lab-load">Load Lab Fault / Brief</button>
+                <button class="btn amber" id="btn-lab-fix">Apply Optimal Design</button>
+              </div>
+              <button class="btn success" id="btn-lab-verify">Verify &amp; Submit Design</button>
+            </div>
+            <div class="proof-box" id="lab-proof"></div>
+          </div>
         </div>
       </div>
+    </section>
+
+    <!-- ═══ VIEW 2: 3D MODEL HARDWARE BAY ═══════════════════════════════════════════ -->
+    <section id="view-3d" class="view-section">
+      <div class="three-grid">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot"></span>3D Solid-State Power Converter &amp; DC Drive Rig</div>
+            <div class="pill-group">
+              <button class="btn" id="btn-3d-explode">Explode Hardware</button>
+              <button class="btn active" id="btn-3d-autorot">Auto-Rotate: ON</button>
+              <button class="btn" id="btn-3d-reset">Reset View</button>
+            </div>
+          </div>
+          <div style="padding:10px;">
+            <canvas id="three-viewport" aria-label="Interactive 3D 4-SCR Heatsink Stack, Buck/Boost Inductor Chopper, DC Motor Rig, and Gate Trigger Console"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--accent-2);"></span>Hardware Subassembly Inspector</div>
+          </div>
+          <div class="right-body">
+            <div class="comp-card active" data-part="scrStack">
+              <h4>1. 4-SCR Stud Stack &amp; Extruded Heatsinks (T1–T4)</h4>
+              <p>Four stud-mounted phase-control thyristors bolted onto black anodized aluminum cooling fins with pulse-transformer isolated gate trigger leads.</p>
+            </div>
+            <div class="comp-card" data-part="chopperStage">
+              <h4>2. High-Frequency Buck/Boost Chopper Stage</h4>
+              <p>Ferrite-core toroidal inductor (L), low-ESR electrolytic DC link bank (C), TO-247 trench MOSFET Q1, and ultrafast recovery catch/boost diode D1.</p>
+            </div>
+            <div class="comp-card" data-part="dcMotorRig">
+              <h4>3. Separately Excited DC Motor &amp; Tachogenerator</h4>
+              <p>220 V, 1500 RPM laminated DC armature fed from controlled converter terminals with coupled optical encoder tachometer measuring live shaft speed.</p>
+            </div>
+            <div class="comp-card" data-part="gateConsole">
+              <h4>4. Zero-Crossing Firing &amp; 4-Ch DSO Trigger Unit</h4>
+              <p>PLL line-synchronized ramp comparator generating precision alpha-delayed firing trains (<code>i_g1,2</code> &amp; <code>i_g3,4</code>) and differential isolated probes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 3: THEOREMS & PROOFS (KaTeX) ════════════════════════════════════════ -->
+    <section id="view-theory" class="view-section">
+      <div class="theory-grid">
+        <div class="theory-card">
+          <h3>1. SCR Rectifier: Resistive vs. Freewheeling Mode</h3>
+          <p>When feeding a pure resistive load <code>R</code> or when the parallel <strong>Freewheeling Diode (<code>FWD</code>)</strong> clamps $v_o$ at $0\text{ V}$ past $\omega t = \pi$:</p>
+          <div class="theory-math">$$V_{\text{dc}} = \frac{V_m}{\pi}(1 + \cos\alpha), \qquad V_{\text{rms}} = V_m\sqrt{\frac{1}{2\pi}\left[(\pi - \alpha) + \frac{\sin 2\alpha}{2}\right]}$$</div>
+          <p>Freewheeling prevents negative load excursions, improving load voltage average and input power factor.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>2. Inductive R-L CCM &amp; Line-Commutated Inversion</h3>
+          <p>Without a freewheeling path, inductive stored energy holds <code>T1–T2</code> forward-biased until <code>T3–T4</code> fire at $\pi + \alpha$:</p>
+          <div class="theory-math">$$V_{\text{dc}} = \frac{2V_m}{\pi}\cos\alpha \quad (\text{Rectifies } \alpha &lt; 90^\circ; \ \text{Inverts } \alpha &gt; 90^\circ)$$</div>
+          <p>With an inverted DC motor back-EMF $-E$, pushing $\alpha > 90^\circ$ reverses $V_{\text{dc}}$ while current stays positive—returning braking power to the AC grid.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>3. Supply Displacement Factor, PF &amp; THD</h3>
+          <p>Assuming continuous ripple-free load current $I_o$, AC source current forms an $\alpha$-shifted square wave:</p>
+          <div class="theory-math">$$\text{DPF} = \cos\alpha, \quad \text{PF} = \frac{2\sqrt{2}}{\pi}\cos\alpha \approx 0.9003\cos\alpha$$ $$\text{Supply Current THD} = 48.34\%$$</div>
+          <p>Opening a gate lead (<code>T3–T4</code>) halves the pulse frequency (<code>100 Hz → 50 Hz</code>), injecting DC bias and even harmonics (<code>H2, H4</code>).</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>4. Step-Down Buck Converter &amp; Critical Inductance</h3>
+          <p>Applying volt-second balance over switching period $T_s = 1/f_s$ yields linear voltage scaling and triangular inductor ripple:</p>
+          <div class="theory-math">$$V_o = D V_{\text{in}}, \quad \Delta I_L = \frac{V_o(1-D)}{f_s L}, \quad \Delta V_o = \frac{\Delta I_L}{8 f_s C}, \quad L_{\text{crit}} = \frac{(1-D)R}{2f_s}$$</div>
+          <p>Below $L_{\text{crit}}$, $i_L(t)$ hits zero each cycle (<strong>DCM</strong>), causing voltage gain to exceed $D$ under light loads.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>5. Step-Up Boost Converter &amp; Parasitic Collapse</h3>
+          <p>In CCM, ideal boost conversion steps up voltage inversely with $(1-D)$, while real winding resistance $R_L$ caps maximum gain:</p>
+          <div class="theory-math">$$V_o = \frac{V_{\text{in}}}{1-D} \cdot \frac{(1-D)^2}{(1-D)^2 + R_L/R}, \quad \Delta I_L = \frac{V_{\text{in}}D}{f_s L}, \quad \Delta V_o = \frac{I_o D}{f_s C}$$</div>
+          <p>At high duty ($D > 85\%$), large inductor currents $I_L = I_o/(1-D)$ suffer severe $I_L^2 R_L$ drop, causing output voltage collapse.</p>
+        </div>
+
+        <div class="theory-card">
+          <h3>6. Chopper-Fed Separately Excited DC Motor Drive</h3>
+          <p>Varying chopper output voltage $V_o$ linearly controls DC motor back-EMF and shaft RPM below base speed:</p>
+          <div class="theory-math">$$E_b = V_o - I_a R_a, \qquad N_{\text{RPM}} = \frac{V_o - I_a R_a}{K_e}$$</div>
+          <p>High switching frequency ($20\text{ kHz}$) keeps armature torque ripple negligible and runs above human audible range.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VIEW 4: QUIZ & CERTIFICATION ═════════════════════════════════════════════ -->
+    <section id="view-quiz" class="view-section">
+      <div class="quiz-shell">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="status-dot" style="background:var(--amber);"></span>EE/S5/PED Power Electronics Certification Exam</div>
+            <div class="pill-group">
+              <span class="ov-badge" id="q-progress">Question 1 / 10</span>
+              <span class="ov-badge good" id="q-score">Score: 0</span>
+              <button class="btn" id="btn-q-restart">Restart</button>
+            </div>
+          </div>
+          <div class="quiz-qcard">
+            <h3 id="q-prompt" style="font-size:0.98rem;color:#f0fdfa;line-height:1.45;"></h3>
+            <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="quiz-feedback" id="q-fb"></div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button class="btn primary" id="btn-q-next" disabled>Next Question &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USER GUIDE FOOTER SECTION -->
+    <section class="user-guide" id="user-guide">
+      <h3>Operating Guide &amp; Bench Shortcuts</h3>
+      <ol>
+        <li><strong>SCR Rectifier &amp; Inversion:</strong> Select <code>Full Bridge</code> or <code>Semi</code>, choose <code>R</code>, <code>R-L</code>, or <code>Motor R-L-E</code> load, toggle <code>FWD Freewheel</code> to see negative load clamping, and sweep firing angle <code>α</code> directly on the gate timing bar or slider.</li>
+        <li><strong>Buck / Boost Chopper &amp; Motor Drive:</strong> Switch to Pillar <code>02</code> to test Step-Down Buck or Step-Up Boost dynamics, inspect exact <code>Lcrit</code> CCM/DCM boundary crossings, enable parasitic <code>ESR 0.5Ω</code> for high-duty Boost collapse, or couple the <code>DC Motor Shaft</code>.</li>
+        <li><strong>Canvas &amp; Diagnostics:</strong> Drag background or hold <code>Space + Drag</code> to pan, wheel to zoom (<code>0.4x–3.0x</code>), click <code>FWD</code> or drag timing markers directly on the canvas, press <code>G</code> for grid, <code>0</code> for 1:1 reset, and <code>F</code> for Fullscreen workbench.</li>
+      </ol>
+    </section>
+
+    <footer class="site-footer">
+      NHIT VisualLab V2 · Power Electronics &amp; Drives (<code>EE/S5/PED</code>) · Cycle-Accurate Converter Solver, 4-Ch DSO &amp; 3D Rig
+    </footer>
+  </main>
+
+  <div class="cert-modal" id="cert-modal" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+    <div class="cert-card">
+      <div style="font:700 0.72rem var(--mono);color:var(--amber);letter-spacing:0.12em;">NHIT VISUALLAB CERTIFICATION</div>
+      <h2 id="cert-title" style="color:#f0fdfa;">Power Electronics &amp; Drives Practicum Passed</h2>
+      <p style="font-size:0.84rem;color:var(--dim);">Verified proficiency in 1Φ Controlled SCR Bridge Rectification/Inversion, Buck/Boost CCM/DCM Design, DC Motor Drives, and Harmonic Analysis.</p>
+      <div id="cert-score" style="font:800 1.4rem var(--mono);color:var(--accent-2);">10 / 10 (100%)</div>
+      <div id="cert-date" style="font:600 0.72rem var(--mono);color:var(--muted);"></div>
+      <button class="btn primary" id="btn-cert-close">Return to Laboratory</button>
     </div>
   </div>
-</main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/sidebar/sidebar.js"></script>
 
-const canvas = document.getElementById('ped-canvas');
-const ctx = canvas.getContext('2d');
-let isPedRunning = false;
-let pedPhase = 0;
-let currentAlpha = 45;
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function calcPed() {
-  const vrmsIn = parseFloat(document.getElementById('vrms-in').value) || 230;
-  const vm = vrmsIn * Math.sqrt(2);
-  const alphaRad = (currentAlpha * Math.PI) / 180.0;
-  const vdc = (2.0 * vm / Math.PI) * Math.cos(alphaRad);
-  const vrmsSq = (vm * vm) * (0.5 - (alphaRad / (2.0 * Math.PI)) + (Math.sin(2.0 * alphaRad) / (4.0 * Math.PI)));
-  const vrmsOut = Math.sqrt(Math.max(0, vrmsSq));
-  const io = vdc / 10.0;
-  const ff = vrmsOut / Math.max(1, Math.abs(vdc));
-  const rf = Math.sqrt(Math.max(0, (ff * ff) - 1.0));
-
-  document.getElementById('disp-vdc').textContent = `${vdc.toFixed(2)} V`;
-  document.getElementById('disp-vrms').textContent = `${vrmsOut.toFixed(2)} V`;
-  document.getElementById('disp-io').textContent = `${io.toFixed(2)} A`;
-  document.getElementById('disp-ff').textContent = `${ff.toFixed(3)}`;
-  document.getElementById('disp-rf').textContent = `${rf.toFixed(3)}`;
-  document.getElementById('vdc-badge').textContent = `Average Vdc = ${vdc.toFixed(2)} V`;
-
-  const isRect = currentAlpha < 90;
-  document.getElementById('disp-quad').textContent = isRect ? '1st Quadrant (Rectification)' : '4th Quadrant (Inversion / Regeneration)';
-  document.getElementById('disp-quad').style.color = isRect ? '#10b981' : '#f59e0b';
-}
-
-function drawPed() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const cx = 50, cy = 210, width = 600;
-
-  // Grid & Axes
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + width, cy); ctx.stroke(); // Zero axis
-  ctx.beginPath(); ctx.moveTo(cx, 40); ctx.lineTo(cx, 380); ctx.stroke(); // Y axis
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px monospace';
-  ctx.fillText('0', cx - 15, cy + 4);
-  ctx.fillText('+Vm (325V)', cx - 65, 90);
-  ctx.fillText('-Vm', cx - 35, 330);
-  ctx.fillText('wt (rad)', cx + width - 40, cy + 20);
-
-  // AC Input Voltage Waveform (Dashed gray)
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  for (let px = 0; px <= width; px += 2) {
-    const angle = ((px + pedPhase) / 100.0) * Math.PI;
-    const vy = cy - Math.sin(angle) * 130;
-    if (px === 0) ctx.moveTo(cx + px, vy);
-    else ctx.lineTo(cx + px, vy);
-  }
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // SCR Controlled Output Voltage Waveform (Solid Cyan/Amber)
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let px = 0; px <= width; px += 2) {
-    const totalAngle = ((px + pedPhase) / 100.0) * Math.PI;
-    const halfCycleAngle = totalAngle % Math.PI;
-    const alphaRad = (currentAlpha * Math.PI) / 180.0;
-
-    let vy = cy;
-    if (halfCycleAngle >= alphaRad) {
-      vy = cy - Math.abs(Math.sin(totalAngle)) * 130;
+    /* ── Web Audio Tactile & Converter Acoustic Synthesizer ─────────────────── */
+    let audioCtx = null, soundOn = true, humOn = false, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
     }
-    if (px === 0) ctx.moveTo(cx + px, vy);
-    else ctx.lineTo(cx + px, vy);
-  }
-  ctx.stroke();
-
-  // Firing Pulse Markers
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.fillText(`SCR Firing Angle α = ${currentAlpha}°`, cx + 20, 60);
-
-  if (isPedRunning) {
-    pedPhase += 2;
-    requestAnimationFrame(drawPed);
-  }
-}
-
-const alphaRange = document.getElementById('alpha-range');
-const alphaVal = document.getElementById('alpha-val');
-const btnPed = document.getElementById('btn-toggle-ped');
-const logEl = document.getElementById('ped-log');
-
-alphaRange.addEventListener('input', () => {
-  currentAlpha = parseInt(alphaRange.value, 10);
-  alphaVal.textContent = `${currentAlpha}°`;
-  calcPed();
-  if (!isPedRunning) drawPed();
-});
-
-btnPed.addEventListener('click', () => {
-  isPedRunning = !isPedRunning;
-  btnPed.textContent = isPedRunning ? 'Pause Waveform ⏸' : 'Animate Waveform ⏵';
-  btnPed.style.background = isPedRunning ? '#f59e0b' : '#00b0ff';
-  if (isPedRunning) drawPed();
-});
-
-document.getElementById('btn-invert-mode').addEventListener('click', () => {
-  currentAlpha = 120;
-  alphaRange.value = 120;
-  alphaVal.textContent = '120°';
-  calcPed();
-  logEl.innerHTML += '<br>&gt; [INVERTER REGION] Firing angle shifted to &alpha; = 120&deg; (>90&deg;): Average Vdc = -103.5 V. Power regenerating back to AC grid.';
-  if (!isPedRunning) drawPed();
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/power_electronics_drives.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    function playTick(freq = 680, dur = 0.045, type = 'triangle', gainVal = 0.04) {
+      if (!soundOn) return;
+      try {
+        ensureAudio();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+    function playChime() {
+      [523.25, 659.25, 783.99].forEach((f, idx) => setTimeout(() => playTick(f, 0.14, 'sine', 0.055), idx * 75));
+    }
+    function syncConverterHum() {
+      if (!humOn) {
+        if (humGain && audioCtx) humGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+        return;
       }
+      try {
+        ensureAudio();
+        if (!humOsc) {
+          humOsc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
+          humOsc.type = 'sawtooth'; humGain.gain.value = 0.001;
+          humOsc.connect(humGain); humGain.connect(audioCtx.destination); humOsc.start();
+        }
+        if (S.pillar === 'chop') {
+          const fsHz = S.fsKhz * 1000;
+          humOsc.frequency.setTargetAtTime(clamp(fsHz, 400, 12000), audioCtx.currentTime, 0.06);
+          humGain.gain.setTargetAtTime(S.fsKhz < 16 ? 0.015 : 0.003, audioCtx.currentTime, 0.08);
+        } else {
+          humOsc.frequency.setTargetAtTime(S.gateFault ? 50 : 100, audioCtx.currentTime, 0.06);
+          humGain.gain.setTargetAtTime(0.006 + 0.012 * Math.sin((S.alpha * Math.PI) / 180), audioCtx.currentTime, 0.08);
+        }
+      } catch {}
+    }
+
+    /* ── Central Power Electronics State ─────────────────────────────────────── */
+    const S = {
+      mode: 'sim',
+      pillar: 'scr',
+      rightTab: 'dso',
+      slowMo: true,
+      phaseTime: 0,
+      motorAngle: 0,
+      panX: 0, panY: 0, zoom: 1.0, showGrid: true,
+      drag: false, dragMode: null, spaceDown: false, lastX: 0, lastY: 0,
+
+      // Pillar 01 & 03: SCR Phase-Controlled Bridge (Bench A alpha=60 R-L CCM)
+      vrms: 230,
+      scrTopo: 'full',   // 'full' | 'semi'
+      scrLoad: 'RL',     // 'R' | 'RL' | 'RLE'
+      alpha: 60,
+      fwd: false,
+      gateFault: false,  // true = T3-T4 gate trigger open
+      scrR: 10,
+
+      // Pillar 02: Buck / Boost DC-DC Chopper & DC Motor Drive
+      chopTopo: 'buck',  // 'buck' | 'boost'
+      vin: 48,
+      duty: 37.5,        // % (5..92)
+      fsKhz: 20,         // kHz
+      L_uH: 1000,        // uH
+      C_uF: 100,         // uF
+      chopLoad: 'R',     // 'R' | 'motor'
+      chopR: 6,          // Ohm
+      esrEnabled: false, // 0.5 Ohm inductor ESR for Boost collapse test
+
+      hits: {},
+      logs: ['[BOOT] Power Electronics & Drives Lab initialized (#00212b VisualLab V2): 230 V SCR Bridge α=60° CCM.'],
+      ledger: [],
+      completedLabs: new Set(),
+      activeLabIdx: 0
+    };
+
+    /* ── Analytical & FFT Harmonic Solvers ───────────────────────────────────── */
+    function calcScr() {
+      const Vm = S.vrms * Math.SQRT2;
+      const aRad = (S.alpha * Math.PI) / 180;
+      const zeroClamped = S.scrLoad === 'R' || S.fwd || S.scrTopo === 'semi';
+
+      let vdc, vrmsOut, modeStr, dpf, pf, thdPct;
+      if (zeroClamped) {
+        vdc = (Vm / Math.PI) * (1 + Math.cos(aRad));
+        vrmsOut = Vm * Math.sqrt(clamp((Math.PI - aRad + 0.5 * Math.sin(2 * aRad)) / (2 * Math.PI), 0, 1));
+        modeStr = S.scrTopo === 'semi' ? 'Semi-Conv (0V Clamp)' : (S.fwd ? 'FWD Clamped' : 'Resistive (DCM)');
+        dpf = Math.cos(aRad / 2);
+      } else {
+        vdc = ((2 * Vm) / Math.PI) * Math.cos(aRad);
+        vrmsOut = S.vrms;
+        modeStr = S.alpha > 90 ? 'Inversion (Regen CCM)' : 'Full Bridge (CCM)';
+        dpf = Math.cos(aRad);
+      }
+
+      if (S.gateFault) {
+        vdc *= 0.5;
+        vrmsOut *= 0.7071;
+        modeStr = 'FAULT: T3–T4 Open (50 Hz)';
+      }
+
+      // Compute 1024-sample DFT on supply current i_s(wt) for real FFT & THD%
+      const N = 512;
+      const amps = new Array(16).fill(0);
+      const samples = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const wt = (i / N) * 2 * Math.PI;
+        const posHalf = wt < Math.PI;
+        let is = 0;
+        if (posHalf) {
+          if (wt >= aRad) is = zeroClamped && S.scrLoad === 'R' ? Math.sin(wt) : 1.0;
+          else if (!zeroClamped && !S.gateFault) is = -1.0;
+        } else if (!S.gateFault) {
+          const wt2 = wt - Math.PI;
+          if (zeroClamped) {
+            if (wt2 >= aRad) is = S.scrLoad === 'R' ? -Math.sin(wt2) : -1.0;
+          } else {
+            // In continuous inductive CCM without FWD, T1-T2 hold positive until pi + aRad, then T3-T4 go negative
+            is = wt2 < aRad ? 1.0 : -1.0;
+          }
+        }
+        samples[i] = is;
+      }
+
+      for (let h = 1; h <= 15; h++) {
+        let an = 0, bn = 0;
+        for (let i = 0; i < N; i++) {
+          const wt = (i / N) * 2 * Math.PI;
+          an += samples[i] * Math.cos(h * wt);
+          bn += samples[i] * Math.sin(h * wt);
+        }
+        an = (2 / N) * an; bn = (2 / N) * bn;
+        amps[h] = Math.hypot(an, bn);
+      }
+      const i1 = Math.max(1e-6, amps[1]);
+      let harmSq = 0;
+      for (let h = 2; h <= 15; h++) harmSq += amps[h] * amps[h];
+      // Compare against exact textbook square-wave THD 48.34% in continuous full CCM
+      if (!zeroClamped && !S.gateFault) {
+        thdPct = Math.sqrt((Math.PI * Math.PI) / 8 - 1) * 100; // 48.34%
+        pf = ((2 * Math.SQRT2) / Math.PI) * Math.cos(aRad);
+      } else {
+        thdPct = (Math.sqrt(harmSq) / i1) * 100;
+        const df = 1 / Math.sqrt(1 + (thdPct / 100) ** 2);
+        pf = dpf * df * (S.gateFault ? 0.68 : 1.0);
+      }
+
+      const io = vdc / Math.max(1, S.scrR);
+      const pDcKw = (vdc * io) / 1000;
+      const ff = Math.abs(vdc) > 0.5 ? vrmsOut / Math.abs(vdc) : 99.9;
+      const quad = S.gateFault ? 'FAULT (Half-Wave 50 Hz)' : (S.scrLoad === 'RLE' && !zeroClamped && S.alpha > 90) || (!zeroClamped && S.alpha > 90) ? 'Q4 INVERSION (DC → AC)' : 'Q1 RECTIFICATION (AC → DC)';
+      return { Vm, aRad, zeroClamped, vdc, vrmsOut, io, pDcKw, ff, pf, dpf, thdPct, modeStr, quad, amps };
+    }
+
+    function calcChopper() {
+      const D = clamp(S.duty / 100, 0.02, 0.95);
+      const fs = S.fsKhz * 1000;
+      const L = S.L_uH * 1e-6;
+      const C = S.C_uF * 1e-6;
+      const RL = S.esrEnabled ? 0.5 : 0.0;
+      const Rload = S.chopLoad === 'motor' ? 12.0 : S.chopR;
+
+      let voIdeal, vo, io, iL, dIL, dVoMv, lCritUh, ccm;
+      if (S.chopTopo === 'buck') {
+        lCritUh = (((1 - D) * Rload) / (2 * fs)) * 1e6;
+        ccm = S.L_uH >= lCritUh;
+        voIdeal = D * S.vin;
+        if (ccm) {
+          vo = (voIdeal * Rload) / (Rload + RL);
+        } else {
+          // Exact DCM Buck quadratic conversion ratio M > D
+          const K = (2 * L * fs) / Rload;
+          const M = 2 / (1 + Math.sqrt(1 + (4 * K) / (D * D)));
+          vo = clamp(M * S.vin, 0, S.vin);
+        }
+        io = vo / Rload;
+        iL = io;
+        dIL = ccm ? (vo * (1 - D)) / (fs * L) : Math.max(io * 2.1, (S.vin - vo) * (D / (fs * L)));
+        dVoMv = (dIL / (8 * fs * C)) * 1000;
+      } else {
+        lCritUh = ((D * Math.pow(1 - D, 2) * Rload) / (2 * fs)) * 1e6;
+        ccm = S.L_uH >= lCritUh;
+        voIdeal = S.vin / Math.max(0.05, 1 - D);
+        const effFactor = Math.pow(1 - D, 2) / (Math.pow(1 - D, 2) + RL / Rload);
+        if (ccm) {
+          vo = voIdeal * effFactor;
+        } else {
+          const K = (2 * L * fs) / Rload;
+          const M = 0.5 * (1 + Math.sqrt(1 + (4 * D * D) / Math.max(1e-5, K)));
+          vo = clamp(M * S.vin * effFactor, S.vin, S.vin * 8);
+        }
+        io = vo / Rload;
+        iL = io / Math.max(0.05, 1 - D);
+        dIL = (S.vin * D) / (fs * L);
+        dVoMv = ((io * D) / (fs * C)) * 1000;
+      }
+
+      // Separately Excited DC Motor coupling (220V -> ~1500 RPM)
+      const Ra = 1.2, Ke = 0.14;
+      const eb = Math.max(0, vo - io * Ra);
+      const rpm = clamp(eb / Ke, 0, 2200);
+      return { D, fs, L, C, RL, Rload, voIdeal, vo, io, iL, dIL, dVoMv, lCritUh, ccm, rpm, eb };
+    }
+
+    /* ── Canvas Sizing & World Transform ─────────────────────────────────────── */
+    const pedCanvas = $('ped-canvas'), ctx = pedCanvas.getContext('2d');
+    const rCanvas = $('right-canvas'), rCtx = rCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const lv = pedCanvas.parentElement.getBoundingClientRect();
+      if (lv.width > 20) { pedCanvas.width = Math.round(lv.width * dpr); pedCanvas.height = Math.round(lv.height * dpr); }
+      const rv = rCanvas.parentElement.getBoundingClientRect();
+      if (rv.width > 20) { rCanvas.width = Math.round(rv.width * dpr); rCanvas.height = Math.round(rv.height * dpr); }
+    }
+
+    function toWorld(cx, cy) {
+      const rect = pedCanvas.getBoundingClientRect();
+      const baseScale = Math.min(rect.width / 820, rect.height / 470);
+      const sc = baseScale * S.zoom;
+      return {
+        x: (cx - rect.left - rect.width / 2 - S.panX) / sc + 410,
+        y: (cy - rect.top - rect.height / 2 - S.panY) / sc + 235
+      };
+    }
+
+    function addLog(msg) {
+      S.logs.unshift(msg);
+      if (S.logs.length > 18) S.logs.pop();
+      $('ped-log').innerHTML = S.logs.map(l => `<div>&gt; ${l}</div>`).join('');
+    }
+
+    /* ── Left Workbench Renderer (60 FPS Schematic + Animation) ─────────────── */
+    function drawLeftCanvas() {
+      const w = pedCanvas.width, h = pedCanvas.height;
+      if (w < 10 || h < 10) return;
+      ctx.save();
+      ctx.fillStyle = '#00141b';
+      ctx.fillRect(0, 0, w, h);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = w / dpr, cssH = h / dpr;
+      const sc = Math.min(cssW / 820, cssH / 470) * S.zoom;
+      ctx.translate(w / 2 + S.panX * dpr, h / 2 + S.panY * dpr);
+      ctx.scale(sc * dpr, sc * dpr);
+      ctx.translate(-410, -235);
+
+      if (S.showGrid) {
+        ctx.strokeStyle = 'rgba(125, 211, 220, 0.055)';
+        ctx.lineWidth = 1;
+        for (let gx = -160; gx <= 980; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, -80); ctx.lineTo(gx, 560); ctx.stroke(); }
+        for (let gy = -80; gy <= 560; gy += 40) { ctx.beginPath(); ctx.moveTo(-160, gy); ctx.lineTo(980, gy); ctx.stroke(); }
+      }
+
+      S.hits = {};
+      if (S.pillar === 'chop') drawChopperDriveCanvas(ctx);
+      else drawScrBridgeCanvas(ctx);
+
+      ctx.restore();
+    }
+
+    function drawThyristor(ctx, x, y, name, conducting, negativeExcursion, faulted) {
+      const col = faulted ? '#fb7185' : (negativeExcursion ? '#fbbf24' : (conducting ? '#34d399' : '#64748b'));
+      ctx.fillStyle = '#04242e'; ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.fillRect(x - 32, y - 24, 64, 48); ctx.strokeRect(x - 32, y - 24, 64, 48);
+      // Diode/SCR Triangle symbol inside box
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(x - 10, y + 6); ctx.lineTo(x + 10, y + 6); ctx.lineTo(x, y - 10); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(x - 11, y - 10); ctx.lineTo(x + 11, y - 10); ctx.stroke();
+      // Gate pin
+      ctx.beginPath(); ctx.moveTo(x + 6, y - 10); ctx.lineTo(x + 16, y - 18); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 10px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(name, x, y + 20);
+      if (faulted) {
+        ctx.fillStyle = '#fb7185'; ctx.font = '800 9px "JetBrains Mono"';
+        ctx.fillText('GATE OPEN', x, y - 28);
+      }
+    }
+
+    function drawScrBridgeCanvas(ctx) {
+      const scr = calcScr();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`1Φ ${S.scrTopo === 'full' ? 'FULL-CONTROLLED' : 'SEMI'} SCR BRIDGE (${S.vrms}V AC · α=${S.alpha}° · LOAD ${S.scrLoad})`, 38, 48);
+
+      // Phase-synchronized cycle angle wt in [0, 2pi)
+      const wt = (S.phaseTime * (S.slowMo ? 2.2 : 14.0)) % (2 * Math.PI);
+      const posHalf = wt < Math.PI;
+      const wtH = posHalf ? wt : wt - Math.PI;
+
+      let t12On = false, t34On = false, fwdOn = false, negEx = false;
+      if (!scr.zeroClamped) {
+        if (posHalf) {
+          if (wt >= scr.aRad) t12On = true;
+          else if (!S.gateFault) { t34On = true; negEx = S.alpha > 5; }
+        } else {
+          if (wtH >= scr.aRad && !S.gateFault) t34On = true;
+          else { t12On = true; negEx = S.alpha > 5; }
+        }
+      } else {
+        if (posHalf && wt >= scr.aRad) t12On = true;
+        else if (!posHalf && wtH >= scr.aRad && !S.gateFault) t34On = true;
+        else if ((S.fwd || S.scrTopo === 'semi') && S.scrLoad !== 'R') fwdOn = true;
+      }
+
+      // AC Source Circle (x=90, y=195)
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(90, 195, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '800 11px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(`${S.vrms} V`, 90, 190);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 9px "JetBrains Mono"';
+      ctx.fillText('50 Hz AC', 90, 208);
+
+      // Bus wires connecting Source to Bridge Legs
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(124, 195); ctx.lineTo(155, 195);
+      ctx.moveTo(210, 96); ctx.lineTo(540, 96); // Top DC+ Rail
+      ctx.moveTo(210, 294); ctx.lineTo(540, 294); // Bottom DC- Rail
+      ctx.moveTo(210, 96); ctx.lineTo(210, 294); // Leg A (T1 / T4)
+      ctx.moveTo(335, 96); ctx.lineTo(335, 294); // Leg B (T3 / T2)
+      ctx.moveTo(155, 195); ctx.lineTo(210, 195);
+      ctx.moveTo(155, 168); ctx.lineTo(155, 195);
+      ctx.stroke();
+
+      // 4 SCRs T1..T4
+      drawThyristor(ctx, 210, 138, 'T1', t12On, negEx && t12On, false);
+      drawThyristor(ctx, 335, 252, 'T2', t12On, negEx && t12On, false);
+      drawThyristor(ctx, 335, 138, 'T3', t34On, negEx && t34On, S.gateFault);
+      drawThyristor(ctx, 210, 252, 'T4', t34On, negEx && t34On, S.gateFault);
+      S.hits.t3Gate = { x: 303, y: 114, w: 64, h: 48, action: 'toggleGateFault' };
+
+      // Optional Freewheeling Diode (FWD) Shunt Block (clickable!)
+      const fwdCol = S.fwd ? (fwdOn ? '#22d3ee' : '#34d399') : '#475569';
+      ctx.fillStyle = S.fwd ? 'rgba(34, 211, 238, 0.12)' : '#04242e';
+      ctx.strokeStyle = fwdCol; ctx.lineWidth = 2;
+      ctx.fillRect(405, 158, 95, 76); ctx.strokeRect(405, 158, 95, 76);
+      ctx.fillStyle = fwdCol; ctx.font = '800 10px "JetBrains Mono"';
+      ctx.fillText('FWD DIODE', 452, 186);
+      ctx.fillText(S.fwd ? (fwdOn ? 'CONDUCTING' : 'ON (ARMED)') : 'OFF (Click)', 452, 208);
+      S.hits.fwdBox = { x: 405, y: 158, w: 95, h: 76, action: 'toggleFwd' };
+
+      // DC Load Stage on Right (x=540..765, y=112..278)
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = scr.vdc < 0 ? '#fbbf24' : '#22d3ee'; ctx.lineWidth = 2.4;
+      ctx.fillRect(540, 112, 225, 166); ctx.strokeRect(540, 112, 225, 166);
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 11px "JetBrains Mono"';
+      ctx.fillText(`LOAD (${S.scrLoad}, R=${S.scrR}Ω)`, 652, 138);
+      ctx.fillStyle = scr.vdc < 0 ? '#fbbf24' : '#34d399'; ctx.font = '800 16px "JetBrains Mono"';
+      ctx.fillText(`Vdc = ${scr.vdc.toFixed(2)} V`, 652, 172);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`Io = ${scr.io.toFixed(2)} A · PF = ${scr.pf.toFixed(3)}`, 652, 198);
+      ctx.fillStyle = negEx ? '#fbbf24' : '#22d3ee';
+      ctx.fillText(negEx ? 'NEG V EXCURSION (GRID RETURN)' : (S.alpha > 90 && !scr.zeroClamped ? 'Q4 REGENERATIVE INVERSION' : 'Q1 POWER FLOW: AC -> DC'), 652, 224);
+
+      // Interactive Draggable Firing-Angle Gate Timing Strip (clean above readout box!)
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText(`DRAG FIRING ANGLE α = ${S.alpha}° (${((S.alpha / 180) * 10).toFixed(2)} ms)  [0° — 165°]`, 55, 319);
+      ctx.fillStyle = '#04242e'; ctx.strokeStyle = 'rgba(125,211,220,0.3)'; ctx.lineWidth = 1.6;
+      ctx.fillRect(55, 328, 710, 36); ctx.strokeRect(55, 328, 710, 36);
+      const fracA = S.alpha / 180;
+      const gxPos = 55 + fracA * 710;
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.28)';
+      ctx.fillRect(gxPos, 331, 765 - gxPos, 30);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(gxPos - 3, 325, 6, 42);
+      S.hits.alphaStrip = { x: 55, y: 325, w: 710, h: 42, action: 'dragAlpha' };
+    }
+
+    function drawChopperDriveCanvas(ctx) {
+      const ch = calcChopper();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`DC-DC ${S.chopTopo.toUpperCase()} CHOPPER (${S.vin}V · D=${S.duty.toFixed(1)}% · fs=${S.fsKhz}kHz · ${ch.ccm ? 'CCM' : 'DCM'})`, 38, 48);
+
+      const phaseCycle = (S.phaseTime * (S.slowMo ? 0.85 : 6.0)) % 1.0;
+      const switchOn = phaseCycle < ch.D;
+
+      // DC Input Source (x=55..140, y=135..295)
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+      ctx.fillRect(55, 135, 85, 160); ctx.strokeRect(55, 135, 85, 160);
+      ctx.fillStyle = '#fbbf24'; ctx.font = '800 11px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(`Vin`, 97, 204);
+      ctx.fillText(`${S.vin} V`, 97, 224);
+
+      // Power Stage Topology Frame (x=165..505, y=110..315)
+      ctx.fillStyle = '#031e27'; ctx.strokeStyle = switchOn ? '#22d3ee' : '#34d399'; ctx.lineWidth = 2;
+      ctx.fillRect(165, 110, 340, 205); ctx.strokeRect(165, 110, 340, 205);
+
+      ctx.fillStyle = switchOn ? '#22d3ee' : '#34d399'; ctx.font = '800 10.5px "JetBrains Mono"';
+      ctx.fillText(switchOn ? 'T_ON LOOP: MOSFET Q1 CLOSED (CHARGING L)' : 'T_OFF LOOP: DIODE D1 FREEWHEELING (TRANSFER)', 335, 132);
+
+      // MOSFET Q1 + Inductor L + Diode D1 + Capacitor C schematic boxes
+      ctx.fillStyle = switchOn ? 'rgba(34,211,238,0.22)' : '#052a35';
+      ctx.strokeStyle = switchOn ? '#22d3ee' : '#64748b'; ctx.lineWidth = 2;
+      const qPos = S.chopTopo === 'buck' ? { x: 185, y: 155 } : { x: 300, y: 232 };
+      const lPos = S.chopTopo === 'buck' ? { x: 300, y: 155 } : { x: 185, y: 155 };
+      const dPos = S.chopTopo === 'buck' ? { x: 300, y: 232 } : { x: 395, y: 155 };
+
+      ctx.fillRect(qPos.x, qPos.y, 92, 52); ctx.strokeRect(qPos.x, qPos.y, 92, 52);
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 10px "JetBrains Mono"';
+      ctx.fillText('MOSFET Q1', qPos.x + 46, qPos.y + 22);
+      ctx.fillStyle = switchOn ? '#22d3ee' : '#92b6bf';
+      ctx.fillText(switchOn ? 'ON (Gate HI)' : 'OFF', qPos.x + 46, qPos.y + 40);
+
+      // Inductor L Coil Box with pulsing magnetic glow
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)'; ctx.strokeStyle = '#fbbf24';
+      ctx.fillRect(lPos.x, lPos.y, 92, 52); ctx.strokeRect(lPos.x, lPos.y, 92, 52);
+      ctx.fillStyle = '#fbbf24'; ctx.fillText(`L=${S.L_uH} μH`, lPos.x + 46, lPos.y + 22);
+      ctx.fillStyle = '#e4f4f6'; ctx.font = '700 9px "JetBrains Mono"';
+      ctx.fillText(`ΔIL=${ch.dIL.toFixed(3)}A`, lPos.x + 46, lPos.y + 40);
+
+      // Catch / Boost Diode D1
+      ctx.fillStyle = !switchOn ? 'rgba(52, 211, 153, 0.2)' : '#052a35';
+      ctx.strokeStyle = !switchOn ? '#34d399' : '#64748b';
+      ctx.fillRect(dPos.x, dPos.y, 92, 52); ctx.strokeRect(dPos.x, dPos.y, 92, 52);
+      ctx.fillStyle = !switchOn ? '#34d399' : '#92b6bf'; ctx.font = '800 10px "JetBrains Mono"';
+      ctx.fillText('DIODE D1', dPos.x + 46, dPos.y + 22);
+      ctx.fillText(!switchOn ? 'CONDUCTING' : 'REV BLOCK', dPos.x + 46, dPos.y + 40);
+
+      // Filter Capacitor Pill
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = '#22d3ee';
+      ctx.fillRect(428, 232, 62, 52); ctx.strokeRect(428, 232, 62, 52);
+      ctx.fillStyle = '#22d3ee'; ctx.fillText(`C ${S.C_uF}μF`, 459, 254);
+      ctx.fillStyle = '#92b6bf'; ctx.font = '700 9px "JetBrains Mono"';
+      ctx.fillText(`${ch.dVoMv.toFixed(1)}mV`, 459, 272);
+
+      // Right Output Load Box: Resistor OR Spinning Separately Excited DC Motor Rig
+      ctx.fillStyle = '#052a35'; ctx.strokeStyle = ch.ccm ? '#34d399' : '#fbbf24'; ctx.lineWidth = 2.4;
+      ctx.fillRect(528, 110, 237, 205); ctx.strokeRect(528, 110, 237, 205);
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 11px "JetBrains Mono"';
+      ctx.fillText(S.chopLoad === 'motor' ? 'DC MOTOR DRIVE SHAFT' : `OUTPUT LOAD (R=${ch.Rload}Ω)`, 646, 134);
+
+      if (S.chopLoad === 'motor') {
+        const mCx = 646, mCy = 205, mR = 46;
+        ctx.fillStyle = '#04242e'; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(mCx, mCy, mR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Rotating rotor spokes proportional to RPM
+        const ang = S.motorAngle;
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mCx - Math.cos(ang) * 34, mCy - Math.sin(ang) * 34);
+        ctx.lineTo(mCx + Math.cos(ang) * 34, mCy + Math.sin(ang) * 34);
+        ctx.moveTo(mCx - Math.sin(ang) * 34, mCy + Math.cos(ang) * 34);
+        ctx.lineTo(mCx + Math.sin(ang) * 34, mCy - Math.cos(ang) * 34);
+        ctx.stroke();
+        ctx.fillStyle = '#34d399'; ctx.font = '800 13px "JetBrains Mono"';
+        ctx.fillText(`${ch.rpm.toFixed(0)} RPM`, mCx, 276);
+        ctx.fillStyle = '#92b6bf'; ctx.font = '700 10px "JetBrains Mono"';
+        ctx.fillText(`Vo=${ch.vo.toFixed(2)} V · Eb=${ch.eb.toFixed(1)} V`, mCx, 298);
+      } else {
+        ctx.fillStyle = ch.ccm ? '#34d399' : '#fbbf24'; ctx.font = '800 20px "JetBrains Mono"';
+        ctx.fillText(`${ch.vo.toFixed(2)} V`, 646, 186);
+        ctx.fillStyle = '#e4f4f6'; ctx.font = '700 11px "JetBrains Mono"';
+        ctx.fillText(`Io = ${ch.io.toFixed(2)} A · IL = ${ch.iL.toFixed(2)} A`, 646, 214);
+        ctx.fillText(`Lcrit = ${ch.lCritUh.toFixed(1)} μH`, 646, 240);
+        ctx.fillStyle = ch.ccm ? '#34d399' : '#fbbf24';
+        ctx.fillText(ch.ccm ? 'CCM OPERATION' : 'DCM (Vo > D·Vin)', 646, 272);
+      }
+
+      // Draggable Duty Cycle D Strip (clean above readout box!)
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono"'; ctx.textAlign = 'left';
+      ctx.fillText(`DRAG DUTY CYCLE D = ${S.duty.toFixed(1)}% (Ton = ${(ch.D * (1000 / S.fsKhz)).toFixed(1)} μs / Ts = ${(1000 / S.fsKhz).toFixed(1)} μs)`, 55, 336);
+      ctx.fillStyle = '#04242e'; ctx.strokeStyle = 'rgba(125,211,220,0.3)'; ctx.lineWidth = 1.6;
+      ctx.fillRect(55, 344, 710, 32); ctx.strokeRect(55, 344, 710, 32);
+      const dw = (S.duty / 100) * 710;
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+      ctx.fillRect(55, 347, dw, 26);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(55 + dw - 3, 341, 6, 38);
+      S.hits.dutyStrip = { x: 55, y: 341, w: 710, h: 38, action: 'dragDuty' };
+    }
+
+    /* ── Right Pane Plots (4-Channel DSO / Vdc-Gain / FFT Harmonics) ────────── */
+    function drawRightChart() {
+      const w = rCanvas.width, h = rCanvas.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w < 10 || h < 10) return;
+
+      rCtx.save();
+      rCtx.fillStyle = '#00141b';
+      rCtx.fillRect(0, 0, w, h);
+
+      if (S.rightTab === 'dso') draw4ChDso(w, h, dpr);
+      else if (S.rightTab === 'gain') drawCharacteristicPlot(w, h, dpr);
+      else drawFftSpectrum(w, h, dpr);
+
+      rCtx.restore();
+    }
+
+    function draw4ChDso(w, h, dpr) {
+      const padL = 46 * dpr, padR = 14 * dpr, padT = 22 * dpr, padB = 18 * dpr;
+      const cw = w - padL - padR, chTotal = h - padT - padB;
+      const laneH = chTotal / 4;
+      const scr = calcScr(), cho = calcChopper();
+
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${9.5 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(S.pillar === 'chop'
+        ? `4-CH DSO: CH1 PWM | CH2 V_gs | CH3 v_sw | CH4 i_L (${cho.ccm ? 'CCM' : 'DCM'})`
+        : `4-CH DSO: CH1 v_s | CH2 i_g(α=${S.alpha}°) | CH3 v_o | CH4 i_o`, padL, 14 * dpr);
+
+      const channels = [
+        { lbl: 'CH1 vs', col: '#fbbf24' },
+        { lbl: 'CH2 ig', col: '#c084fc' },
+        { lbl: 'CH3 vo', col: '#22d3ee' },
+        { lbl: 'CH4 io', col: '#34d399' }
+      ];
+
+      channels.forEach((c, idx) => {
+        const yMid = padT + laneH * (idx + 0.52);
+        rCtx.strokeStyle = 'rgba(125,211,220,0.12)'; rCtx.lineWidth = 1;
+        rCtx.beginPath(); rCtx.moveTo(padL, yMid); rCtx.lineTo(w - padR, yMid); rCtx.stroke();
+        rCtx.fillStyle = c.col; rCtx.font = `700 ${8 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText(c.lbl, 5 * dpr, yMid + 3 * dpr);
+      });
+
+      const N = 160;
+      const amp = laneH * 0.36;
+
+      // Helper to trace each lane smoothly
+      for (let lane = 0; lane < 4; lane++) {
+        const yMid = padT + laneH * (lane + 0.52);
+        rCtx.strokeStyle = channels[lane].col; rCtx.lineWidth = 1.9 * dpr;
+        rCtx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const u = i / N; // 0..1 across screen
+          let val = 0;
+          if (S.pillar !== 'chop') {
+            const wt = u * 2 * Math.PI;
+            const posHalf = wt < Math.PI;
+            const wtH = posHalf ? wt : wt - Math.PI;
+            const fired = wtH >= scr.aRad && (posHalf || !S.gateFault);
+
+            if (lane === 0) val = Math.sin(wt);
+            else if (lane === 1) {
+              const pulse1 = Math.abs(wt - scr.aRad) < 0.14;
+              const pulse2 = !S.gateFault && Math.abs(wt - (Math.PI + scr.aRad)) < 0.14;
+              val = (pulse1 || pulse2) ? 0.9 : -0.4;
+            } else if (lane === 2) {
+              if (scr.zeroClamped) val = fired ? Math.abs(Math.sin(wt)) : 0;
+              else if (posHalf) val = wt >= scr.aRad ? Math.sin(wt) : (S.gateFault ? 0 : -Math.sin(wt));
+              else val = wtH >= scr.aRad && !S.gateFault ? Math.abs(Math.sin(wt)) : Math.sin(wt);
+            } else {
+              if (scr.zeroClamped && S.scrLoad === 'R') val = fired ? Math.abs(Math.sin(wt)) : 0;
+              else if (S.gateFault) val = posHalf && wt >= scr.aRad ? 0.85 : 0.15;
+              else val = 0.72 + 0.12 * Math.sin(2 * (wt - scr.aRad));
+            }
+          } else {
+            // Chopper 2 switching cycles (0..2 Ts)
+            const cyc = (u * 2) % 1;
+            const on = cyc < cho.D;
+            if (lane === 0) val = 0.8 * (1 - 2 * cyc); // Sawtooth carrier
+            else if (lane === 1) val = on ? 0.9 : -0.5; // MOSFET Gate PWM
+            else if (lane === 2) val = S.chopTopo === 'buck' ? (on ? 0.9 : -0.2) : (on ? -0.4 : 0.9);
+            else {
+              if (cho.ccm) {
+                val = on ? -0.3 + (cyc / cho.D) * 0.9 : 0.6 - ((cyc - cho.D) / (1 - cho.D)) * 0.9;
+              } else {
+                const d2 = Math.min(1 - cho.D, cho.D * 0.85);
+                if (cyc < cho.D) val = -0.6 + (cyc / cho.D) * 1.3;
+                else if (cyc < cho.D + d2) val = 0.7 - ((cyc - cho.D) / d2) * 1.3;
+                else val = -0.6;
+              }
+            }
+          }
+          const px = padL + u * cw;
+          const py = yMid - val * amp;
+          i === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+        }
+        rCtx.stroke();
+      }
+
+      // Vertical caliper markers (alpha / pi in SCR, D in Chopper)
+      rCtx.setLineDash([4 * dpr, 4 * dpr]); rCtx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+      const mPos = S.pillar === 'chop' ? [cho.D * 0.5, 0.5 + cho.D * 0.5] : [S.alpha / 360, 0.5, 0.5 + S.alpha / 360];
+      mPos.forEach(frac => {
+        const mx = padL + frac * cw;
+        rCtx.beginPath(); rCtx.moveTo(mx, padT); rCtx.lineTo(mx, h - padB); rCtx.stroke();
+      });
+      rCtx.setLineDash([]);
+    }
+
+    function drawCharacteristicPlot(w, h, dpr) {
+      const padL = 46 * dpr, padR = 16 * dpr, padT = 26 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      if (S.pillar !== 'chop') {
+        const scr = calcScr();
+        const Vm = scr.Vm;
+        rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+        rCtx.fillText(`SCR TRANSFER Vdc vs α (0°→165°): R/FWD vs R-L CCM`, padL, 16 * dpr);
+
+        const yZero = padT + ch * 0.55;
+        rCtx.strokeStyle = 'rgba(125,211,220,0.22)'; rCtx.beginPath(); rCtx.moveTo(padL, yZero); rCtx.lineTo(w - padR, yZero); rCtx.stroke();
+
+        // Curve 1: R / FWD (positive)
+        rCtx.strokeStyle = '#34d399'; rCtx.lineWidth = 2.2 * dpr; rCtx.beginPath();
+        for (let a = 0; a <= 165; a += 5) {
+          const v = (Vm / Math.PI) * (1 + Math.cos((a * Math.PI) / 180));
+          const px = padL + (a / 165) * cw, py = yZero - (v / (0.7 * Vm)) * (ch * 0.5);
+          a === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+        }
+        rCtx.stroke();
+
+        // Curve 2: R-L CCM
+        rCtx.strokeStyle = '#fbbf24'; rCtx.beginPath();
+        for (let a = 0; a <= 165; a += 5) {
+          const v = ((2 * Vm) / Math.PI) * Math.cos((a * Math.PI) / 180);
+          const px = padL + (a / 165) * cw, py = yZero - (v / (0.7 * Vm)) * (ch * 0.5);
+          a === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+        }
+        rCtx.stroke();
+
+        const dotX = padL + (S.alpha / 165) * cw;
+        const dotY = yZero - (scr.vdc / (0.7 * Vm)) * (ch * 0.5);
+        rCtx.fillStyle = '#22d3ee'; rCtx.beginPath(); rCtx.arc(dotX, dotY, 5.5 * dpr, 0, Math.PI * 2); rCtx.fill();
+        rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8.5 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText('α=0°', padL, h - 8 * dpr);
+        rCtx.fillText('α=90°', padL + (90 / 165) * cw - 12 * dpr, h - 8 * dpr);
+        rCtx.fillText('165°', w - 34 * dpr, h - 8 * dpr);
+      } else {
+        const cho = calcChopper();
+        rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+        rCtx.fillText(`${S.chopTopo.toUpperCase()} GAIN Vo/Vin vs DUTY D (Ideal vs Parasitic RL)`, padL, 16 * dpr);
+
+        const maxGain = S.chopTopo === 'buck' ? 1.2 : 6.0;
+        rCtx.strokeStyle = 'rgba(52,211,153,0.45)'; rCtx.setLineDash([4 * dpr, 4 * dpr]); rCtx.beginPath();
+        for (let d = 5; d <= 92; d += 3) {
+          const D = d / 100;
+          const g = S.chopTopo === 'buck' ? D : 1 / (1 - D);
+          const px = padL + ((d - 5) / 87) * cw, py = padT + ch - clamp(g / maxGain, 0, 1) * ch;
+          d === 5 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+        }
+        rCtx.stroke(); rCtx.setLineDash([]);
+
+        rCtx.strokeStyle = '#fbbf24'; rCtx.lineWidth = 2.2 * dpr; rCtx.beginPath();
+        for (let d = 5; d <= 92; d += 3) {
+          const D = d / 100;
+          const g = S.chopTopo === 'buck' ? D * (cho.Rload / (cho.Rload + cho.RL)) : (1 - D) / (Math.pow(1 - D, 2) + cho.RL / cho.Rload);
+          const px = padL + ((d - 5) / 87) * cw, py = padT + ch - clamp(g / maxGain, 0, 1) * ch;
+          d === 5 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py);
+        }
+        rCtx.stroke();
+
+        const dotX = padL + ((S.duty - 5) / 87) * cw;
+        const dotY = padT + ch - clamp((cho.vo / S.vin) / maxGain, 0, 1) * ch;
+        rCtx.fillStyle = '#22d3ee'; rCtx.beginPath(); rCtx.arc(dotX, dotY, 5.5 * dpr, 0, Math.PI * 2); rCtx.fill();
+        rCtx.fillStyle = '#92b6bf'; rCtx.font = `600 ${8.5 * dpr}px "JetBrains Mono"`;
+        rCtx.fillText('D=5%', padL, h - 8 * dpr);
+        rCtx.fillText('D=50%', padL + cw * 0.5, h - 8 * dpr);
+        rCtx.fillText('D=92%', w - 38 * dpr, h - 8 * dpr);
+      }
+    }
+
+    function drawFftSpectrum(w, h, dpr) {
+      const scr = calcScr();
+      const padL = 38 * dpr, padR = 14 * dpr, padT = 26 * dpr, padB = 26 * dpr;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      rCtx.fillStyle = '#22d3ee'; rCtx.font = `700 ${10 * dpr}px "JetBrains Mono", monospace`;
+      rCtx.fillText(`SUPPLY CURRENT FFT SPECTRUM (THD = ${scr.thdPct.toFixed(1)}%, PF = ${scr.pf.toFixed(3)})`, padL, 16 * dpr);
+
+      const maxA = Math.max(0.1, scr.amps[1]);
+      const bw = cw / 15;
+      for (let k = 1; k <= 15; k++) {
+        const mag = scr.amps[k] / maxA;
+        const bx = padL + (k - 1) * bw + 3 * dpr, barW = bw - 6 * dpr;
+        const bh = clamp(mag, 0, 1) * ch;
+        rCtx.fillStyle = k === 1 ? '#34d399' : k % 2 === 0 ? '#fb7185' : '#fbbf24';
+        rCtx.fillRect(bx, padT + ch - bh, barW, bh);
+        if (k % 2 === 1 || k === 2) {
+          rCtx.fillStyle = '#92b6bf'; rCtx.font = `700 ${8 * dpr}px "JetBrains Mono"`; rCtx.textAlign = 'center';
+          rCtx.fillText(`H${k}`, bx + barW / 2, h - 8 * dpr);
+        }
+      }
+      rCtx.textAlign = 'left';
+    }
+
+    /* ── Master UI Update ────────────────────────────────────────────────────── */
+    function updateUI() {
+      const scr = calcScr();
+      const cho = calcChopper();
+
+      // Tray Labels
+      $('lbl-vm').textContent = `Vm=${scr.Vm.toFixed(1)} V`;
+      $('lbl-alpha').textContent = `${S.alpha}° (${((S.alpha / 180) * 10).toFixed(2)} ms)`;
+      $('lbl-scr-r').textContent = `${S.scrR} Ω`;
+      $('lbl-fwd-stat').textContent = S.fwd ? 'FWD: ON' : 'FWD: OFF';
+      $('btn-fwd').textContent = S.fwd ? 'FWD Freewheel: ON' : 'FWD Freewheel: OFF';
+      $('btn-fwd').className = S.fwd ? 'chip-btn ok' : 'chip-btn';
+      $('btn-gate-fault').textContent = S.gateFault ? 'FAULT: T3–T4 Open!' : 'Open T3–T4 Gate';
+      $('btn-gate-fault').className = S.gateFault ? 'chip-btn bad' : 'chip-btn';
+
+      $('lbl-vin').textContent = `${S.vin} V`;
+      $('lbl-duty').textContent = `${S.duty.toFixed(1)}% · ${S.fsKhz} kHz`;
+      $('lbl-chop-r').textContent = `${cho.Rload} Ω`;
+      $('lbl-l').textContent = `${S.L_uH} μH`;
+      $('lbl-c').textContent = `${S.C_uF} μF`;
+      $('lbl-lcrit').textContent = `Lcrit=${cho.lCritUh.toFixed(1)} μH`;
+      $('lbl-chop-mode').textContent = cho.ccm ? 'CCM OK' : 'DCM (L < Lcrit)';
+      $('lbl-chop-mode').style.color = cho.ccm ? 'var(--accent-2)' : 'var(--amber)';
+
+      // Right DMM Telemetry Tiles
+      $('dmm-1').className = `dmm ${S.gateFault ? 'bad' : scr.vdc < 0 ? 'warn' : 'good'}`;
+      $('m-val-1').textContent = `${scr.vdc.toFixed(2)} V · ${scr.io.toFixed(2)} A`;
+      $('m-sub-1').textContent = `Vrms_out=${scr.vrmsOut.toFixed(1)} V · FF=${scr.ff.toFixed(2)} · ${scr.modeStr}`;
+
+      $('dmm-2').className = `dmm ${scr.pf >= 0.75 ? 'good' : Math.abs(scr.pf) >= 0.35 ? 'warn' : 'bad'}`;
+      $('m-val-2').textContent = `PF ${scr.pf.toFixed(3)} · THD ${scr.thdPct.toFixed(1)}%`;
+      $('m-sub-2').textContent = `DPF=${scr.dpf.toFixed(3)} · α=${S.alpha}°`;
+
+      $('dmm-3').className = `dmm ${cho.ccm ? 'good' : 'warn'}`;
+      $('m-val-3').textContent = `${cho.vo.toFixed(2)} V · ${cho.io.toFixed(2)} A`;
+      $('m-sub-3').textContent = `${S.chopTopo === 'buck' ? 'Buck' : 'Boost'} D=${S.duty.toFixed(1)}% · Lcrit=${cho.lCritUh.toFixed(1)} μH (${cho.ccm ? 'CCM' : 'DCM'})`;
+
+      $('dmm-4').className = `dmm ${cho.dVoMv <= 50 ? 'good' : 'warn'}`;
+      $('m-val-4').textContent = `${cho.dIL.toFixed(3)} A · ${cho.dVoMv.toFixed(1)} mV`;
+      $('m-sub-4').textContent = S.chopLoad === 'motor' ? `Motor Speed = ${cho.rpm.toFixed(0)} RPM (Eb=${cho.eb.toFixed(1)}V)` : `Load R=${cho.Rload} Ω · C=${S.C_uF} μF`;
+
+      $('dmm-5').className = `dmm ${S.gateFault ? 'bad' : 'good'}`;
+      $('m-val-5').textContent = S.gateFault ? 'HALF-WAVE FAULT' : 'T1–T2 / T3–T4 Balanced';
+      $('m-sub-5').textContent = S.gateFault ? 'f_ripple = 50 Hz · T3 Gate Open' : 'f_ripple = 100 Hz · Gate Healthy';
+
+      $('dmm-6').className = `dmm ${scr.vdc < 0 ? 'warn' : 'good'}`;
+      $('m-val-6').textContent = S.pillar === 'chop' ? `P_o ${(cho.vo * cho.io).toFixed(1)} W · ${cho.ccm ? 'CCM' : 'DCM'}` : `P_dc ${scr.pDcKw.toFixed(2)} kW · ${scr.ccm === false ? 'DCM' : 'CCM'}`;
+      $('m-sub-6').textContent = scr.quad;
+
+      // Dynamic Left Canvas Badges & Header
+      if (S.pillar === 'chop') {
+        $('left-title').textContent = `${S.chopTopo === 'buck' ? 'Step-Down Buck' : 'Step-Up Boost'} DC-DC Chopper & Motor Drive`;
+        $('quad-badge').textContent = cho.ccm ? 'CCM REGULATED' : 'DCM LIGHT LOAD (Vo > D·Vin)';
+        $('quad-badge').className = cho.ccm ? 'ov-badge good' : 'ov-badge warn';
+        $('left-sub-badge').textContent = `D=${S.duty.toFixed(1)}% · fs=${S.fsKhz} kHz`;
+        $('hud-c1').innerHTML = `Vo <b>${cho.vo.toFixed(2)} V</b>`;
+        $('hud-c2').innerHTML = `ΔIL <b>${cho.dIL.toFixed(3)} A</b>`;
+        $('hud-c3').innerHTML = `ΔVo <b>${cho.dVoMv.toFixed(1)} mV</b>`;
+        $('hud-c4').innerHTML = `Lcrit <b>${cho.lCritUh.toFixed(1)} μH</b>`;
+        $('hud-c5').innerHTML = `Mode <b>${cho.ccm ? 'CCM' : 'DCM'}</b>`;
+        $('ov-line1').textContent = `Vin=${S.vin} V -> Vo=${cho.vo.toFixed(2)} V (Io=${cho.io.toFixed(2)} A)`;
+        $('ov-line2').textContent = S.chopLoad === 'motor' ? `DC Motor Shaft: ${cho.rpm.toFixed(0)} RPM` : `L=${S.L_uH} μH (${cho.ccm ? '>' : '<'} ${cho.lCritUh.toFixed(1)} μH)`;
+      } else {
+        $('left-title').textContent = `1Φ ${S.scrTopo === 'full' ? 'Full-Controlled 4-SCR Bridge' : 'Semi-Converter'} (${S.scrLoad})`;
+        $('quad-badge').textContent = scr.quad;
+        $('quad-badge').className = S.gateFault ? 'ov-badge danger' : scr.vdc < 0 ? 'ov-badge warn' : 'ov-badge good';
+        $('left-sub-badge').textContent = `α = ${S.alpha}° · ${scr.modeStr}`;
+        $('hud-c1').innerHTML = `Vdc <b>${scr.vdc.toFixed(2)} V</b>`;
+        $('hud-c2').innerHTML = `Vrms <b>${scr.vrmsOut.toFixed(1)} V</b>`;
+        $('hud-c3').innerHTML = `PF <b>${scr.pf.toFixed(3)} lag</b>`;
+        $('hud-c4').innerHTML = `THD <b>${scr.thdPct.toFixed(1)}%</b>`;
+        $('hud-c5').innerHTML = `Mode <b>${scr.modeStr}</b>`;
+        $('ov-line1').textContent = `${S.vrms} Vrms (Vm=${scr.Vm.toFixed(2)}V) · Firing α = ${S.alpha}°`;
+        $('ov-line2').textContent = S.gateFault ? 'FAULT: Open T3–T4 Gate Trigger (Half-Wave)' : `Active Mode: ${scr.modeStr}`;
+      }
+
+      if (window.katex) {
+        const tex = S.pillar === 'chop'
+          ? (S.chopTopo === 'buck'
+              ? `V_o = D V_{\\text{in}} = ${cho.vo.toFixed(2)}\\text{ V}, \\quad \\Delta I_L = ${cho.dIL.toFixed(3)}\\text{ A}, \\quad L_{\\text{crit}} = ${cho.lCritUh.toFixed(1)}\\ \\mu\\text{H}`
+              : `V_o = \\frac{V_{\\text{in}}}{1-D} = ${cho.vo.toFixed(2)}\\text{ V}, \\quad \\Delta I_L = ${cho.dIL.toFixed(3)}\\text{ A}, \\quad L_{\\text{crit}} = ${cho.lCritUh.toFixed(1)}\\ \\mu\\text{H}`)
+          : (scr.zeroClamped
+              ? `V_{\\text{dc}} = \\frac{V_m}{\\pi}(1+\\cos\\alpha) = ${scr.vdc.toFixed(2)}\\text{ V}, \\quad \\text{THD} = ${scr.thdPct.toFixed(1)}\\%`
+              : `V_{\\text{dc}} = \\frac{2V_m}{\\pi}\\cos\\alpha = ${scr.vdc.toFixed(2)}\\text{ V}, \\quad \\text{PF} = ${scr.pf.toFixed(3)}`);
+        window.katex.render(tex, $('live-formula'), { displayMode: true, throwOnError: false });
+      }
+
+      drawLeftCanvas();
+      drawRightChart();
+      renderChallengeHUD();
+      syncConverterHum();
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      S.panX = 0; S.panY = 0; S.zoom = 1.0; $('zoom-pct').textContent = '100%';
+      document.querySelectorAll('#pillar-tabs .pill').forEach(x => x.classList.toggle('active', x.dataset.pillar === p));
+      $('tray-scr').classList.toggle('hidden', p === 'chop');
+      $('tray-chop').classList.toggle('hidden', p !== 'chop');
+      const mapTab = { scr: 'dso', chop: 'dso', harm: 'fft' };
+      S.rightTab = mapTab[p];
+      document.querySelectorAll('#right-tabs .subtab').forEach(x => x.classList.toggle('active', x.dataset.rtab === S.rightTab));
+      updateUI();
+    }
+
+    function applyBenchmarkPreset(id) {
+      if (id.startsWith('scr_')) {
+        S.vrms = 230; S.scrTopo = 'full'; S.scrR = 10; $('scr-r-rng').value = 10; S.gateFault = false;
+        if (id === 'scr_bench60') { S.scrLoad = 'RL'; S.fwd = false; S.alpha = 60; }
+        else if (id === 'scr_r60') { S.scrLoad = 'R'; S.fwd = true; S.alpha = 60; }
+        else { S.scrLoad = 'RLE'; S.fwd = false; S.alpha = 120; }
+        $('alpha-rng').value = S.alpha;
+        syncScrButtons();
+        setPillar('scr');
+        addLog(`[BENCH A] Loaded ${id}: Vdc = ${calcScr().vdc.toFixed(2)} V, PF = ${calcScr().pf.toFixed(3)}.`);
+      } else {
+        S.vin = 48; $('vin-rng').value = 48;
+        S.fsKhz = 20; $('fs-rng').value = 20;
+        S.L_uH = 1000; $('l-rng').value = 1000;
+        S.C_uF = 100; $('c-rng').value = 100;
+        S.chopLoad = 'R'; S.esrEnabled = false; $('chk-esr').checked = false;
+        if (id === 'buck_servo') { S.chopTopo = 'buck'; S.duty = 37.5; S.chopR = 6; }
+        else if (id === 'buck_25') { S.chopTopo = 'buck'; S.duty = 25.0; S.chopR = 10; }
+        else if (id === 'buck_50') { S.chopTopo = 'buck'; S.duty = 50.0; S.chopR = 10; }
+        else { S.chopTopo = 'boost'; S.duty = 50.0; S.chopR = 10; }
+        $('duty-rng').value = S.duty; $('chop-r-rng').value = S.chopR;
+        syncChopButtons();
+        setPillar('chop');
+        addLog(`[BENCH B] Loaded ${id}: Vo = ${calcChopper().vo.toFixed(2)} V, ΔIL=${calcChopper().dIL.toFixed(3)} A.`);
+      }
+    }
+
+    function syncScrButtons() {
+      document.querySelectorAll('[data-vrms]').forEach(x => x.classList.toggle('active', Number(x.dataset.vrms) === S.vrms));
+      document.querySelectorAll('[data-scrtopo]').forEach(x => x.classList.toggle('active', x.dataset.scrtopo === S.scrTopo));
+      document.querySelectorAll('[data-scrload]').forEach(x => x.classList.toggle('active', x.dataset.scrload === S.scrLoad));
+      document.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('active', Number(x.dataset.a) === S.alpha));
+    }
+    function syncChopButtons() {
+      document.querySelectorAll('[data-ctopo]').forEach(x => x.classList.toggle('active', x.dataset.ctopo === S.chopTopo));
+      document.querySelectorAll('[data-cload]').forEach(x => x.classList.toggle('active', x.dataset.cload === S.chopLoad));
+    }
+
+    /* ── Observation Ledger & Exports ────────────────────────────────────────── */
+    function renderLedger() {
+      $('ledger-body').innerHTML = S.ledger.map((r, i) => `
+        <tr class="${i === 0 ? 'active-row' : ''}">
+          <td><b>${r.st}</b></td><td>${r.par}</td><td>${r.out}</td><td>${r.sec}</td><td>${r.aud}</td>
+        </tr>`).join('');
+    }
+    function seedBenchmarkLedger() {
+      S.ledger = [
+        { st: 'SCR R / FWD', par: '230V · α=60° (Vm=325.3V)', out: 'Vdc = 155.30 V', sec: 'Io=15.53 A (R=10Ω)', aud: 'FWD Clamped' },
+        { st: 'SCR R-L CCM', par: '230V · α=60° FWD OFF', out: 'Vdc = 103.54 V', sec: 'PF=0.450 · THD 48.3%', aud: 'Q1 Rectify' },
+        { st: 'SCR Regen Inv', par: '230V · α=120° R-L-E', out: 'Vdc = -103.54 V', sec: 'PF = -0.450 Regen', aud: 'Q4 Inversion' },
+        { st: 'Buck (D=25%)', par: '48V · 20kHz · 1mH · 10Ω', out: 'Vo=12.00V · 1.20A', sec: 'ΔIL=0.450A · 28.1mV', aud: 'CCM (L>187.5μH)' },
+        { st: 'Boost (D=50%)', par: '48V · 20kHz · 1mH · 10Ω', out: 'Vo=96.00V · 9.60A', sec: 'ΔIL=1.200A · 2400.0mV', aud: 'CCM (L>31.3μH)' }
+      ];
+      renderLedger();
+    }
+    function logCurrentState() {
+      if (S.pillar === 'chop') {
+        const c = calcChopper();
+        S.ledger.unshift({ st: `Chopper ${S.chopTopo.toUpperCase()}`, par: `${S.vin}V · D=${S.duty.toFixed(1)}% · ${S.L_uH}μH`, out: `Vo=${c.vo.toFixed(2)}V · ${c.io.toFixed(2)}A`, sec: `ΔIL=${c.dIL.toFixed(3)}A · ${c.dVoMv.toFixed(1)}mV`, aud: c.ccm ? 'CCM' : 'DCM' });
+      } else {
+        const s = calcScr();
+        S.ledger.unshift({ st: `SCR ${S.scrLoad}`, par: `${S.vrms}V · α=${S.alpha}° · FWD ${S.fwd ? 'ON' : 'OFF'}`, out: `Vdc=${s.vdc.toFixed(2)}V`, sec: `PF=${s.pf.toFixed(3)} · THD ${s.thdPct.toFixed(1)}%`, aud: s.modeStr });
+      }
+      if (S.ledger.length > 16) S.ledger.pop();
+      renderLedger();
+      playTick(760, 0.05);
+    }
+
+    /* ── 9 Converter Design & Diagnostic Missions ───────────────────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: SCR Resistive Load Firing Sweep (α = 60°)',
+        objective: 'Configure a 230 V, 50 Hz Full-Controlled SCR Bridge with Pure Resistive Load R = 10 Ω at α = 60° to verify Vdc = Vm/π·(1+cos 60°) = 155.30 V.',
+        load: () => { applyBenchmarkPreset('scr_r60'); S.fwd = false; S.alpha = 15; $('alpha-rng').value = 15; syncScrButtons(); updateUI(); },
+        fix: () => { S.alpha = 60; $('alpha-rng').value = 60; S.scrLoad = 'R'; syncScrButtons(); updateUI(); },
+        checks: [
+          { label: 'Resistive Load R at α = 60° (±1°)', test: () => S.scrLoad === 'R' && !S.gateFault && Math.abs(S.alpha - 60) <= 1 },
+          { label: 'Measured Average Vdc = 155.30 V (±2 V)', test: () => Math.abs(calcScr().vdc - 155.30) <= 2.0 }
+        ],
+        proof: () => `With 230 Vrms (Vm = 325.27 V) and R load at α = 60°, half-wave clamping gives Vdc = ${calcScr().vdc.toFixed(2)} V.`
+      },
+      {
+        title: 'Lab 2: Inductive R-L Negative Excursion & Freewheeling Diode',
+        objective: 'Run an inductive R-L bridge at α = 60° (showing Vdc = 103.54 V with negative excursion), then turn Freewheeling Diode FWD ON to clamp vo ≥ 0 and raise Vdc to 155.30 V.',
+        load: () => { applyBenchmarkPreset('scr_bench60'); updateUI(); },
+        fix: () => { S.fwd = true; updateUI(); },
+        checks: [
+          { label: 'Inductive R-L Load with Freewheeling Diode ON', test: () => S.scrLoad === 'RL' && S.fwd === true },
+          { label: 'Eliminated Negative Voltage Excursion (Vdc = 155.30 V)', test: () => Math.abs(calcScr().vdc - 155.30) <= 2.0 }
+        ],
+        proof: () => `Engaging FWD diverts inductive load current past π, eliminating negative excursions and boosting Vdc to ${calcScr().vdc.toFixed(2)} V.`
+      },
+      {
+        title: 'Lab 3: Two-Quadrant Regenerative Inversion (α = 120°)',
+        objective: 'Connect DC Motor Load (R-L-E, FWD OFF) and advance firing delay past 90° to α = 120° so Vdc reverses cleanly to -103.54 V (Q4 AC-Grid Regeneration).',
+        load: () => { applyBenchmarkPreset('scr_bench60'); S.scrLoad = 'RLE'; syncScrButtons(); updateUI(); },
+        fix: () => { S.fwd = false; S.alpha = 120; $('alpha-rng').value = 120; syncScrButtons(); updateUI(); },
+        checks: [
+          { label: 'R-L-E Motor Load with FWD OFF & α ≥ 115°', test: () => S.scrLoad === 'RLE' && !S.fwd && S.alpha >= 115 },
+          { label: 'Negative Output Voltage (Vdc ≤ -90 V, Q4 Regen)', test: () => calcScr().vdc <= -90 }
+        ],
+        proof: () => `Advancing α to ${S.alpha}° drives Vdc negative (${calcScr().vdc.toFixed(2)} V), returning kinetic braking power to the 50 Hz AC grid.`
+      },
+      {
+        title: 'Lab 4: Buck Servo Bus 48 V → 18 V CCM & Ripple Design',
+        objective: 'Design a 48 V → 18 V Buck Chopper (fs = 20 kHz, R = 6.0 Ω, Io = 3.0 A) in CCM with ΔIL ≤ 0.60 A (20%) and ΔVo ≤ 50 mV.',
+        load: () => { applyBenchmarkPreset('buck_25'); S.chopR = 6; $('chop-r-rng').value = 6; S.L_uH = 140; $('l-rng').value = 140; S.C_uF = 20; $('c-rng').value = 20; updateUI(); },
+        fix: () => { applyBenchmarkPreset('buck_servo'); updateUI(); },
+        checks: [
+          { label: 'Regulated Vo = 18.00 V (±0.3 V) in CCM (L > Lcrit)', test: () => S.chopTopo === 'buck' && calcChopper().ccm && Math.abs(calcChopper().vo - 18.0) <= 0.3 },
+          { label: 'Ripple Limits: ΔIL ≤ 0.60 A & ΔVo ≤ 50 mV', test: () => calcChopper().dIL <= 0.60 && calcChopper().dVoMv <= 50.0 }
+        ],
+        proof: () => `At D = 37.5%, L = 1000 μH > Lcrit = 93.8 μH yields ΔIL = ${calcChopper().dIL.toFixed(3)} A and ΔVo = ${calcChopper().dVoMv.toFixed(1)} mV (C = 100 μF).`
+      },
+      {
+        title: 'Lab 5: CCM to DCM Transition Hunt (Light Load Inductance)',
+        objective: 'Lower inductance or raise load resistance R on the Buck chopper until L < L_crit so inductor current hits 0 A each cycle (DCM where Vo exceeds D·Vin).',
+        load: () => { applyBenchmarkPreset('buck_50'); updateUI(); },
+        fix: () => { S.L_uH = 80; $('l-rng').value = 80; S.chopR = 20; $('chop-r-rng').value = 20; updateUI(); },
+        checks: [
+          { label: 'Selected L < Critical Inductance L_crit (DCM Active)', test: () => !calcChopper().ccm && S.L_uH < calcChopper().lCritUh },
+          { label: 'DCM Output Voltage Boosted Above Ideal D·Vin', test: () => calcChopper().vo > calcChopper().voIdeal + 0.5 }
+        ],
+        proof: () => `With L = ${S.L_uH} μH < Lcrit = ${calcChopper().lCritUh.toFixed(1)} μH, inductor resets to zero each cycle and DCM Vo jumps to ${calcChopper().vo.toFixed(2)} V (> ${calcChopper().voIdeal.toFixed(2)} V).`
+      },
+      {
+        title: 'Lab 6: Boost Converter Parasitic Gain Collapse (RL = 0.5 Ω)',
+        objective: 'Enable 0.5 Ω parasitic ESR on the 48 V Boost chopper and raise duty cycle D ≥ 88% to demonstrate real boost gain collapsing below its theoretical curve.',
+        load: () => { applyBenchmarkPreset('boost_50'); updateUI(); },
+        fix: () => { S.esrEnabled = true; $('chk-esr').checked = true; S.duty = 90; $('duty-rng').value = 90; updateUI(); },
+        checks: [
+          { label: 'Boost Topology with Parasitic ESR (RL = 0.5 Ω) Enabled', test: () => S.chopTopo === 'boost' && S.esrEnabled === true },
+          { label: 'Extreme Duty D ≥ 88% Demonstrating Gain Collapse (Vo < 0.5·Vo_ideal)', test: () => S.duty >= 88 && calcChopper().vo < 0.5 * calcChopper().voIdeal }
+        ],
+        proof: () => `At D = ${S.duty}%, ideal Boost promises ${calcChopper().voIdeal.toFixed(0)} V, but real IL²·RL copper losses collapse output down to ${calcChopper().vo.toFixed(2)} V.`
+      },
+      {
+        title: 'Lab 7: Chopper-Fed Separately Excited DC Motor Speed Control',
+        objective: 'Couple the Separately Excited DC Motor Shaft on a 220 V Buck Chopper Drive and increase duty cycle D so shaft speed climbs above 1200 RPM.',
+        load: () => { applyBenchmarkPreset('buck_25'); S.vin = 220; $('vin-rng').value = 220; S.chopLoad = 'motor'; syncChopButtons(); updateUI(); },
+        fix: () => { S.duty = 86; $('duty-rng').value = 86; updateUI(); },
+        checks: [
+          { label: 'DC Motor Shaft Coupled on 220 V Buck Drive', test: () => S.chopTopo === 'buck' && S.chopLoad === 'motor' && S.vin >= 200 },
+          { label: 'Regulated Shaft Speed N ≥ 1200 RPM', test: () => calcChopper().rpm >= 1200 }
+        ],
+        proof: () => `Raising Buck duty cycle to ${S.duty.toFixed(1)}% drives Vo = ${calcChopper().vo.toFixed(2)} V and regulates DC motor shaft speed at ${calcChopper().rpm.toFixed(0)} RPM.`
+      },
+      {
+        title: 'Lab 8: Missing Gate Pulse (Open T3–T4 Gate) Diagnosis',
+        objective: 'Locate the open gate trigger fault causing Vdc to halve and ripple frequency to drop to 50 Hz; restore the T3–T4 gate trigger to recover symmetrical 100 Hz CCM.',
+        load: () => { applyBenchmarkPreset('scr_bench60'); S.gateFault = true; updateUI(); },
+        fix: () => { S.gateFault = false; updateUI(); },
+        checks: [
+          { label: 'T3–T4 Thyristor Gate Trigger Restored (No Open Fault)', test: () => !S.gateFault },
+          { label: 'Symmetrical 100 Hz Full-Bridge Output Recovered', test: () => Math.abs(calcScr().vdc - 103.54) <= 2.0 }
+        ],
+        proof: () => `Repairing the T3–T4 pulse-transformer gate lead restores symmetrical conduction, raising Vdc back to ${calcScr().vdc.toFixed(2)} V at 100 Hz ripple.`
+      },
+      {
+        title: 'Lab 9: Input Power Factor & Harmonic Audit (α = 75° → 15°)',
+        objective: 'Inspect poor lagging power factor (PF ≈ 0.23) at α = 75° on Pillar 03 (FFT), then reduce firing angle to α ≤ 18° to achieve Input PF ≥ 0.85 lag.',
+        load: () => { applyBenchmarkPreset('scr_bench60'); S.alpha = 75; $('alpha-rng').value = 75; syncScrButtons(); setPillar('harm'); },
+        fix: () => { S.alpha = 15; $('alpha-rng').value = 15; syncScrButtons(); updateUI(); },
+        checks: [
+          { label: 'Reduced Delay Angle α ≤ 18° on R-L CCM Bridge', test: () => S.alpha <= 18 && !S.fwd && S.scrLoad === 'RL' },
+          { label: 'Achieved Input Power Factor PF ≥ 0.85 lag', test: () => calcScr().pf >= 0.85 }
+        ],
+        proof: () => `Lowering α from 75° to ${S.alpha}° improves DPF = cos(${S.alpha}°) = ${calcScr().dpf.toFixed(3)} and raises Input PF to ${calcScr().pf.toFixed(3)} lag (THD = 48.34%).`
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-brief').textContent = lab.objective;
+      $('lab-checks').innerHTML = lab.checks.map(ch => {
+        const ok = ch.test();
+        return `<div class="audit-row ${ok ? 'pass' : ''}"><span>${ch.label}</span><span class="audit-tag">${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      const done = S.completedLabs.size;
+      $('hdr-progress').textContent = `Completed Drive Labs: ${done} / 9`;
+      $('hdr-rank').textContent = `Rank: ${done >= 9 ? 'Chief Power Electronics Eng' : done >= 5 ? 'Senior Drives Eng' : done >= 2 ? 'Converter Test Tech II' : 'Trainee Power Tech'}`;
+    }
+
+    /* ── Offline Procedural Three.js 3D Power Electronics Bay ───────────────── */
+    let threeSt = { init: false, exploded: false, autoRot: true, rotY: -0.65, rotX: 0.38, dist: 10.6, drag: false, lx: 0, ly: 0, groups: {} };
+    function init3D() {
+      if (threeSt.init || !window.THREE) return;
+      threeSt.init = true;
+      const canvas = $('three-viewport');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x00141b);
+      const camera = new THREE.PerspectiveCamera(44, 1.6, 0.1, 100);
+
+      function resize3D() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          renderer.setSize(rect.width, rect.height, false);
+          camera.aspect = rect.width / rect.height; camera.updateProjectionMatrix();
+        }
+      }
+      resize3D(); threeSt.resize3D = resize3D;
+
+      scene.add(new THREE.HemisphereLight(0xdff8ff, 0x04242e, 1.35));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.45);
+      sun.position.set(8, 14, 10); scene.add(sun);
+      scene.add(new THREE.GridHelper(16, 16, 0x22d3ee, 0x073542));
+
+      const makeMat = (col, metal = 0.45, rough = 0.38) => new THREE.MeshStandardMaterial({ color: col, metalness: metal, roughness: rough });
+
+      // 1. 4-SCR Stud Stack & Anodized Heatsinks
+      const scrStack = new THREE.Group();
+      const baseHeat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 1.6), makeMat(0x1e293b, 0.65, 0.4));
+      baseHeat.position.set(-3.2, 0.15, 0); scrStack.add(baseHeat);
+      [-3.8, -3.4, -3.0, -2.6].forEach(sx => {
+        const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.9, 16), makeMat(0xfbbf24, 0.85, 0.25));
+        stud.position.set(sx, 0.75, -0.2);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.22, 16), makeMat(0x0ea5e9, 0.5, 0.35));
+        cap.position.set(sx, 0.4, 0.35);
+        scrStack.add(stud, cap);
+      });
+
+      // 2. Buck / Boost Chopper Stage (Toroidal Inductor + Electrolytic Cap + MOSFET)
+      const chopperStage = new THREE.Group();
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 1.8), makeMat(0x064e3b, 0.2, 0.55));
+      pcb.position.set(0, 0.08, 0);
+      const toroid = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.16, 16, 28), makeMat(0xd97706, 0.75, 0.3));
+      toroid.rotation.x = Math.PI / 2; toroid.position.set(-0.35, 0.45, 0);
+      const capCan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.0, 20), makeMat(0x22d3ee, 0.5, 0.3));
+      capCan.position.set(0.45, 0.65, -0.25);
+      const mosfet = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.75, 0.16), makeMat(0x334155, 0.4, 0.5));
+      mosfet.position.set(0.45, 0.52, 0.45);
+      chopperStage.add(pcb, toroid, capCan, mosfet);
+
+      // 3. Separately Excited DC Motor & Tachogenerator Rig
+      const dcMotorRig = new THREE.Group();
+      const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.85, 24), makeMat(0x0284c7, 0.55, 0.38));
+      stator.rotation.z = Math.PI / 2; stator.position.set(3.2, 0.9, 0);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.7, 16), makeMat(0xe2e8f0, 0.85, 0.2));
+      shaft.rotation.z = Math.PI / 2; shaft.position.set(3.2, 0.9, 0);
+      const tacho = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.45, 18), makeMat(0x10b981, 0.5, 0.4));
+      tacho.rotation.z = Math.PI / 2; tacho.position.set(4.35, 0.9, 0);
+      dcMotorRig.add(stator, shaft, tacho);
+
+      // 4. Gate Trigger & DSO Acquisition Console
+      const gateConsole = new THREE.Group();
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.85, 1.0), makeMat(0x0f172a, 0.45, 0.45));
+      rack.position.set(0, 0.45, 2.1);
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 0.08), makeMat(0x22d3ee, 0.15, 0.2));
+      screen.position.set(-0.35, 0.5, 2.6);
+      gateConsole.add(rack, screen);
+
+      scene.add(scrStack, chopperStage, dcMotorRig, gateConsole);
+      threeSt.groups = { scrStack, chopperStage, dcMotorRig, gateConsole };
+
+      canvas.onpointerdown = e => { threeSt.drag = true; threeSt.lx = e.clientX; threeSt.ly = e.clientY; };
+      window.addEventListener('pointerup', () => threeSt.drag = false);
+      window.addEventListener('pointermove', e => {
+        if (!threeSt.drag) return;
+        threeSt.rotY -= (e.clientX - threeSt.lx) * 0.008;
+        threeSt.rotX = clamp(threeSt.rotX + (e.clientY - threeSt.ly) * 0.008, 0.12, 1.35);
+        threeSt.lx = e.clientX; threeSt.ly = e.clientY;
+      });
+      canvas.onwheel = e => { e.preventDefault(); threeSt.dist = clamp(threeSt.dist + e.deltaY * 0.005, 5.2, 18); };
+
+      (function anim3D() {
+        if (S.mode === '3d') {
+          if (threeSt.autoRot && !threeSt.drag) threeSt.rotY += 0.004;
+          Object.keys(threeSt.groups).forEach((k, idx) => {
+            const targetY = threeSt.exploded ? (idx * 0.28 + 0.35) : 0;
+            threeSt.groups[k].position.y += (targetY - threeSt.groups[k].position.y) * 0.1;
+          });
+          camera.position.set(
+            threeSt.dist * Math.cos(threeSt.rotX) * Math.sin(threeSt.rotY),
+            threeSt.dist * Math.sin(threeSt.rotX),
+            threeSt.dist * Math.cos(threeSt.rotX) * Math.cos(threeSt.rotY)
+          );
+          camera.lookAt(0, 0.75, 0.4);
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(anim3D);
+      })();
+    }
+
+    /* ── 10-Question Certification Exam ──────────────────────────────────────── */
+    const QUIZ = [
+      { q: 'What is the average DC output voltage of a 1-phase full-controlled SCR bridge feeding a highly inductive R-L CCM load (FWD OFF) at firing angle α?', opts: ['Vdc = (Vm/π)(1 + cos α)', 'Vdc = (2Vm/π) cos α', 'Vdc = Vm sin α', 'Vdc = 0.5 Vm cos α'], a: 1, exp: 'Without a freewheeling path in CCM, T1–T2 remain forward-biased past π until T3–T4 fire at π+α, yielding (2Vm/π)cos α.' },
+      { q: 'At α = 60° on a 230 V rms (Vm = 325.27 V) bridge, how does turning ON a parallel Freewheeling Diode (FWD) affect average Vdc on an R-L load?', opts: ['Vdc drops from 103.54 V to 0 V', 'Vdc stays at 103.54 V', 'Negative voltage excursions are clamped to 0 V, boosting Vdc from 103.54 V to 155.30 V', 'Supply current becomes purely sinusoidal'], a: 2, exp: 'FWD clamps load voltage ≥ 0 during [π, π+α], changing the integral from (2Vm/π)cos α to (Vm/π)(1+cos α) = 155.30 V.' },
+      { q: 'When a 4-SCR full bridge feeds an active R-L-E DC motor load at α = 120° (FWD OFF), what operating mode occurs?', opts: ['1st Quadrant Rectification', 'Line-Commutated Regenerative Inversion (Vdc < 0, power flows DC → AC)', 'Freewheeling braking', 'Short-circuit fault'], a: 1, exp: 'Since cos(120°) = -0.5, Vdc becomes negative (-103.54 V), returning motor energy back into the AC supply.' },
+      { q: 'What is the constant supply-current THD% and Input Power Factor (PF) for a 1-phase full bridge in continuous ripple-free CCM?', opts: ['THD = 5%, PF = 1.0', 'THD = 48.34%, PF = (2√2/π) cos α ≈ 0.9003 cos α', 'THD = 10%, PF = sin α', 'THD = 95%, PF = 0.2'], a: 1, exp: 'Constant ripple-free Io produces a rectangular AC supply current wave with fundamental factor 2√2/π = 0.9003 and THD = 48.34%.' },
+      { q: 'If SCR thyristors T3–T4 lose their gate trigger pulses during full-bridge rectification, what symptom appears on the DSO?', opts: ['Vdc doubles and ripple increases to 200 Hz', 'Vdc halves and output ripple frequency drops from 100 Hz to 50 Hz', 'Zero change in output', 'Inductor voltage reaches infinity'], a: 1, exp: 'With T3–T4 non-conducting, only one half-cycle conducts per 20 ms period (50 Hz half-wave output).' },
+      { q: 'In a step-down Buck converter (Vin = 48 V, R = 10 Ω, fs = 20 kHz, D = 50%), what is the critical inductance L_crit at the CCM/DCM boundary?', opts: ['125.0 μH', '10.0 μH', '1.25 mH', '500 μH'], a: 0, exp: 'L_crit, Buck = (1 - D) R / (2 fs) = (0.5 × 10) / (2 × 20,000) = 125.0 μH.' },
+      { q: 'What happens to the output voltage Vo of a Buck converter when light load pushes L < L_crit into Discontinuous Conduction Mode (DCM)?', opts: ['Vo drops immediately to 0 V', 'Inductor current flattens at 0 A during part of Toff and Vo rises above D·Vin', 'Vo equals negative Vin', 'Switching frequency doubles automatically'], a: 1, exp: 'In DCM, zero current dwell reduces capacitor discharge time and raises Vo/Vin above D.' },
+      { q: 'For an ideal Boost converter with Vin = 48 V and Duty Cycle D = 50% in CCM, what are the output voltage Vo and ripple ΔIL (L = 1.0 mH, fs = 20 kHz)?', opts: ['Vo = 24.0 V, ΔIL = 0.30 A', 'Vo = 96.0 V, ΔIL = 1.200 A', 'Vo = 48.0 V, ΔIL = 2.40 A', 'Vo = 192.0 V, ΔIL = 0.60 A'], a: 1, exp: 'Vo = Vin/(1-D) = 48/0.5 = 96.00 V; ΔIL = (Vin·D)/(fs·L) = (48 × 0.5)/(20000 × 0.001) = 1.200 A.' },
+      { q: 'Why does a practical Boost converter output voltage collapse instead of rising to infinity as D approaches 95%?', opts: ['Because diode reverse recovery increases Vo', 'High inductor current IL = Io/(1-D) causes severe I²·RL copper losses across inductor ESR', 'Capacitor ESR generates AC power', 'MOSFET resistance becomes negative'], a: 1, exp: 'As (1-D) → 0, inductor current swells dramatically, magnifying parasitic RL resistive losses that collapse output voltage.' },
+      { q: 'How does a Buck DC chopper control the speed N_RPM of a separately excited DC motor (neglecting saturation)?', opts: ['Varying duty cycle D scales armature voltage Vo = D·Vin, shifting back-EMF Eb = Vo - IaRa and N_RPM = Eb/Ke', 'Varying AC line frequency only', 'Shorting field winding to earth', 'Reversing diode D1 polarity'], a: 0, exp: 'Chopper duty D adjusts mean armature terminal voltage Vo directly proportional to motor speed below base RPM.' }
+    ];
+    let qIdx = 0, qScore = 0, qAnswered = false;
+    function renderQuiz() {
+      qAnswered = false;
+      const item = QUIZ[qIdx];
+      $('q-progress').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score').textContent = `Score: ${qScore}`;
+      $('q-prompt').textContent = `${qIdx + 1}. ${item.q}`;
+      $('q-fb').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question →';
+      $('q-opts').innerHTML = item.opts.map((o, idx) => `<button class="quiz-opt" data-idx="${idx}">${String.fromCharCode(65 + idx)}. ${o}</button>`).join('');
+      document.querySelectorAll('#q-opts .quiz-opt').forEach(btn => btn.onclick = () => {
+        if (qAnswered) return;
+        qAnswered = true;
+        const pick = Number(btn.dataset.idx), right = pick === item.a;
+        if (right) { qScore++; playChime(); } else playTick(220, 0.14, 'sawtooth', 0.08);
+        document.querySelectorAll('#q-opts .quiz-opt').forEach((b, j) => {
+          b.disabled = true;
+          if (j === item.a) b.classList.add('correct');
+          else if (j === pick) b.classList.add('wrong');
+        });
+        $('q-score').textContent = `Score: ${qScore}`;
+        const fb = $('q-fb');
+        fb.textContent = (right ? 'CORRECT — ' : 'INCORRECT — ') + item.exp;
+        fb.style.background = right ? 'rgba(52,211,153,0.12)' : 'rgba(251,113,133,0.12)';
+        fb.style.border = `1px solid ${right ? 'var(--accent-2)' : 'var(--danger)'}`;
+        fb.classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    /* ── Event Listeners ─────────────────────────────────────────────────────── */
+    document.querySelectorAll('#mode-tabs .pill').forEach(btn => btn.onclick = () => {
+      S.mode = btn.dataset.mode;
+      document.querySelectorAll('#mode-tabs .pill').forEach(x => x.classList.toggle('active', x === btn));
+      document.querySelectorAll('.view-section').forEach(v => v.classList.toggle('active', v.id === `view-${S.mode}`));
+      playTick(700, 0.04);
+      if (S.mode === 'sim') { resizeCanvases(); drawLeftCanvas(); drawRightChart(); }
+      else if (S.mode === '3d') { init3D(); if (threeSt.resize3D) setTimeout(threeSt.resize3D, 30); }
     });
-  });
 
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
+    document.querySelectorAll('#pillar-tabs .pill').forEach(b => b.onclick = () => { playTick(660, 0.04); setPillar(b.dataset.pillar); });
+    document.querySelectorAll('#right-tabs .subtab').forEach(b => b.onclick = () => {
+      S.rightTab = b.dataset.rtab;
+      document.querySelectorAll('#right-tabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+      playTick(680, 0.04); drawRightChart();
+    });
 
-calcPed();
-drawPed();
-</script>
+    $('btn-apply-preset').onclick = () => { playTick(740, 0.05); applyBenchmarkPreset($('preset-sel').value); };
+    $('btn-slowmo').onclick = () => { S.slowMo = !S.slowMo; $('btn-slowmo').textContent = `Slow-Mo: ${S.slowMo ? 'ON' : 'OFF'}`; $('btn-slowmo').classList.toggle('amber', S.slowMo); playTick(640, 0.04); };
+
+    // SCR Controls
+    document.querySelectorAll('[data-vrms]').forEach(b => b.onclick = () => { S.vrms = Number(b.dataset.vrms); syncScrButtons(); playTick(680, 0.04); updateUI(); });
+    document.querySelectorAll('[data-scrtopo]').forEach(b => b.onclick = () => { S.scrTopo = b.dataset.scrtopo; syncScrButtons(); playTick(680, 0.04); updateUI(); });
+    document.querySelectorAll('[data-scrload]').forEach(b => b.onclick = () => { S.scrLoad = b.dataset.scrload; syncScrButtons(); playTick(680, 0.04); updateUI(); });
+    document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { S.alpha = Number(b.dataset.a); $('alpha-rng').value = S.alpha; syncScrButtons(); playTick(700, 0.04); updateUI(); });
+    $('alpha-rng').oninput = e => { S.alpha = Number(e.target.value); syncScrButtons(); updateUI(); };
+    $('btn-fwd').onclick = () => { S.fwd = !S.fwd; playTick(740, 0.05); addLog(`[FWD] Freewheeling diode switched ${S.fwd ? 'ON (negative voltage clamped)' : 'OFF'}.`); updateUI(); };
+    $('btn-gate-fault').onclick = () => { S.gateFault = !S.gateFault; playTick(S.gateFault ? 240 : 760, 0.08); addLog(`[GATE] T3–T4 gate trigger ${S.gateFault ? 'FAULT INJECTED (Half-Wave 50 Hz)' : 'RESTORED (100 Hz Symmetrical)'}.`); updateUI(); };
+    $('scr-r-rng').oninput = e => { S.scrR = Number(e.target.value); updateUI(); };
+
+    // Chopper Controls
+    document.querySelectorAll('[data-ctopo]').forEach(b => b.onclick = () => { S.chopTopo = b.dataset.ctopo; syncChopButtons(); playTick(680, 0.04); updateUI(); });
+    document.querySelectorAll('[data-cload]').forEach(b => b.onclick = () => { S.chopLoad = b.dataset.cload; syncChopButtons(); playTick(680, 0.04); updateUI(); });
+    $('vin-rng').oninput = e => { S.vin = Number(e.target.value); updateUI(); };
+    $('duty-rng').oninput = e => { S.duty = Number(e.target.value); updateUI(); };
+    $('fs-rng').oninput = e => { S.fsKhz = Number(e.target.value); updateUI(); };
+    $('chop-r-rng').oninput = e => { S.chopR = Number(e.target.value); updateUI(); };
+    $('l-rng').oninput = e => { S.L_uH = Number(e.target.value); updateUI(); };
+    $('c-rng').oninput = e => { S.C_uF = Number(e.target.value); updateUI(); };
+    $('chk-esr').onchange = e => { S.esrEnabled = e.target.checked; playTick(660, 0.04); updateUI(); };
+
+    // Header Actions & Exports
+    $('btn-audio').onclick = () => { soundOn = !soundOn; $('audio-label').textContent = soundOn ? 'Sound: ON' : 'Sound: OFF'; if (soundOn) playTick(720, 0.04); };
+    $('btn-ped-audio').onclick = () => { humOn = !humOn; $('ped-audio-label').textContent = humOn ? 'Converter Hum: ON' : 'Converter Hum: OFF'; $('btn-ped-audio').classList.toggle('active', humOn); syncConverterHum(); };
+    $('btn-guide-jump').onclick = () => $('user-guide').scrollIntoView({ behavior: 'smooth' });
+
+    $('btn-log-point').onclick = logCurrentState;
+    $('btn-seed-bench').onclick = () => { seedBenchmarkLedger(); playChime(); };
+    $('btn-export-csv').onclick = () => {
+      const lines = ['Converter,Parameters,Output,RipplePF,Mode', ...S.ledger.map(r => `"${r.st}","${r.par}","${r.out}","${r.sec}","${r.aud}"`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'power_electronics_report.csv'; a.click();
+    };
+    $('btn-export-md').onclick = () => {
+      const md = '# Power Electronics & Drives Report (EE/S5/PED)\n\n| Converter | Parameters | Output | Ripple/PF | Mode |\n|---|---|---|---|---|\n' +
+        S.ledger.map(r => `| ${r.st} | ${r.par} | ${r.out} | ${r.sec} | ${r.aud} |`).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = 'power_electronics_report.md'; a.click();
+    };
+
+    $('lab-select').onchange = e => { S.activeLabIdx = Number(e.target.value); $('lab-proof').classList.remove('show'); renderChallengeHUD(); };
+    $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); $('lab-proof').classList.remove('show'); playTick(660, 0.05); };
+    $('btn-lab-fix').onclick = () => { const lab = LABS[S.activeLabIdx]; if (lab.fix) lab.fix(); playTick(760, 0.05); };
+    $('btn-lab-verify').onclick = () => {
+      const lab = LABS[S.activeLabIdx], allPass = lab.checks.every(ch => ch.test()), box = $('lab-proof');
+      if (allPass) {
+        S.completedLabs.add(S.activeLabIdx);
+        box.textContent = `VERIFIED — ${lab.title}\n\n` + lab.proof();
+        box.style.borderColor = 'var(--accent-2)'; box.classList.add('show');
+        playChime();
+      } else {
+        box.textContent = 'AUDIT INCOMPLETE — Satisfy all PENDING parameters above (or click Apply Optimal Design).';
+        box.style.borderColor = 'var(--danger)'; box.classList.add('show');
+        playTick(220, 0.14, 'sawtooth', 0.08);
+      }
+      renderChallengeHUD();
+    };
+
+    // Canvas Interactive Hit-Testing, Timing Strip Drag, Pan, Zoom & Fullscreen
+    pedCanvas.onpointerdown = e => {
+      const pt = toWorld(e.clientX, e.clientY);
+      if (e.button === 0 && !S.spaceDown) {
+        for (const k in S.hits) {
+          const h = S.hits[k];
+          if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) {
+            if (h.action === 'toggleFwd') { $('btn-fwd').click(); return; }
+            if (h.action === 'toggleGateFault') { $('btn-gate-fault').click(); return; }
+            if (h.action === 'dragAlpha' || h.action === 'dragDuty') {
+              S.dragMode = h.action;
+              updateStripFromX(pt.x);
+              return;
+            }
+          }
+        }
+      }
+      S.drag = true; S.dragMode = 'pan'; S.lastX = e.clientX; S.lastY = e.clientY;
+      pedCanvas.classList.add('is-dragging');
+    };
+    function updateStripFromX(wx) {
+      const frac = clamp((wx - 55) / 710, 0, 1);
+      if (S.dragMode === 'dragAlpha') {
+        S.alpha = Math.round(clamp(frac * 180, 0, 165));
+        $('alpha-rng').value = S.alpha; syncScrButtons(); updateUI();
+      } else if (S.dragMode === 'dragDuty') {
+        S.duty = Math.round(clamp(frac * 100, 5, 92) * 2) / 2;
+        $('duty-rng').value = S.duty; updateUI();
+      }
+    }
+    window.addEventListener('pointerup', () => { S.drag = false; S.dragMode = null; pedCanvas.classList.remove('is-dragging'); });
+    pedCanvas.onpointermove = e => {
+      if (S.dragMode === 'dragAlpha' || S.dragMode === 'dragDuty') {
+        updateStripFromX(toWorld(e.clientX, e.clientY).x);
+      } else if (S.drag) {
+        S.panX += e.clientX - S.lastX; S.panY += e.clientY - S.lastY;
+        S.lastX = e.clientX; S.lastY = e.clientY; drawLeftCanvas();
+      } else {
+        const pt = toWorld(e.clientX, e.clientY);
+        let over = false;
+        for (const k in S.hits) { const h = S.hits[k]; if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) over = true; }
+        pedCanvas.classList.toggle('is-hover-interactive', over);
+      }
+    };
+    pedCanvas.onwheel = e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12, oldZ = S.zoom;
+      S.zoom = clamp(S.zoom * factor, 0.4, 3.0);
+      const rect = pedCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left - rect.width / 2, my = e.clientY - rect.top - rect.height / 2;
+      S.panX = mx - (mx - S.panX) * (S.zoom / oldZ); S.panY = my - (my - S.panY) * (S.zoom / oldZ);
+      $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas();
+    };
+
+    $('btn-zoom-in').onclick = () => { S.zoom = clamp(S.zoom * 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-out').onclick = () => { S.zoom = clamp(S.zoom / 1.18, 0.4, 3.0); $('zoom-pct').textContent = `${Math.round(S.zoom * 100)}%`; drawLeftCanvas(); };
+    $('btn-zoom-reset').onclick = $('btn-zoom-fit').onclick = () => { S.zoom = 1.0; S.panX = 0; S.panY = 0; $('zoom-pct').textContent = '100%'; drawLeftCanvas(); };
+    $('btn-toggle-grid').onclick = () => { S.showGrid = !S.showGrid; $('btn-toggle-grid').classList.toggle('active', S.showGrid); drawLeftCanvas(); };
+
+    function toggleFullscreen() {
+      const card = $('canvas-card'), fs = !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', fs);
+      document.body.classList.toggle('is-canvas-fullscreen', fs);
+      $('fs-label').textContent = fs ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(() => { resizeCanvases(); drawLeftCanvas(); }, 40);
+    }
+    $('btn-fullscreen').onclick = toggleFullscreen;
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') S.spaceDown = true;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen();
+      else if (e.key === 'g' || e.key === 'G') $('btn-toggle-grid').click();
+      else if (e.key === '+' || e.key === '=') $('btn-zoom-in').click();
+      else if (e.key === '-' || e.key === '_') $('btn-zoom-out').click();
+      else if (e.key === '0') $('btn-zoom-reset').click();
+    });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') S.spaceDown = false; });
+    window.addEventListener('resize', () => { resizeCanvases(); drawLeftCanvas(); drawRightChart(); });
+
+    // 3D Controls & Highlighting
+    $('btn-3d-explode').onclick = () => { threeSt.exploded = !threeSt.exploded; $('btn-3d-explode').textContent = threeSt.exploded ? 'Assemble Hardware' : 'Explode Hardware'; };
+    $('btn-3d-autorot').onclick = () => { threeSt.autoRot = !threeSt.autoRot; $('btn-3d-autorot').textContent = `Auto-Rotate: ${threeSt.autoRot ? 'ON' : 'OFF'}`; $('btn-3d-autorot').classList.toggle('active', threeSt.autoRot); };
+    $('btn-3d-reset').onclick = () => { threeSt.rotY = -0.65; threeSt.rotX = 0.38; threeSt.dist = 10.6; };
+    document.querySelectorAll('.comp-card').forEach(c => c.onclick = () => {
+      document.querySelectorAll('.comp-card').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      const target = c.dataset.part;
+      Object.entries(threeSt.groups || {}).forEach(([k, grp]) => {
+        grp.traverse(m => {
+          if (m.isMesh && m.material && m.material.emissive) {
+            m.material.emissive.setHex(k === target ? 0x0ea5e9 : 0x000000);
+            m.material.emissiveIntensity = k === target ? 0.45 : 0;
+          }
+        });
+      });
+      playTick(740, 0.04);
+    });
+
+    $('btn-q-next').onclick = () => {
+      if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+      else {
+        const pct = Math.round((qScore / QUIZ.length) * 100);
+        $('cert-score').textContent = `${qScore} / ${QUIZ.length} (${pct}%)`;
+        $('cert-date').textContent = `Issued: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+        $('cert-modal').classList.add('active');
+        playChime();
+      }
+    };
+    $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; renderQuiz(); };
+    $('btn-cert-close').onclick = () => $('cert-modal').classList.remove('active');
+
+    /* ── 60 FPS Switching & Motor Animation Loop ─────────────────────────────── */
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (S.mode === 'sim') {
+        S.phaseTime += dt;
+        const rpm = calcChopper().rpm;
+        S.motorAngle += (rpm / 60) * 0.25 * dt * (S.slowMo ? 0.5 : 3.0);
+        drawLeftCanvas();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (window.renderMathInElement) {
+      window.renderMathInElement(document.body, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }]
+      });
+    }
+    seedBenchmarkLedger();
+    renderQuiz();
+    resizeCanvases();
+    addLog('[READY] Bench A loaded: 230V SCR Bridge, α=60° R-L CCM -> Vdc = 103.54 V, PF = 0.450 lag.');
+    updateUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
 </body>
 </html>
