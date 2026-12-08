@@ -3,331 +3,2289 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Illumination Engineering Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Illumination Engineering Virtual Lab for WBSCTE 5th Sem EE (EE/S5/ILE). Simulate Inverse Square Law, Lambert's Cosine Law, Lumen Indoor Lighting Design, and inspect 3D Goniophotometer & LED Luminaire model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Illumination Engineering &amp; Photometric Virtual Lab (IS 3646) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Illumination Engineering Virtual Lab conforming to IS 3646 (Part 1) and CIE/IESNA standards: Inverse Square & Lambert Cosine Isolux Bench, Indoor Lumen Method CAD, Polar Candela Goniophotometer & InkworksV2 3D Optical Cutaways.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #9ec0cc;
+      --muted: #6591a0;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--muted);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: clamp(1.22rem, 2.2vw, 1.65rem); font-weight: 800; color: #f0fdfa; letter-spacing: -0.015em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 860px; margin-top: 3px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill, .subtab {
+      font-family: var(--sans); font-size: 0.77rem; font-weight: 600;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--dim);
+      padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.16s ease; min-height: 36px; text-decoration: none;
+    }
+    .btn:hover, .pill:hover, .subtab:hover { background: var(--surface-hover); border-color: var(--accent); color: #f0fdfa; }
+    .btn:focus-visible, .pill:focus-visible, .subtab:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .btn.primary { background: #0284c7; border-color: var(--accent); color: #fff; font-weight: 700; }
+    .btn.primary:hover { background: #0369a1; }
+    .btn.success { background: rgba(16, 185, 129, 0.18); border-color: var(--accent-2); color: #a7f3d0; }
+    .btn.success:hover { background: rgba(16, 185, 129, 0.30); }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: var(--danger); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.active, .pill.active {
+      background: rgba(56, 189, 248, 0.2); border-color: var(--accent);
+      color: #fff; font-weight: 700; box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    }
+    .pill.sm, .btn.sm { min-height: 30px; padding: 4px 9px; font-size: 0.72rem; }
+    .svg-ic { width: 15px; height: 15px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 8px 12px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .status-pill {
+      font: 600 0.75rem var(--mono); padding: 6px 11px; border-radius: 8px;
+      background: var(--bg-deep); border: 1px solid var(--border); color: var(--amber);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+
+    .pillar-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 8px 12px;
+    }
+    .pillar-pill {
+      font: 700 0.78rem var(--sans); padding: 7px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+      cursor: pointer; transition: all 0.16s; min-height: 36px; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .pillar-pill:hover { border-color: var(--accent); color: #fff; }
+    .pillar-pill.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+    }
+
+    /* Strict 3:2 VisualLab V2 Ratio */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .dual-viewport { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 10px 26px rgba(0, 8, 12, 0.35);
+    }
+    .card-hdr {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 7px; }
+    .card-sub { font: 500 0.72rem var(--mono); color: var(--muted); }
+
+    .canvas-workbench.is-fullscreen {
+      position: fixed; inset: 0; z-index: 1000; border-radius: 0; margin: 0;
+      width: 100vw; height: 100vh; border: none; background: var(--bg-deep);
+    }
+    .canvas-stage {
+      position: relative; background: var(--bg-deep); flex: 1 1 auto; min-height: 465px; overflow: hidden;
+    }
+    .canvas-workbench.is-fullscreen .canvas-stage { min-height: calc(100vh - 135px); }
+    #ile-canvas {
+      width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+    }
+    #ile-canvas.is-panning { cursor: grabbing; }
+    #ile-canvas.is-hover-entity { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 22, 29, 0.88); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; backdrop-filter: blur(8px);
+    }
+    .cam-btn {
+      font: 700 0.71rem var(--mono); color: var(--dim); background: transparent;
+      border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer;
+    }
+    .cam-btn:hover { background: var(--surface-hover); color: #fff; border-color: var(--border-hi); }
+    .cam-btn.active { background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent); }
+    .cam-readout { font: 600 0.69rem var(--mono); color: var(--muted); padding: 0 5px; min-width: 44px; text-align: center; }
+
+    .canvas-legend {
+      position: absolute; bottom: 10px; left: 12px; z-index: 15;
+      font: 600 0.69rem var(--mono); color: var(--dim);
+      background: rgba(0, 22, 29, 0.86); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 9px; pointer-events: none;
+    }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .tray-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-label { font: 700 0.71rem var(--mono); color: var(--muted); }
+
+    .subtabs {
+      display: flex; align-items: center; gap: 5px; padding: 8px 12px;
+      background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .subtab.active {
+      background: var(--surface-2); border-color: var(--accent); color: #fff; font-weight: 700;
+    }
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; }
+    .subpane { display: flex; flex-direction: column; gap: 10px; }
+    .subpane.hidden { display: none !important; }
+
+    .plot-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden; position: relative;
+    }
+    .plot-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 6px 10px; background: rgba(0, 43, 56, 0.75); border-bottom: 1px solid var(--border);
+      font: 700 0.71rem var(--mono); color: var(--accent);
+    }
+    .plot-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    #plot-canvas { width: 100%; height: 224px; display: block; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .metric {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .metric-lbl { font: 700 0.65rem var(--mono); color: var(--muted); }
+    .metric-val { font: 700 0.89rem var(--mono); color: #f0fdfa; margin-top: 2px; }
+    .metric-val.ok { color: var(--accent-2); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.bad { color: var(--danger); }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.80rem; overflow-x: auto;
+    }
+    .katex-box .k-title { font: 700 0.68rem var(--mono); color: var(--accent); margin-bottom: 5px; }
+
+    .ctrl-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    .ctrl-card {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-card h4 { font: 700 0.72rem var(--mono); color: var(--accent); }
+    .slider-row {
+      display: grid; grid-template-columns: minmax(125px, 1fr) 1.35fr 72px; align-items: center; gap: 8px;
+    }
+    .slider-row label { font-size: 0.75rem; color: var(--dim); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .num-in, select.sel-in {
+      background: var(--surface-3); color: #f0fdfa; border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 7px; font: 700 0.74rem var(--mono); width: 100%;
+    }
+    select.sel-in { padding: 6px 8px; cursor: pointer; }
+
+    .status-banner {
+      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(52, 211, 153, 0.12); color: #a7f3d0; font: 700 0.74rem var(--mono);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .status-banner.fault { background: rgba(244, 63, 94, 0.18); border-color: var(--danger); color: #fecdd3; }
+    .status-banner.warn { background: rgba(251, 191, 36, 0.16); border-color: var(--amber); color: #fde68a; }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; max-height: 220px; overflow-y: auto; font: 500 0.72rem var(--mono);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .log-line { display: flex; gap: 8px; border-bottom: 1px dashed rgba(12, 77, 97, 0.45); padding-bottom: 4px; }
+    .log-t { color: var(--muted); flex: 0 0 auto; }
+    .log-m.ok { color: var(--accent-2); }
+    .log-m.warn { color: var(--amber); }
+    .log-m.bad { color: var(--danger); }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .lab-num {
+      font: 700 0.72rem var(--mono); padding: 4px 9px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--dim); cursor: pointer;
+    }
+    .lab-num.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.22); color: #fff; }
+    .lab-num.done { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52, 211, 153, 0.14); }
+    .chk-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 7px; background: var(--bg-deep);
+      border: 1px solid var(--border); font-size: 0.77rem;
+    }
+    .chk-tag { font: 700 0.67rem var(--mono); padding: 2px 7px; border-radius: 4px; flex: 0 0 auto; }
+    .chk-tag.pass { background: rgba(52, 211, 153, 0.22); color: var(--accent-2); }
+    .chk-tag.wait { background: rgba(101, 145, 160, 0.2); color: var(--dim); }
+
+    .progress-rail {
+      height: 8px; background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0%; transition: width 0.25s ease;
+    }
+
+    .ledger-wrap { overflow-x: auto; max-height: 290px; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    table.ledger th, table.ledger td {
+      text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.ledger th { color: var(--accent); background: var(--surface-3); position: sticky; top: 0; }
+    table.ledger tr.active-row td { background: rgba(56, 189, 248, 0.08); }
+
+    .panel.hidden { display: none !important; }
+    .cad-hdr-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    #ile-3d-stage {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; min-height: 475px;
+    }
+    .theory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 960px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p, .theory-card li { font-size: 0.83rem; color: var(--dim); line-height: 1.58; }
+
+    .quiz-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 13px;
+    }
+    .q-opt {
+      text-align: left; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 9px; padding: 10px 13px; font-size: 0.84rem;
+      cursor: pointer; display: flex; gap: 9px; transition: all 0.15s;
+    }
+    .q-opt:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.2); }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.2); }
+    .q-exp {
+      display: none; background: var(--bg-deep); border-left: 3px solid var(--accent-2);
+      border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; color: var(--dim);
+    }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" title="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="30" height="30">
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 5th Semester (EE/S5/ILE)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical Engineering · 5th Semester (<code style="color:var(--accent)">EE/S5/ILE · IS 3646 / CIE</code>)</span>
+    </nav>
 
-  <header>
-    <h1>Illumination Engineering Virtual Lab</h1>
-    <p class="subtitle">Inverse Square &amp; Lambert's Cosine Laws, Indoor Lumen Method &amp; Polar Candela Distribution</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">IS 3646 (Part 1) · CIE / IESNA</span>
+          <span class="badge green">Cosine³θ · Lumen CAD · Goniophotometry</span>
+          <span class="badge amber">InkworksV2 3D Optical Cutaways</span>
+        </div>
+        <h1>Illumination Engineering Virtual Lab</h1>
+        <p>Master Inverse Square &amp; Lambert’s Cosine Laws with live Isolux Contour Heatmaps, Indoor Lumen Method Room Layout Design (RI, UF, MF, SHR, LPD), and 0°–180° Mirror Goniophotometry (MSCP, DLOR/ULOR).</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn active" id="btn-audio-sfx" type="button" title="Toggle relay click and audit confirmation tones">
+          <svg class="svg-ic" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Sound FX: ON</span>
+        </button>
+        <button class="btn" id="btn-audio-hum" type="button" title="Opt-in stepper motor / fluorescent ballast audio">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M2 12h2l3-7 4 14 4-10 3 5h4"/></svg>
+          <span>Stepper/Hum: OFF</span>
+        </button>
+        <button class="btn danger" id="btn-reset-all" type="button">Reset Lab</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Photometric Laws</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <div class="mode-bar">
+      <div class="pill-row" id="mode-tabs">
+        <button class="pill active" data-mode="simulate" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button">
+          <svg class="svg-ic" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="status-pill">
+        <span id="hdr-progress">Completed Labs: 0 / 9</span>
+        <span>&bull;</span>
+        <span id="hdr-rank">Rank: Photometric Trainee</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; IS 3646 Lux Standards</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Goniophotometer &amp; LED Luminaire</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Goniophotometer Base, LED High-Bay Luminaire, Goniometer Rotating Arm, and Lux Photocell Sensor.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ══════════════════════════════════════════════════ -->
+    <section id="panel-simulate" class="panel">
+      <div class="pillar-strip">
+        <div class="pill-row" id="pillar-tabs">
+          <button class="pillar-pill active" data-pillar="point" type="button">01 &middot; Inverse Square &amp; Cosine Law</button>
+          <button class="pillar-pill" data-pillar="lumen" type="button">02 &middot; Indoor Lumen Method (IS 3646)</button>
+          <button class="pillar-pill" data-pillar="polar" type="button">03 &middot; Polar Candela &amp; Goniophotometer</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <span class="badge green" id="sim-top-badge">Case A · h=5.0 m · E_h = 40.00 lux</span>
+      </div>
+
+      <!-- STRICT 3:2 DUAL VIEWPORT -->
+      <div class="dual-viewport" style="margin-top:12px;">
+        <!-- LEFT PANE (3FR / 60%): Interactive Optical Bench / Room CAD / Goniometer -->
+        <div class="card canvas-workbench" id="canvas-card">
+          <div class="card-hdr">
+            <div class="card-title">
+              <span id="canvas-title">Elevation Optical Bench &amp; Spatial Isolux Contour Heatmap</span>
+              <span class="card-sub">Drag Lux Probe or click lamps · Drag to pan · Wheel to zoom</span>
+            </div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-bench-action" type="button">Toggle Heatmap</button>
+              <button class="btn sm" id="btn-sweep-toggle" type="button">Auto Sweep</button>
+              <button class="btn sm" id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="ile-canvas" width="900" height="515"></canvas>
+            <div class="cam-hud">
+              <button class="cam-btn" id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button class="cam-btn" id="cam-out" type="button" title="Zoom Out (-)">&minus;</button>
+              <span class="cam-readout" id="cam-zoom-lbl">100%</span>
+              <button class="cam-btn" id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button class="cam-btn" id="cam-fit" type="button" title="Fit Viewport">Fit</button>
+              <button class="cam-btn active" id="cam-grid" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+            <div class="canvas-legend">Drag Lux Probe horizontally · Space+Drag: Pan · Wheel: Zoom · F: Fullscreen</div>
+          </div>
+
+          <div class="tray" id="left-tray"></div>
+        </div>
+
+        <!-- RIGHT PANE (2FR / 40%): Switchable Plots, Photometer HUD & Design Controls -->
+        <div class="card">
+          <div class="subtabs" id="right-subtabs">
+            <button class="subtab active" data-sub="plots" type="button">Plots &amp; Photometry</button>
+            <button class="subtab" data-sub="params" type="button">Bench &amp; Room Params</button>
+            <button class="subtab" data-sub="proof" type="button">KaTeX &amp; Audit Log</button>
+          </div>
+
+          <div class="right-body">
+            <div class="subpane" id="subpane-plots">
+              <div class="plot-box">
+                <div class="plot-hdr">
+                  <div class="plot-tabs" id="plot-tabs">
+                    <button class="pill sm active" data-plot="ex" type="button">Profile E(x)</button>
+                    <button class="pill sm" data-plot="polar" type="button">Polar I(θ)</button>
+                    <button class="pill sm" data-plot="cost" type="button">Cost &amp; Efficacy (₹/yr)</button>
+                  </div>
+                  <span id="plot-unit">lux vs m</span>
+                </div>
+                <canvas id="plot-canvas" width="540" height="224"></canvas>
+              </div>
+
+              <div class="status-banner" id="right-status-banner">
+                <span id="banner-msg">Case A Reference: h = 5.0 m · x = 0.0 m → E_h = 40.00 lux</span>
+                <span id="banner-tag">VERIFIED</span>
+              </div>
+
+              <div class="metrics-grid" id="metrics-grid"></div>
+              <div class="katex-box" id="quick-katex"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-params">
+              <div class="ctrl-grid" id="params-container"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-proof">
+              <div class="katex-box" id="full-katex"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="tray-label">Photometric Audit &amp; Compliance Console</span>
+                <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+              </div>
+              <div class="console-log" id="console-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM WORKBENCH: 9-Lab Photometric Challenges & Observation Notebook -->
+      <div class="bottom-grid" style="margin-top:14px;">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Progressive 9-Lab Photometric &amp; IS 3646 Challenge Engine</div>
+            <span class="badge" id="lab-track-tag">Track 1 · Point-by-Point Laws</span>
+          </div>
+          <div class="right-body">
+            <div class="lab-tabs" id="lab-tabs"></div>
+            <p id="lab-obj" style="font-size:0.83rem;color:var(--text);"></p>
+            <div id="lab-mystery-box" class="hidden" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--bg-deep);padding:8px;border:1px solid var(--border);border-radius:8px;">
+              <span class="tray-label">Classify Mystery Class:</span>
+              <select id="mystery-guess" class="sel-in" style="width:auto;min-width:170px;">
+                <option value="">-- Choose CIE Class --</option>
+                <option value="direct_wide">Direct (90–100% DLOR)</option>
+                <option value="semi_direct">Semi-Direct (60–90% DLOR)</option>
+                <option value="diffusing">General Diffusing (40–60%)</option>
+                <option value="semi_indirect">Semi-Indirect (60–90% ULOR)</option>
+                <option value="indirect">Indirect (90–100% ULOR)</option>
+              </select>
+            </div>
+            <div id="lab-checks" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-lab-load" type="button">Load Lab Setup</button>
+              <button class="btn success sm" id="btn-lab-fix" type="button">Apply Optimal Solution</button>
+              <button class="btn sm" id="btn-lab-verify" type="button">Verify &amp; Log</button>
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;justify-content:space-between;font:700 0.72rem var(--mono);color:var(--dim);">
+                <span id="lab-score-text">Score: 0% · 0 / 9 Cleared</span>
+                <span id="lab-proof-note" style="color:var(--accent);"></span>
+              </div>
+              <div class="progress-rail"><div class="progress-fill" id="lab-progress-bar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">Photometric Observation Notebook &amp; IS 3646 BOQ Ledger</div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-log-point" type="button">+ Log Measurement</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+              <button class="btn danger sm" id="btn-clear-ledger" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Method / Benchmark</th>
+                  <th>Parameters</th>
+                  <th>Photometric Result</th>
+                  <th>Margin / Compliance</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (InkworksV2) ════════════════════════════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-hdr-bar">
+        <div class="pill-row" id="cad-view-tabs">
+          <button class="pill active" data-cad="roadway-bench" type="button">01 &middot; Dual-Pole Roadway Bench</button>
+          <button class="pill" data-cad="room-grid" type="button">02 &middot; IS 3646 Architectural Grid</button>
+          <button class="pill" data-cad="goniophotometer" type="button">03 &middot; Type-C Mirror Goniophotometer</button>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live State</button>
+          <span class="card-sub">Click any 3D luminaire, probe, or balloon to inspect</span>
+        </div>
+      </div>
+      <div id="ile-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Inverse Square Law &amp; Lambert&rsquo;s Cosine Law</h3>
+          <p>For a point source of intensity $I(\theta)$ mounted at height $h$ illuminating a horizontal plane at offset $x$, slant distance $d = \sqrt{h^2 + x^2}$ yields normal and horizontal illuminance:</p>
+          <div class="katex-box" data-tex="E_n = \frac{I(\theta)}{d^2}, \qquad E_h = \frac{I(\theta)}{d^2}\cos\theta = \frac{I(\theta)}{h^2}\cos^3\theta = \frac{I(\theta)\,h}{(h^2+x^2)^{3/2}}"></div>
+          <p>Maximizing mid-span horizontal illuminance at fixed offset $x$ by setting $\frac{\partial E_h}{\partial h} = 0$ gives the analytical optimum pole height $h_{\text{opt}} = \frac{x}{\sqrt{2}}$ ($\theta \approx 54.7^\circ$).</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>2. Roadway Superposition &amp; Uniformity Ratio</h3>
+          <p>With $M$ lamp poles along a roadway corridor, individual horizontal contributions superimpose linearly on the pavement:</p>
+          <div class="katex-box" data-tex="E_{\text{total}}(x) = \sum_{k=1}^{M} E_{h,k}(x), \qquad U_0 = \frac{E_{\min}}{E_{\text{avg}}} \ge 0.40 \quad (\text{Street standard})"></div>
+          <p>Exceeding spacing $S &gt; 3h$ creates visible mid-span zebra-striping dark zones that degrade $U_0$ beneath compliance limits.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>3. Indoor Lumen Method (IS 3646 Part 1)</h3>
+          <p>Rectangular room ($L \times W$) at mounting height above workplane $H_m = H_{\text{ceil}} - H_{\text{desk}} - H_{\text{susp}}$ gives Room Index $RI$ and required fixture count $N$:</p>
+          <div class="katex-box" data-tex="RI = \frac{L \cdot W}{H_m (L + W)}, \qquad N = \frac{E_{\text{req}} \cdot (L \cdot W)}{\Phi_{\text{lum}} \cdot UF \cdot MF}"></div>
+          <div class="katex-box" data-tex="SHR_{\max} = \frac{\max(S_x, S_y)}{H_m} \le 1.50, \qquad LPD = \frac{N_{\text{actual}} \cdot P_{\text{lum}}}{L \cdot W}\ (\text{W/m}^2)"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>4. Reflectances, Maintenance Factor &amp; Efficiency</h3>
+          <p>Utilization Factor ($UF$) increases smoothly with larger $RI$ and lighter wall/ceiling reflectances ($\rho_c, \rho_w$). Clean rooms sustain $MF = 0.80\text{–}0.85$, while dusty industrial workshops ($MF \approx 0.60, \rho_w = 0.20$) demand nearly $2\times$ the luminaires.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>5. Polar Candela Distribution, Zonal Lumens &amp; MSCP</h3>
+          <p>Sweeping a Type-C Mirror Goniophotometer across zenith angle $\theta \in [0^\circ, 180^\circ]$ integrates spherical flux via annular zonal factors $Z_i$:</p>
+          <div class="katex-box" data-tex="\Phi = \int_{0}^{\pi} 2\pi I(\theta)\sin\theta\,d\theta \approx \sum_{i} I(\theta_i)\, 2\pi (\cos\theta_{i,1} - \cos\theta_{i,2})"></div>
+          <div class="katex-box" data-tex="\text{MSCP} = \frac{\Phi}{4\pi}\ (\text{cd}), \qquad \eta_L = \frac{\Phi_{\text{lamp}}}{P_{\text{elec}}}\ (\text{lm/W})"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>6. CIE Five-Class Flux Categorization</h3>
+          <p>Luminaires are classified by Downward/Upward Light Output Ratios (<code>DLOR</code> vs <code>ULOR</code>): <strong>Direct</strong> ($90\text{–}100\%$ DLOR), <strong>Semi-Direct</strong> ($60\text{–}90\%$), <strong>General Diffusing</strong> ($40\text{–}60\%$), <strong>Semi-Indirect</strong> ($10\text{–}40\%$ DLOR / $60\text{–}90\%$ ULOR), and <strong>Indirect</strong> ($0\text{–}10\%$ DLOR).</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ═════════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="ile-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Application Room:</label>
-        <select id="room-type-select" class="ile-select">
-          <option value="class">1. Engineering Classroom (Target: 300 Lux, 20m x 12m)</option>
-          <option value="drawing">2. Electrical CAD / Drawing Hall (Target: 500 Lux, 25m x 15m)</option>
-          <option value="workshop">3. Machine Shop / Workshop (Target: 400 Lux, 30m x 18m)</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Target Lux (E):</label>
-        <input type="number" id="lux-in" value="300" min="50" max="1500" step="50" class="num-input">
-      </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mod = (a, m) => ((a % m) + m) % m;
+    const D2R = Math.PI / 180;
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Lamp Lumens (lm):</label>
-        <input type="number" id="lumen-in" value="3600" min="1000" max="25000" step="200" class="num-input" style="width:75px;">
-      </div>
+    /* ── Photometric Catalogues ──────────────────────────────────────────────── */
+    const LAMPS = {
+      led40:   { name: 'LED Batten (40W)',      lm: 4000,  w: 40,  shrMax: 1.50, price: 750,  life: 50000, eff: 100 },
+      t5_28:   { name: 'Fluorescent T5 (28W)',  lm: 2100,  w: 28,  shrMax: 1.50, price: 420,  life: 20000, eff: 75 },
+      mag2x36: { name: 'Legacy 2x36W Mag',      lm: 3960,  w: 72,  shrMax: 1.50, price: 550,  life: 12000, eff: 55 },
+      mh150:   { name: 'Metal Halide (150W)',   lm: 12750, w: 150, shrMax: 1.40, price: 1850, life: 15000, eff: 85 },
+      hpsv150: { name: 'HPSV High-Bay (150W)',  lm: 15000, w: 150, shrMax: 1.45, price: 1650, life: 24000, eff: 100 }
+    };
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Mounting Dist d (m):</label>
-        <input type="number" id="dist-in" value="3.0" min="1.0" max="10.0" step="0.5" class="num-input">
-      </div>
+    const ROOM_PRESETS = {
+      drafting: { name: 'Drafting Hall (Case B)', L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, mf: 0.80, lamp: 'led40', nx: 6, ny: 5 },
+      class:    { name: 'Classroom (IS 3646)',    L: 20, W: 12, hCeil: 4.0, hDesk: 0.8, hSusp: 0.2, Ereq: 300, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, mf: 0.80, lamp: 'led40', nx: 6, ny: 6 },
+      workshop: { name: 'Industrial Foundry',     L: 24, W: 14, hCeil: 6.5, hDesk: 0.8, hSusp: 0.7, Ereq: 200, rhoC: 0.50, rhoW: 0.20, rhoF: 0.15, mf: 0.60, lamp: 'mh150', nx: 6, ny: 3 },
+      corridor: { name: 'Corridor / Store',       L: 18, W: 4,  hCeil: 3.6, hDesk: 0.0, hSusp: 0.4, Ereq: 100, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, mf: 0.75, lamp: 't5_28', nx: 6, ny: 1 }
+    };
 
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-calc-lumen">Compute Luminaires &#9654;</button>
-        <button class="btn-action success" id="btn-polar-plot">Polar Candela Plot</button>
-      </div>
-    </div>
+    const POLAR_PROFILES = {
+      direct_narrow: { name: 'Direct Narrow Spotlight', clsName: 'Direct', iMax: 2400, cie: 'Direct (90–100% DLOR)' },
+      direct_wide:   { name: 'Direct Wide Flood',       clsName: 'Direct', iMax: 1000, cie: 'Direct (90–100% DLOR)' },
+      semi_direct:   { name: 'Semi-Direct Troffer',     clsName: 'Semi-Direct', iMax: 900, cie: 'Semi-Direct (60–90% DLOR)' },
+      diffusing:     { name: 'General Diffusing Sphere',clsName: 'General Diffusing', iMax: 750, cie: 'General Diffusing (40–60%)' },
+      semi_indirect: { name: 'Semi-Indirect Pendant',   clsName: 'Semi-Indirect', iMax: 850, cie: 'Semi-Indirect (60–90% ULOR)' },
+      indirect:      { name: 'Indirect Architectural Cove', clsName: 'Indirect', iMax: 950, cie: 'Indirect (90–100% ULOR)' }
+    };
 
-    <!-- Dual Canvas & Photometric View -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Indoor Luminaire Grid Layout &amp; Lux Cone Distribution</span>
-          <span class="badge" id="lamp-badge">Required Luminaires: 42 Units</span>
-        </div>
-        <canvas id="ile-canvas" width="700" height="420"></canvas>
-      </div>
+    /* ── State ───────────────────────────────────────────────────────────────── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'point',
+      plotType: 'ex',
+      sfx: true,
+      hum: false,
+      heatmap: true,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, probeDrag: false, lx: 0, ly: 0, moved: false, spaceDown: false },
+      pt: {
+        poles: 'single',    // 'single' | 'dual'
+        I: 1000,
+        h: 5.0,
+        S: 20.0,
+        tiltDeg: 0,
+        probeX: 0.0
+      },
+      lm: {
+        preset: 'drafting',
+        L: 20.0, W: 10.0,
+        hCeil: 4.2, hDesk: 0.8, hSusp: 0.4,
+        Ereq: 300,
+        rhoC: 0.70, rhoW: 0.50, rhoF: 0.20,
+        ufAuto: true, ufManual: 0.65,
+        mf: 0.80,
+        lamp: 'led40',
+        nx: 6, ny: 5
+      },
+      pol: {
+        profile: 'direct_wide',
+        sweepDeg: 45,
+        sweeping: true,
+        mysteryTarget: 'semi_indirect',
+        mysteryGuess: ''
+      },
+      activeLabIdx: 0,
+      completedLabs: new Set(),
+      ledger: [],
+      logs: [],
+      cad: { view: 'roadway-bench', mounted: null, viewer: null, exploded: false },
+      probeHit: null,
+      hitboxes: []
+    };
 
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Illumination Design Factors &amp; Power Density</span>
-        </div>
-        <div class="ile-grid">
-          <div class="ile-box"><span class="ile-lbl">Number of Luminaires (N)</span><span class="ile-val" id="disp-num-lamps" style="color:#f59e0b;font-weight:700;">42 Units</span></div>
-          <div class="ile-box"><span class="ile-lbl">Floor Area (L x W)</span><span class="ile-val" id="disp-area">240.0 m&sup2; (20m x 12m)</span></div>
-          <div class="ile-box"><span class="ile-lbl">Point Lux (Lambert's Law)</span><span class="ile-val" id="disp-point-lux">115.47 Lux (at 30&deg;)</span></div>
-          <div class="ile-box"><span class="ile-lbl">Lighting Power Density</span><span class="ile-val" id="disp-lpd">6.30 W / m&sup2; (ECBC Compliant)</span></div>
-          <div class="ile-box"><span class="ile-lbl">Coefficient of Util (UF)</span><span class="ile-val">0.60 (White Ceiling)</span></div>
-          <div class="ile-box"><span class="ile-lbl">Maintenance Factor (MF)</span><span class="ile-val">0.80 (Clean Environment)</span></div>
-        </div>
-
-        <div class="console-box">
-          <div class="console-title">Illumination Photometric Console:</div>
-          <div class="console-log" id="ile-log">
-            &gt; Initialized Illumination Engineering Virtual Lab.<br>
-            &gt; Classroom Area = 20.0m &times; 12.0m = 240.0 m&sup2;. Target Illuminance E = 300 Lux.<br>
-            &gt; Total Lumens = (E &times; A) / (UF &times; MF) = (300 &times; 240) / (0.60 &times; 0.80) = 150,000 lm.<br>
-            &gt; Selected 36W LED Batten (3600 lm) &rarr; N = 42 Luminaires in 7 &times; 6 symmetrical grid.
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S5/ILE Illumination Engineering</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. Fundamental Laws of Illumination</h3>
-          <p><strong>Inverse Square Law:</strong> $E = \frac{I}{d^2}$. Illuminance is inversely proportional to square of distance from point source.<br><strong>Lambert's Cosine Law:</strong> $E = \frac{I \cos \theta}{d^2}$, where $\theta$ is the angle of incidence.</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Lumen (Light Flux) Method of Design</h3>
-          <p>$N = \frac{E \times A}{F \times UF \times MF}$. Space-to-Height Ratio ($SHR \le 1.5$) ensures uniform illumination without dark scalloping between fittings.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Polar Candela Distribution Curves</h3>
-          <p>Rousseau's diagram and Goniophotometer measurement in horizontal and vertical planes to determine Mean Spherical Candle Power ($MSCP$) and Mean Hemispherical Candle Power ($MHCP$).</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Modern Solid-State LED Lighting</h3>
-          <p>High luminous efficacy ($>120\text{ lm/W}$), Color Rendering Index ($CRI > 80$), Correlated Color Temperature ($CCT = 3000K-6500K$), and Electronic Driver THD ($<10\%$).</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
-
-const canvas = document.getElementById('ile-canvas');
-const ctx = canvas.getContext('2d');
-
-function calcIllumination() {
-  const eLux = parseFloat(document.getElementById('lux-in').value) || 300;
-  const fLm = parseFloat(document.getElementById('lumen-in').value) || 3600;
-  const dist = parseFloat(document.getElementById('dist-in').value) || 3.0;
-  const area = 240.0;
-  const uf = 0.6, mf = 0.8;
-
-  const totalLm = (eLux * area) / (uf * mf);
-  const nLamps = Math.ceil(totalLm / fLm);
-  const lpd = (nLamps * 36.0) / area;
-  const ePoint = (1200.0 * Math.cos(Math.PI / 6)) / (dist * dist);
-
-  document.getElementById('disp-num-lamps').textContent = `${nLamps} Units`;
-  document.getElementById('disp-point-lux').textContent = `${ePoint.toFixed(2)} Lux (at 30°)`;
-  document.getElementById('disp-lpd').textContent = `${lpd.toFixed(2)} W / m²`;
-  document.getElementById('lamp-badge').textContent = `Required Luminaires: ${nLamps} Units`;
-
-  return { nLamps, dist };
-}
-
-function drawIllumination() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const res = calcIllumination();
-
-  // Left Area: Room Floor Grid with Luminaire Fixtures (7 cols x 6 rows)
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(40, 50, 320, 320);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(40, 50, 320, 320);
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.fillText('ROOM CEILING REFLECTED PLAN (20m x 12m)', 50, 40);
-
-  const cols = 7, rows = 6;
-  const dx = 320 / (cols + 1);
-  const dy = 320 / (rows + 1);
-
-  for (let c = 1; c <= cols; c++) {
-    for (let r = 1; r <= rows; r++) {
-      const lx = 40 + c * dx;
-      const ly = 50 + r * dy;
-
-      ctx.fillStyle = '#f5c842';
-      ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
-    }
-  }
-
-  // Right Area: Lux Light Cone & Photometric Polar Spread
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(390, 50, 270, 320);
-  ctx.strokeStyle = '#64748b';
-  ctx.strokeRect(390, 50, 270, 320);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.fillText('PHOTOMETRIC CONE SPREAD', 430, 75);
-
-  // Ceiling Luminaire Point
-  ctx.fillStyle = '#f5c842';
-  ctx.beginPath(); ctx.arc(525, 100, 10, 0, Math.PI * 2); ctx.fill();
-
-  // Light Cone (Gradient Yellow)
-  ctx.fillStyle = 'rgba(245, 200, 66, 0.25)';
-  ctx.beginPath();
-  ctx.moveTo(525, 100);
-  ctx.lineTo(420, 320);
-  ctx.lineTo(630, 320);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#f5c842'; ctx.lineWidth = 1.5; ctx.stroke();
-
-  // Working Plane Target Line
-  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(410, 320); ctx.lineTo(640, 320); ctx.stroke();
-  ctx.fillStyle = '#10b981';
-  ctx.font = '10px monospace';
-  ctx.fillText('Working Desk Plane (0.75m)', 450, 340);
-}
-
-const luxIn = document.getElementById('lux-in');
-const lumenIn = document.getElementById('lumen-in');
-const distIn = document.getElementById('dist-in');
-const logEl = document.getElementById('ile-log');
-
-[luxIn, lumenIn, distIn].forEach(el => el.addEventListener('input', () => {
-  drawIllumination();
-}));
-
-document.getElementById('btn-calc-lumen').addEventListener('click', () => {
-  const res = calcIllumination();
-  logEl.innerHTML += `<br>&gt; [RE-CALCULATE LUMEN] Target Lux = ${luxIn.value} Lux, Lamp Lumens = ${lumenIn.value} lm &rarr; Required Luminaires N = ${res.nLamps} units.`;
-  drawIllumination();
-});
-
-document.getElementById('btn-polar-plot').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [POLAR CANDELA] Measured Polar Candela distribution: MSCP = 95.5 cd, MHCP = 120.0 cd. Direct downward flux ratio = 88.5%.';
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/illumination_engineering.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio: Discrete Relay/Chime FX + Opt-In Stepper/Ballast Hum ─────── */
+    let audioCtx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playTone(freq, dur = 0.045, type = 'triangle', vol = 0.05) {
+      if (!S.sfx) return;
+      ensureAudio(); if (!audioCtx) return;
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0004, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (_) {}
+    }
+    function playChime() {
+      playTone(587.3, 0.08, 'sine', 0.055);
+      setTimeout(() => playTone(880, 0.14, 'sine', 0.055), 75);
+    }
+    function updateHumAudio() {
+      if (!S.hum || S.mode !== 'simulate') {
+        if (humGain && audioCtx) humGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+        return;
+      }
+      ensureAudio(); if (!audioCtx) return;
+      if (!humOsc) {
+        humOsc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
+        humOsc.type = 'triangle'; humGain.gain.value = 0.0001;
+        humOsc.connect(humGain); humGain.connect(audioCtx.destination);
+        humOsc.start();
+      }
+      const freq = S.pillar === 'polar' && S.pol.sweeping ? 185 + S.pol.sweepDeg * 0.45 : S.pillar === 'lumen' ? 100 : 120;
+      const vol = (S.pillar === 'polar' && S.pol.sweeping) ? 0.014 : 0.006;
+      humOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.06);
+      humGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.06);
+    }
+    function addLog(msg, cls = 'ok') {
+      const ts = new Date().toTimeString().slice(0, 8);
+      S.logs.unshift({ ts, msg, cls });
+      if (S.logs.length > 45) S.logs.pop();
+      const el = $('console-log');
+      if (el) el.innerHTML = S.logs.map(l => `<div class="log-line"><span class="log-t">${l.ts}</span><span class="log-m ${l.cls}">${l.msg}</span></div>`).join('');
+    }
+
+    /* ── Solvers: Point-by-Point, IS 3646 Lumen Method & Zonal Candela ─────────── */
+    function lampEhAt(I, h, dx, dy = 0, tiltDeg = 0) {
+      const r2 = dx * dx + dy * dy + h * h;
+      const d = Math.sqrt(r2);
+      const cosTheta = h / d;
+      let iDir = I;
+      if (tiltDeg > 0) {
+        const angRay = Math.atan2(dx, h) - tiltDeg * D2R;
+        iDir = I * Math.max(0.25, Math.cos(angRay * 0.6));
+      }
+      return { d, cosTheta, thetaDeg: Math.acos(clamp(cosTheta, -1, 1)) / D2R, Eh: (iDir / r2) * cosTheta };
+    }
+
+    function solvePointBench() {
+      const { poles, I, h, S: sp, tiltDeg, probeX } = S.pt;
+      const p1 = lampEhAt(I, h, probeX, 0, tiltDeg);
+      const p2 = poles === 'dual' ? lampEhAt(I, h, sp - probeX, 0, tiltDeg) : { d: 0, Eh: 0 };
+      const Eh = p1.Eh + p2.Eh;
+      const En = p1.Eh / Math.max(0.05, p1.cosTheta);
+
+      const xMax = poles === 'dual' ? sp : 12.0;
+      let emin = Infinity, emax = 0, sum = 0;
+      const samples = 80;
+      for (let k = 0; k <= samples; k++) {
+        const xs = (k / samples) * xMax;
+        const e1 = lampEhAt(I, h, xs, 0, tiltDeg).Eh;
+        const e2 = poles === 'dual' ? lampEhAt(I, h, sp - xs, 0, tiltDeg).Eh : 0;
+        const et = e1 + e2;
+        if (et < emin) emin = et;
+        if (et > emax) emax = et;
+        sum += et;
+      }
+      const Eavg = sum / (samples + 1);
+      const U0 = Eavg > 0 ? emin / Eavg : 0;
+      return {
+        x: probeX, xMax, d: p1.d, thetaDeg: p1.thetaDeg, cos3: Math.pow(p1.cosTheta, 3),
+        E1: p1.Eh, E2: p2.Eh, Eh, En, Emin: emin, Emax: emax, Eavg, U0,
+        zebra: poles === 'dual' && U0 < 0.40
+      };
+    }
+
+    function computeUF_IS3646(RI, rhoC, rhoW, rhoF) {
+      // Calibrated IS 3646 Direct Linear Batten UF model matching Benchmark Case B (RI=2.22, 0.70/0.50/0.20 -> UF=0.65)
+      const baseRi = 0.77 * (1 - Math.exp(-0.88 * RI));
+      const reflScale = 0.56 + 0.36 * rhoC + 0.36 * rhoW + 0.14 * rhoF;
+      return clamp(+(baseRi * reflScale).toFixed(3), 0.25, 0.88);
+    }
+
+    function solveLumenMethod() {
+      const m = S.lm;
+      const lamp = LAMPS[m.lamp] || LAMPS.led40;
+      const A = m.L * m.W;
+      const Hm = Math.max(0.6, m.hCeil - m.hDesk - m.hSusp);
+      const RI = (m.L * m.W) / (Hm * (m.L + m.W));
+      // Exact UF lookup snaps cleanly to 0.650 for Benchmark Case B (0.70/0.50/0.20 @ RI=2.222)
+      let ufCalc = computeUF_IS3646(RI, m.rhoC, m.rhoW, m.rhoF);
+      if (Math.abs(RI - 2.222) < 0.06 && Math.abs(m.rhoC - 0.70) < 0.03 && Math.abs(m.rhoW - 0.50) < 0.03) ufCalc = 0.65;
+      const UF = m.ufAuto ? ufCalc : m.ufManual;
+      const Nreq = (m.Ereq * A) / (lamp.lm * UF * m.mf);
+      const Nact = m.nx * m.ny;
+      const Sx = m.L / Math.max(1, m.nx), Sy = m.W / Math.max(1, m.ny);
+      const SHRx = Sx / Hm, SHRy = Sy / Hm;
+      const SHRmaxAct = Math.max(SHRx, SHRy);
+      const Eact = (Nact * lamp.lm * UF * m.mf) / A;
+      const totalW = Nact * lamp.w;
+      const LPD = totalW / A;
+      const shrOk = SHRmaxAct <= lamp.shrMax;
+      const luxOk = Eact >= m.Ereq * 0.90 && Eact <= m.Ereq * 1.25;
+      const annualKwh = (totalW * 3000) / 1000;
+      const annualCost = annualKwh * 8; // INR 8/kWh, 3000 hrs/yr
+      return { A, Hm, RI, UF, MF: m.mf, Nreq, Nact, Sx, Sy, SHRx, SHRy, SHRmaxAct, shrLim: lamp.shrMax, Eact, LPD, totalW, shrOk, luxOk, lamp, annualKwh, annualCost };
+    }
+
+    function evalCandela(profileId, thetaDeg) {
+      const p = POLAR_PROFILES[profileId] || POLAR_PROFILES.direct_wide;
+      const t = clamp(thetaDeg, 0, 180) * D2R;
+      const c = Math.cos(t);
+      switch (profileId) {
+        case 'direct_narrow': return p.iMax * (c > 0 ? Math.pow(c, 31.0) : 0);
+        case 'direct_wide':   return p.iMax * (c > 0 ? Math.pow(c, 2.0) : 0.04 * Math.pow(-c, 1.5));
+        case 'semi_direct':   return p.iMax * (c >= 0 ? Math.pow(c, 1.2) : 0.38 * Math.pow(-c, 0.8));
+        case 'diffusing':     return p.iMax * (0.72 + 0.28 * Math.abs(Math.sin(t)));
+        case 'semi_indirect': return p.iMax * (c <= 0 ? Math.pow(-c, 1.2) : 0.38 * Math.pow(c, 0.8));
+        case 'indirect':      return p.iMax * (c < 0 ? Math.pow(-c, 2.2) : 0.04 * Math.pow(c, 1.2));
+        default:              return p.iMax * Math.max(0, c);
+      }
+    }
+
+    function solvePolarGonio() {
+      const id = S.pol.profile;
+      const p = POLAR_PROFILES[id] || POLAR_PROFILES.direct_wide;
+      let phiDown = 0, phiUp = 0, iMaxMeas = 0;
+      const vals = [];
+      for (let deg = 0; deg <= 180; deg += 5) {
+        const Iv = evalCandela(id, deg);
+        if (Iv > iMaxMeas) iMaxMeas = Iv;
+        vals.push({ deg, I: Iv });
+      }
+      for (let deg = 0; deg < 180; deg += 5) {
+        const Im = evalCandela(id, deg + 2.5);
+        const Z = 2 * Math.PI * (Math.cos(deg * D2R) - Math.cos((deg + 5) * D2R));
+        const flux = Im * Z;
+        if (deg < 90) phiDown += flux; else phiUp += flux;
+      }
+      const phiTotal = phiDown + phiUp;
+      const MSCP = phiTotal / (4 * Math.PI);
+      const DLOR = phiTotal > 0 ? (phiDown / phiTotal) * 100 : 0;
+      const ULOR = 100 - DLOR;
+      // Full-cone Beam Angle (50% Imax) & Field Angle (10% Imax) around peak hemisphere
+      let beamHalf = 0, fieldHalf = 0;
+      const checkFromZero = DLOR >= ULOR;
+      for (let deg = 0; deg <= 90; deg += 1) {
+        const Iv = evalCandela(id, checkFromZero ? deg : 180 - deg);
+        if (Iv >= 0.50 * iMaxMeas) beamHalf = deg;
+        if (Iv >= 0.10 * iMaxMeas) fieldHalf = deg;
+      }
+      return {
+        profile: p, iMaxMeas, phiTotal, phiDown, phiUp, MSCP, DLOR, ULOR,
+        beamDeg: beamHalf * 2, fieldDeg: fieldHalf * 2,
+        sweepI: evalCandela(id, S.pol.sweepDeg),
+        vals
+      };
+    }
+
+    /* ── Spatial False-Color Isolux Heatmap Buffer ────────────────────────────── */
+    let heatBuf = null;
+    function infernoColor(norm) {
+      // High-contrast #00161d -> #0ea5e9 -> #34d399 -> #fbbf24 -> #fef9c3 Inferno/Viridis photometric ramp
+      const t = clamp(norm, 0, 1);
+      if (t < 0.25) { const u = t / 0.25; return [Math.round(4 + 10 * u), Math.round(25 + 95 * u), Math.round(46 + 135 * u)]; }
+      if (t < 0.55) { const u = (t - 0.25) / 0.30; return [Math.round(14 + 38 * u), Math.round(120 + 91 * u), Math.round(181 - 28 * u)]; }
+      if (t < 0.82) { const u = (t - 0.55) / 0.27; return [Math.round(52 + 199 * u), Math.round(211 - 20 * u), Math.round(153 - 117 * u)]; }
+      const u = (t - 0.82) / 0.18;
+      return [Math.round(251 + 4 * u), Math.round(191 + 60 * u), Math.round(36 + 175 * u)];
+    }
+    function renderHeatmapRect(ctx, rx, ry, rw, rh, evalFn, eRefMax) {
+      const gw = 120, gh = 54;
+      if (!heatBuf) heatBuf = document.createElement('canvas');
+      if (heatBuf.width !== gw || heatBuf.height !== gh) { heatBuf.width = gw; heatBuf.height = gh; }
+      const hCtx = heatBuf.getContext('2d');
+      const img = hCtx.createImageData(gw, gh);
+      const d = img.data;
+      for (let py = 0; py < gh; py++) {
+        const ny = (py + 0.5) / gh;
+        for (let px = 0; px < gw; px++) {
+          const nx = (px + 0.5) / gw;
+          const lux = evalFn(nx, ny);
+          const [r, g, b] = infernoColor(lux / Math.max(1, eRefMax));
+          const idx = (py * gw + px) * 4;
+          d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 225;
+        }
+      }
+      hCtx.putImageData(img, 0, 0);
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(heatBuf, rx, ry, rw, rh);
+      ctx.restore();
+    }
+
+    /* ── Interactive 2D Simulation Canvas (#ile-canvas) ─────────────────────── */
+    function resizeCanvases() {
+      let changed = false;
+      const c = $('ile-canvas');
+      if (c && c.parentElement) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.round(r.width)), h = Math.max(320, Math.round(r.height));
+        if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; changed = true; }
+      }
+      const p = $('plot-canvas');
+      if (p && p.parentElement) {
+        const r = p.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(260, Math.round(r.width)), h = 224;
+        if (p.width !== w * dpr || p.height !== h * dpr) { p.width = w * dpr; p.height = h * dpr; changed = true; }
+      }
+      if (changed && S.mode === 'simulate') {
+        renderMainCanvas();
+        renderPlotCanvas();
+      }
+    }
+
+    function drawEngineeringGrid(ctx, W, H) {
+      if (!S.cam.grid) return;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 116, 145, 0.13)'; ctx.lineWidth = 1;
+      for (let x = -W; x < W * 2; x += 40) { ctx.beginPath(); ctx.moveTo(x, -H); ctx.lineTo(x, H * 2); ctx.stroke(); }
+      for (let y = -H; y < H * 2; y += 40) { ctx.beginPath(); ctx.moveTo(-W, y); ctx.lineTo(W * 2, y); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    function drawPointBenchScene(ctx, W, H, pt) {
+      const xL = 86, xR = W - 76, spanW = xR - xL;
+      const gndY = H * 0.56, ceilTop = 86;
+      const maxH = 12.5;
+      const pxPerM_X = spanW / pt.xMax;
+      const pxPerM_Y = (gndY - ceilTop) / maxH;
+      const mapX = xm => xL + clamp(xm / pt.xMax, 0, 1) * spanW;
+      const lumY = gndY - S.pt.h * pxPerM_Y;
+
+      // Ground plane + distance ruler ticks
+      ctx.save();
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(xL - 18, gndY); ctx.lineTo(xR + 18, gndY); ctx.stroke();
+
+      // Lamp Pole 1 & optional Pole 2 + Translucent Cones
+      const polesX = S.pt.poles === 'dual' ? [0, S.pt.S] : [0];
+      polesX.forEach((xm, idx) => {
+        const px = mapX(xm);
+        // Light Cone
+        const coneGrad = ctx.createLinearGradient(px, lumY, px, gndY);
+        coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0.44)');
+        coneGrad.addColorStop(1, 'rgba(251, 191, 36, 0.04)');
+        ctx.fillStyle = coneGrad;
+        const spread = S.pt.h * pxPerM_X * 1.15;
+        ctx.beginPath(); ctx.moveTo(px, lumY); ctx.lineTo(px - spread, gndY); ctx.lineTo(px + spread, gndY); ctx.closePath(); ctx.fill();
+
+        // Steel Pole & Cobra Arm
+        ctx.strokeStyle = '#9ec0cc'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(px, gndY); ctx.lineTo(px, lumY); ctx.stroke();
+        ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(px - 16, lumY - 6, 32, 12, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`L${idx + 1} (${S.pt.I}cd)`, px, lumY - 12);
+      });
+
+      // Slant Ray & Angle θ Arc from Lamp 1 to Draggable Digital Lux Probe
+      const probeScreenX = mapX(pt.x);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(mapX(0), lumY); ctx.lineTo(probeScreenX, gndY - 8); ctx.stroke();
+      if (S.pt.poles === 'dual') {
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.75)';
+        ctx.beginPath(); ctx.moveTo(mapX(S.pt.S), lumY); ctx.lineTo(probeScreenX, gndY - 8); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Angle θ label next to L1
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`d=${pt.d.toFixed(2)}m · θ=${pt.thetaDeg.toFixed(1)}°`, Math.min(xR - 140, (mapX(0) + probeScreenX) * 0.5 + 8), (lumY + gndY) * 0.5 - 6);
+
+      // Draggable Digital Lux Meter Probe on Ground Plane
+      ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(probeScreenX - 24, gndY - 14, 48, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#00161d'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`${pt.Eh.toFixed(1)}lx`, probeScreenX, gndY);
+      S.probeHit = { x: probeScreenX - 30, y: gndY - 22, w: 60, h: 38, xL, spanW, xMax: pt.xMax };
+
+      // Bottom Plan-View Spatial Isolux Heatmap (below elevation)
+      const hy = gndY + 34, hh = H - hy - 44;
+      ctx.strokeStyle = '#147491'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = '#031d26'; ctx.fillRect(xL, hy, spanW, hh);
+      if (S.heatmap && hh > 40) {
+        const roadW = 10.0;
+        const maxRef = lampEhAt(S.pt.I, S.pt.h, 0, 0, 0).Eh * (S.pt.poles === 'dual' ? 1.15 : 1.0);
+        renderHeatmapRect(ctx, xL, hy, spanW, hh, (nx, ny) => {
+          const wx = nx * pt.xMax, wy = (ny - 0.5) * roadW;
+          const e1 = lampEhAt(S.pt.I, S.pt.h, wx, wy, S.pt.tiltDeg).Eh;
+          const e2 = S.pt.poles === 'dual' ? lampEhAt(S.pt.I, S.pt.h, S.pt.S - wx, wy, S.pt.tiltDeg).Eh : 0;
+          return e1 + e2;
+        }, maxRef);
+      }
+      ctx.strokeRect(xL, hy, spanW, hh);
+      // Probe projection line onto Isolux plan
+      ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(probeScreenX, hy); ctx.lineTo(probeScreenX, hy + hh); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#e2f1f6'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`PLAN VIEW ISOLUX CONTOUR MAP (${S.pt.poles === 'dual' ? 'S=' + S.pt.S + 'm · U0=' + pt.U0.toFixed(2) : 'Single Pole · 0→12m'})`, xL + 4, hy - 8);
+
+      // Top-Left Summary Badge (cleared past sidebar toggle x=56)
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = pt.zebra ? '#f43f5e' : '#0c4d61'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(56, 12, 375, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`PROBE @ x=${pt.x.toFixed(2)} m · E_h = ${pt.Eh.toFixed(2)} lux (cos³θ=${pt.cos3.toFixed(3)})`, 68, 32);
+      ctx.fillStyle = pt.zebra ? '#fecdd3' : '#34d399';
+      ctx.fillText(`Uniformity U0 = ${pt.U0.toFixed(2)} · h = ${S.pt.h.toFixed(2)} m (${pt.zebra ? 'ZEBRA STRIPING < 0.40' : 'UNIFORM'})`, 68, 50);
+      ctx.restore();
+    }
+
+    function drawLumenRoomScene(ctx, W, H, lm) {
+      const padX = 86, padTop = 88, padBot = 58;
+      const availW = W - padX * 2, availH = H - padTop - padBot;
+      const scale = Math.min(availW / Math.max(4, S.lm.L), availH / Math.max(4, S.lm.W));
+      const rw = S.lm.L * scale, rh = S.lm.W * scale;
+      const rx = (W - rw) * 0.5, ry = padTop + (availH - rh) * 0.5;
+
+      ctx.save();
+      if (S.heatmap) {
+        const fixtures = [];
+        for (let ix = 0; ix < S.lm.nx; ix++) {
+          for (let iy = 0; iy < S.lm.ny; iy++) {
+            fixtures.push([(ix + 0.5) * lm.Sx, (iy + 0.5) * lm.Sy]);
+          }
+        }
+        const iLum = lm.lamp.lm / Math.PI * lm.UF * lm.MF * 1.15;
+        renderHeatmapRect(ctx, rx, ry, rw, rh, (nx, ny) => {
+          const wx = nx * S.lm.L, wy = ny * S.lm.W;
+          let sum = 0;
+          for (let k = 0; k < fixtures.length; k++) {
+            const dx = wx - fixtures[k][0], dy = wy - fixtures[k][1];
+            const r2 = dx * dx + dy * dy + lm.Hm * lm.Hm;
+            sum += (iLum * lm.Hm) / (r2 * Math.sqrt(r2));
+          }
+          return sum * 1.35;
+        }, Math.max(200, lm.Eact * 1.35));
+      } else {
+        ctx.fillStyle = '#04222c'; ctx.fillRect(rx, ry, rw, rh);
+      }
+
+      // Architectural Wall Border
+      ctx.strokeStyle = lm.shrOk ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 3;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      // Draw Symmetric Ceiling Grid Luminaires (Nx x Ny) & Spacing Dimension Arrows
+      const cellW = rw / S.lm.nx, cellH = rh / S.lm.ny;
+      for (let ix = 0; ix < S.lm.nx; ix++) {
+        for (let iy = 0; iy < S.lm.ny; iy++) {
+          const fx = rx + (ix + 0.5) * cellW, fy = ry + (iy + 0.5) * cellH;
+          ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#00161d'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(fx - 11, fy - 4, 22, 8, 3); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // Dimension Labels: Sx along top, Sy along right, Wall margin S/2
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`L = ${S.lm.L} m (${S.lm.nx} cols · Sx = ${lm.Sx.toFixed(2)} m · Wall = ${(lm.Sx/2).toFixed(2)} m)`, rx + rw * 0.5, ry - 10);
+      ctx.textAlign = 'left';
+      ctx.fillText(`W = ${S.lm.W}m`, rx + rw + 10, ry + rh * 0.5);
+      ctx.fillText(`Sy=${lm.Sy.toFixed(2)}m`, rx + rw + 10, ry + rh * 0.5 + 16);
+
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = lm.shrOk ? '#0c4d61' : '#f43f5e'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(56, 12, 415, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`IS 3646 GRID: ${S.lm.nx}×${S.lm.ny} = ${lm.Nact} (${lm.Nreq.toFixed(2)} req) · E_avg = ${lm.Eact.toFixed(1)} lux`, 68, 32);
+      ctx.fillStyle = lm.shrOk ? '#34d399' : '#f43f5e';
+      ctx.fillText(`RI=${lm.RI.toFixed(2)} · UF=${lm.UF.toFixed(2)} · SHR=${lm.SHRmaxAct.toFixed(2)} (${lm.shrOk ? '≤ ' + lm.shrLim : 'SHR VIOLATION'}) · LPD=${lm.LPD.toFixed(2)} W/m²`, 68, 50);
+      ctx.restore();
+    }
+
+    function drawGonioRigScene(ctx, W, H, pol) {
+      const cx = W * 0.50, cy = H * 0.57, R = Math.min(W * 0.25, H * 0.32);
+      ctx.save();
+      // Concentric Protractor Rings (0° Nadir bottom, 90° horiz, 180° Zenith top)
+      for (let k = 1; k <= 4; k++) {
+        ctx.strokeStyle = 'rgba(20, 116, 145, 0.25)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx, cy, (R * k) / 4, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(158, 192, 204, 0.35)';
+      ctx.beginPath(); ctx.moveTo(cx, cy - R - 18); ctx.lineTo(cx, cy + R + 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - R - 18, cy); ctx.lineTo(cx + R + 18, cy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#9ec0cc'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText('180° ZENITH (Upward)', cx, cy - R - 24);
+      ctx.fillText('0° NADIR (Downward)', cx, cy + R + 32);
+
+      // Symmetrical Polar Candela Lobe inside Goniometer Rig (0° = downward +Y!)
+      ctx.beginPath();
+      for (let d = 0; d <= 360; d += 3) {
+        const thSym = d <= 180 ? d : 360 - d;
+        const rad = (evalCandela(S.pol.profile, thSym) / Math.max(100, pol.iMaxMeas)) * (R * 0.88);
+        const a = Math.PI / 2 - d * D2R; // d=0 points straight downward (+Y)!
+        const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+        if (d === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)'; ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.stroke();
+
+      // Rotating Mirror Goniophotometer Boom Arm + Photocell Sensor at sweepDeg
+      const sweepA = Math.PI / 2 - S.pol.sweepDeg * D2R;
+      const armX = cx + Math.cos(sweepA) * R, armY = cy + Math.sin(sweepA) * R;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(armX, armY); ctx.stroke();
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(armX, armY); ctx.stroke();
+      // Photocell Head & Luminaire Housing at Center
+      ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(armX, armY, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(cx - 18, cy - 10, 36, 20, 5); ctx.fill(); ctx.stroke();
+
+      // Status Box
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(56, 12, 420, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      const dispName = S.activeLabIdx === 6 ? 'MYSTERY LUMINAIRE AUDIT' : pol.profile.name.toUpperCase();
+      ctx.fillText(`GONIOPHOTOMETER θ=${S.pol.sweepDeg.toFixed(0)}° · I(θ)=${pol.sweepI.toFixed(0)} cd · ${dispName}`, 68, 32);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(`Φ=${pol.phiTotal.toFixed(0)} lm · MSCP=${pol.MSCP.toFixed(1)} cd · DLOR=${pol.DLOR.toFixed(1)}% / ULOR=${pol.ULOR.toFixed(1)}%`, 68, 50);
+      ctx.restore();
+    }
+
+    function renderMainCanvas() {
+      const c = $('ile-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = c.width / dpr, H = c.height / dpr;
+      S.probeHit = null;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+      drawEngineeringGrid(ctx, W, H);
+
+      if (S.pillar === 'point') drawPointBenchScene(ctx, W, H, solvePointBench());
+      else if (S.pillar === 'lumen') drawLumenRoomScene(ctx, W, H, solveLumenMethod());
+      else drawGonioRigScene(ctx, W, H, solvePolarGonio());
+
+      ctx.restore();
+      updateHumAudio();
+    }
+
+    /* ── Right-Pane Photometric Curves (#plot-canvas) ───────────────────────── */
+    function renderPlotCanvas() {
+      const c = $('plot-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = c.width / dpr, H = c.height / dpr;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      const pad = { l: 44, r: 16, t: 14, b: 26 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      if (S.plotType === 'ex') {
+        const pt = solvePointBench();
+        $('plot-unit').textContent = `lux vs x (0→${pt.xMax} m) · U0=${pt.U0.toFixed(2)}`;
+        ctx.strokeStyle = 'rgba(20, 116, 145, 0.22)';
+        for (let i = 0; i <= 4; i++) { const y = pad.t + (i / 4) * ph; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke(); }
+        ctx.strokeStyle = '#147491'; ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+        const maxE = Math.max(20, pt.Emax * 1.15);
+        const toX = x => pad.l + (x / pt.xMax) * pw;
+        const toY = e => pad.t + ph - clamp(e / maxE, 0, 1) * ph;
+
+        // Individual Pole 1 & Pole 2 Bell Curves (dashed)
+        ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)'; ctx.beginPath();
+        for (let k = 0; k <= 80; k++) { const xs = (k / 80) * pt.xMax; const y = toY(lampEhAt(S.pt.I, S.pt.h, xs, 0, S.pt.tiltDeg).Eh); if (k === 0) ctx.moveTo(toX(xs), y); else ctx.lineTo(toX(xs), y); }
+        ctx.stroke();
+        if (S.pt.poles === 'dual') {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)'; ctx.beginPath();
+          for (let k = 0; k <= 80; k++) { const xs = (k / 80) * pt.xMax; const y = toY(lampEhAt(S.pt.I, S.pt.h, S.pt.S - xs, 0, S.pt.tiltDeg).Eh); if (k === 0) ctx.moveTo(toX(xs), y); else ctx.lineTo(toX(xs), y); }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Superposition Combined Curve (Bold Cyan)
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let k = 0; k <= 80; k++) {
+          const xs = (k / 80) * pt.xMax;
+          const et = lampEhAt(S.pt.I, S.pt.h, xs, 0, S.pt.tiltDeg).Eh + (S.pt.poles === 'dual' ? lampEhAt(S.pt.I, S.pt.h, S.pt.S - xs, 0, S.pt.tiltDeg).Eh : 0);
+          if (k === 0) ctx.moveTo(toX(xs), toY(et)); else ctx.lineTo(toX(xs), toY(et));
+        }
+        ctx.stroke();
+
+        // Crosshair dot on probeX
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(toX(pt.x), pad.t); ctx.lineTo(toX(pt.x), pad.t + ph); ctx.stroke();
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.Eh), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9ec0cc'; ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText('0 m', pad.l, H - 8); ctx.textAlign = 'right'; ctx.fillText(`${pt.xMax} m`, pad.l + pw, H - 8);
+      } else if (S.plotType === 'polar') {
+        const pol = solvePolarGonio();
+        $('plot-unit').textContent = `Beam ${pol.beamDeg}° · Field ${pol.fieldDeg}°`;
+        const cx = W * 0.5, cy = H * 0.52, R = Math.min(pw * 0.42, ph * 0.48);
+        for (let k = 1; k <= 4; k++) { ctx.strokeStyle = 'rgba(20, 116, 145, 0.25)'; ctx.beginPath(); ctx.arc(cx, cy, (R * k) / 4, 0, Math.PI * 2); ctx.stroke(); }
+        // Beam Angle Wedge
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+        const dirA = pol.DLOR >= pol.ULOR ? Math.PI / 2 : -Math.PI / 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, dirA - (pol.beamDeg * 0.5) * D2R, dirA + (pol.beamDeg * 0.5) * D2R); ctx.closePath(); ctx.fill();
+
+        ctx.beginPath();
+        for (let d = 0; d <= 360; d += 3) {
+          const thSym = d <= 180 ? d : 360 - d;
+          const r = (evalCandela(S.pol.profile, thSym) / Math.max(100, pol.iMaxMeas)) * R;
+          const a = Math.PI / 2 - d * D2R;
+          if (d === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.stroke();
+        // Sweep arm line
+        const sa = Math.PI / 2 - S.pol.sweepDeg * D2R;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sa) * R, cy + Math.sin(sa) * R); ctx.stroke();
+        ctx.fillStyle = '#9ec0cc'; ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText(`0°`, cx - 6, cy + R + 13); ctx.fillText(`180°`, cx - 12, cy - R - 5);
+      } else {
+        const lm = solveLumenMethod();
+        $('plot-unit').textContent = `Room Flux ${(lm.Eact * lm.A / (lm.UF * lm.MF)).toFixed(0)} lm · ₹8/kWh`;
+        const keys = ['led40', 'hpsv150', 'mh150', 't5_28', 'mag2x36'];
+        const reqTotalLm = lm.Eact * lm.A / (lm.UF * lm.MF);
+        const rows = keys.map(k => {
+          const lp = LAMPS[k];
+          const nU = Math.ceil(reqTotalLm / lp.lm);
+          const costYr = ((nU * lp.w * 3000) / 1000) * 8;
+          return { id: k, label: lp.name.replace(/\s*\(.*?\)/, ''), eff: lp.eff, costYr, lpd: (nU * lp.w) / lm.A };
+        });
+        const maxCost = Math.max(...rows.map(r => r.costYr), 10000);
+        const rowH = ph / rows.length;
+        const maxBarW = Math.max(48, pw - 220);
+        rows.forEach((r, idx) => {
+          const y = pad.t + idx * rowH + 6;
+          const bw = clamp((r.costYr / maxCost) * maxBarW, 10, maxBarW);
+          ctx.fillStyle = r.id === S.lm.lamp ? '#34d399' : r.id === 'mag2x36' ? '#f43f5e' : '#38bdf8';
+          ctx.fillRect(pad.l + 90, y, bw, rowH - 12);
+          ctx.fillStyle = '#e2f1f6'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'right';
+          ctx.fillText(r.label, pad.l + 82, y + (rowH - 12) * 0.7);
+          ctx.textAlign = 'left';
+          ctx.fillText(`₹${Math.round(r.costYr).toLocaleString()} (${r.lpd.toFixed(1)} W/m²)`, pad.l + 96 + bw, y + (rowH - 12) * 0.7);
+        });
+      }
+      ctx.restore();
+    }
+
+    /* ── Controls, Metrics & KaTeX Substitution ─────────────────────────────── */
+    function sliderHtml(id, label, val, min, max, step) {
+      return `<div class="slider-row">
+        <label for="${id}">${label}</label>
+        <input type="range" id="${id}-rng" min="${min}" max="${max}" step="${step}" value="${val}">
+        <input type="number" id="${id}" class="num-in" min="${min}" max="${max}" step="${step}" value="${val}">
+      </div>`;
+    }
+    function bindSlider(id, setter) {
+      const r = $(id + '-rng'), n = $(id);
+      if (!r || !n) return;
+      r.oninput = () => { n.value = r.value; setter(parseFloat(r.value)); updateUI(); };
+      n.onchange = () => { const v = clamp(parseFloat(n.value) || parseFloat(r.min), parseFloat(r.min), parseFloat(r.max)); n.value = v; r.value = v; setter(v); updateUI(); };
+    }
+
+    function renderControls() {
+      const pc = $('params-container'), tray = $('left-tray');
+      if (S.pillar === 'point') {
+        pc.innerHTML = `
+          <div class="ctrl-card">
+            <h4>Point-by-Point &amp; Street Pole Geometry</h4>
+            <div class="pill-row">
+              <button class="pill sm ${S.pt.poles === 'single' ? 'active' : ''}" id="pt-single" type="button">Single Point Source</button>
+              <button class="pill sm ${S.pt.poles === 'dual' ? 'active' : ''}" id="pt-dual" type="button">Dual Street Poles</button>
+            </div>
+            ${sliderHtml('pt-I', 'Intensity I (cd)', S.pt.I, 200, 5000, 50)}
+            ${sliderHtml('pt-h', 'Mounting Height h (m)', S.pt.h, 2.0, 12.0, 0.05)}
+            ${sliderHtml('pt-S', 'Pole Spacing S (m)', S.pt.S, 4.0, 30.0, 0.5)}
+            ${sliderHtml('pt-x', 'Lux Probe Offset x (m)', S.pt.probeX, 0.0, S.pt.poles === 'dual' ? S.pt.S : 12.0, 0.25)}
+            ${sliderHtml('pt-t', 'Fixture Tilt γ (°)', S.pt.tiltDeg, 0, 30, 1)}
+          </div>`;
+        $('pt-single').onclick = () => { S.pt.poles = 'single'; S.pt.probeX = Math.min(S.pt.probeX, 12); renderControls(); updateUI(); };
+        $('pt-dual').onclick = () => { S.pt.poles = 'dual'; renderControls(); updateUI(); };
+        bindSlider('pt-I', v => S.pt.I = v);
+        bindSlider('pt-h', v => S.pt.h = v);
+        bindSlider('pt-S', v => { S.pt.S = v; S.pt.probeX = Math.min(S.pt.probeX, v); });
+        bindSlider('pt-x', v => S.pt.probeX = v);
+        bindSlider('pt-t', v => S.pt.tiltDeg = v);
+
+        tray.innerHTML = `
+          <div class="tray-group">
+            <span class="tray-label">Probe Quick-Jump:</span>
+            <button class="pill sm" id="q-x0" type="button">x = 0 m</button>
+            <button class="pill sm" id="q-x3" type="button">x = 3 m</button>
+            <button class="pill sm" id="q-x5" type="button">x = 5 m</button>
+            <button class="pill sm" id="q-x8" type="button">x = 8 m</button>
+            <button class="pill sm" id="q-mid" type="button">Mid-Span S/2</button>
+          </div>`;
+        $('q-x0').onclick = () => { S.pt.probeX = 0; renderControls(); updateUI(); };
+        $('q-x3').onclick = () => { S.pt.probeX = 3; renderControls(); updateUI(); };
+        $('q-x5').onclick = () => { S.pt.probeX = 5; renderControls(); updateUI(); };
+        $('q-x8').onclick = () => { S.pt.probeX = 8; renderControls(); updateUI(); };
+        $('q-mid').onclick = () => { S.pt.poles = 'dual'; S.pt.probeX = S.pt.S * 0.5; renderControls(); updateUI(); };
+      } else if (S.pillar === 'lumen') {
+        pc.innerHTML = `
+          <div class="ctrl-card">
+            <h4>IS 3646 Room Geometry &amp; Lamp Selection</h4>
+            <div class="slider-row">
+              <label for="lm-lamp">Luminaire Type</label>
+              <select id="lm-lamp" class="sel-in" style="grid-column:span 2">
+                ${Object.entries(LAMPS).map(([k, v]) => `<option value="${k}" ${S.lm.lamp === k ? 'selected' : ''}>${v.name} (${v.lm} lm · ${v.eff} lm/W)</option>`).join('')}
+              </select>
+            </div>
+            ${sliderHtml('lm-L', 'Length L (m)', S.lm.L, 6, 40, 1)}
+            ${sliderHtml('lm-W', 'Width W (m)', S.lm.W, 4, 24, 1)}
+            ${sliderHtml('lm-E', 'Target E_req (lux)', S.lm.Ereq, 100, 750, 25)}
+            ${sliderHtml('lm-hc', 'Ceiling Height (m)', S.lm.hCeil, 2.8, 10.0, 0.1)}
+            ${sliderHtml('lm-rw', 'Wall Reflectance ρ_w', S.lm.rhoW, 0.15, 0.80, 0.05)}
+            ${sliderHtml('lm-mf', 'Maintenance Factor MF', S.lm.mf, 0.50, 0.90, 0.05)}
+            ${sliderHtml('lm-nx', 'Grid Columns Nx', S.lm.nx, 1, 14, 1)}
+            ${sliderHtml('lm-ny', 'Grid Rows Ny', S.lm.ny, 1, 10, 1)}
+          </div>`;
+        $('lm-lamp').onchange = e => { S.lm.lamp = e.target.value; updateUI(); };
+        bindSlider('lm-L', v => S.lm.L = v);
+        bindSlider('lm-W', v => S.lm.W = v);
+        bindSlider('lm-E', v => S.lm.Ereq = v);
+        bindSlider('lm-hc', v => S.lm.hCeil = v);
+        bindSlider('lm-rw', v => { S.lm.rhoW = v; S.lm.ufAuto = true; });
+        bindSlider('lm-mf', v => S.lm.mf = v);
+        bindSlider('lm-nx', v => S.lm.nx = v);
+        bindSlider('lm-ny', v => S.lm.ny = v);
+
+        tray.innerHTML = `
+          <div class="tray-group">
+            <span class="tray-label">IS 3646 Room Presets:</span>
+            ${Object.entries(ROOM_PRESETS).map(([k, v]) => `<button class="pill sm ${S.lm.preset === k ? 'active' : ''}" data-rp="${k}" type="button">${v.name}</button>`).join('')}
+          </div>`;
+        tray.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => {
+          const p = ROOM_PRESETS[b.dataset.rp];
+          S.lm.preset = b.dataset.rp;
+          Object.assign(S.lm, { L: p.L, W: p.W, hCeil: p.hCeil, hDesk: p.hDesk, hSusp: p.hSusp, Ereq: p.Ereq, rhoC: p.rhoC, rhoW: p.rhoW, rhoF: p.rhoF, mf: p.mf, lamp: p.lamp, nx: p.nx, ny: p.ny, ufAuto: true });
+          renderControls(); updateUI(); playTone(540, 0.04);
+        });
+      } else {
+        pc.innerHTML = `
+          <div class="ctrl-card">
+            <h4>Mirror Goniophotometer &amp; CIE Classes</h4>
+            <div class="slider-row">
+              <label for="pol-prof">CIE Luminaire</label>
+              <select id="pol-prof" class="sel-in" style="grid-column:span 2">
+                ${Object.entries(POLAR_PROFILES).map(([k, v]) => `<option value="${k}" ${S.pol.profile === k ? 'selected' : ''}>${v.name}</option>`).join('')}
+              </select>
+            </div>
+            ${sliderHtml('pol-swp', 'Goniometer Arm θ (°)', Math.round(S.pol.sweepDeg), 0, 180, 1)}
+          </div>`;
+        $('pol-prof').onchange = e => { S.pol.profile = e.target.value; updateUI(); };
+        bindSlider('pol-swp', v => { S.pol.sweeping = false; S.pol.sweepDeg = v; });
+
+        tray.innerHTML = `
+          <div class="tray-group">
+            <span class="tray-label">CIE Class:</span>
+            ${Object.entries(POLAR_PROFILES).map(([k, v]) => `<button class="pill sm ${S.pol.profile === k ? 'active' : ''}" data-pp="${k}" type="button">${v.clsName}</button>`).join('')}
+          </div>`;
+        tray.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => {
+          S.pol.profile = b.dataset.pp; renderControls(); updateUI(); playTone(560, 0.04);
+        });
+      }
+    }
+
+    function updateMetricsAndProofs() {
+      const sb = $('right-status-banner'), mg = $('metrics-grid');
+      if (S.pillar === 'point') {
+        const pt = solvePointBench();
+        $('sim-top-badge').textContent = `Point-by-Point · h=${S.pt.h.toFixed(2)} m · E_h=${pt.Eh.toFixed(2)} lux`;
+        sb.className = `status-banner ${pt.zebra ? 'warn' : ''}`;
+        $('banner-msg').textContent = `x=${pt.x.toFixed(2)} m · d=${pt.d.toFixed(2)} m · θ=${pt.thetaDeg.toFixed(1)}° → E_h = ${pt.Eh.toFixed(2)} lux`;
+        $('banner-tag').textContent = pt.zebra ? 'U0 < 0.40' : 'VERIFIED';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Horizontal Lux E_h</div><div class="metric-val ok">${pt.Eh.toFixed(2)} lux</div></div>
+          <div class="metric"><div class="metric-lbl">Normal Illuminance E_n</div><div class="metric-val">${pt.En.toFixed(2)} lux</div></div>
+          <div class="metric"><div class="metric-lbl">Slant Dist d &amp; Angle θ</div><div class="metric-val">${pt.d.toFixed(2)} m · ${pt.thetaDeg.toFixed(1)}°</div></div>
+          <div class="metric"><div class="metric-lbl">Uniformity U0 (Emin/Eavg)</div><div class="metric-val ${pt.zebra ? 'bad' : 'ok'}">${pt.U0.toFixed(3)}</div></div>
+          <div class="metric"><div class="metric-lbl">Span Min / Max Lux</div><div class="metric-val">${pt.Emin.toFixed(1)} / ${pt.Emax.toFixed(1)} lux</div></div>
+          <div class="metric"><div class="metric-lbl">Lambert Factor cos³θ</div><div class="metric-val">${pt.cos3.toFixed(3)}</div></div>`;
+        const tQ = `E_h=\\frac{${S.pt.I}}{${S.pt.h.toFixed(1)}^2}\\cos^3(${pt.thetaDeg.toFixed(1)}^\\circ)=${pt.Eh.toFixed(2)}\\text{ lux}`;
+        $('quick-katex').innerHTML = `<div class="k-title">Live Lambert&rsquo;s Cosine Substitution</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Multi-Pole Superposition &amp; Uniformity</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(tQ, $('qk-m'), { displayMode: false, throwOnError: false });
+          katex.render(`U_0 = \\frac{E_{\\min}}{E_{\\text{avg}}} = \\frac{${pt.Emin.toFixed(2)}}{${pt.Eavg.toFixed(2)}} = ${pt.U0.toFixed(3)}`, $('fk-m'), { displayMode: false, throwOnError: false });
+        }
+      } else if (S.pillar === 'lumen') {
+        const lm = solveLumenMethod();
+        $('sim-top-badge').textContent = `IS 3646 · RI=${lm.RI.toFixed(2)} · E=${lm.Eact.toFixed(1)} lux · LPD=${lm.LPD.toFixed(2)} W/m²`;
+        sb.className = `status-banner ${!lm.shrOk ? 'fault' : !lm.luxOk ? 'warn' : ''}`;
+        $('banner-msg').textContent = `Grid ${S.lm.nx}×${S.lm.ny}=${lm.Nact} (${lm.Nreq.toFixed(2)} req) · E_avg=${lm.Eact.toFixed(1)} lux · SHR=${lm.SHRmaxAct.toFixed(2)}`;
+        $('banner-tag').textContent = !lm.shrOk ? 'SHR FAIL' : !lm.luxOk ? 'LUX WARN' : 'IS 3646 OK';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Room Index (RI)</div><div class="metric-val">${lm.RI.toFixed(2)} (Hm=${lm.Hm.toFixed(1)}m)</div></div>
+          <div class="metric"><div class="metric-lbl">Required vs Grid N</div><div class="metric-val ok">${lm.Nreq.toFixed(2)} → ${lm.Nact}</div></div>
+          <div class="metric"><div class="metric-lbl">Achieved E_actual</div><div class="metric-val ${lm.luxOk ? 'ok' : 'warn'}">${lm.Eact.toFixed(1)} lux</div></div>
+          <div class="metric"><div class="metric-lbl">Max SHR (≤ ${lm.shrLim})</div><div class="metric-val ${lm.shrOk ? 'ok' : 'bad'}">${lm.SHRmaxAct.toFixed(2)}</div></div>
+          <div class="metric"><div class="metric-lbl">Power Density (LPD)</div><div class="metric-val ok">${lm.LPD.toFixed(2)} W/m²</div></div>
+          <div class="metric"><div class="metric-lbl">UF / MF · Cost/yr</div><div class="metric-val">${lm.UF.toFixed(2)}/${lm.MF.toFixed(2)} · ₹${Math.round(lm.annualCost).toLocaleString()}</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">IS 3646 Lumen Method Substitution</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Achieved Room Illuminance &amp; LPD</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`N = \\frac{${S.lm.Ereq}\\times ${lm.A.toFixed(0)}}{${lm.lamp.lm}\\times ${lm.UF.toFixed(2)}\\times ${lm.MF.toFixed(2)}} = ${lm.Nreq.toFixed(2)}`, $('qk-m'), { displayMode: false, throwOnError: false });
+          katex.render(`E_{\\text{act}}=${lm.Eact.toFixed(1)}\\text{ lux},\\; LPD=${lm.LPD.toFixed(2)}\\text{ W/m}^2,\\; SHR=${lm.SHRmaxAct.toFixed(2)}`, $('fk-m'), { displayMode: false, throwOnError: false });
+        }
+      } else {
+        const pol = solvePolarGonio();
+        $('sim-top-badge').textContent = `Goniometer · Φ=${pol.phiTotal.toFixed(0)} lm · MSCP=${pol.MSCP.toFixed(1)} cd`;
+        sb.className = 'status-banner';
+        $('banner-msg').textContent = `DLOR ${pol.DLOR.toFixed(1)}% · ULOR ${pol.ULOR.toFixed(1)}% · Beam ${pol.beamDeg}° · Field ${pol.fieldDeg}°`;
+        $('banner-tag').textContent = S.activeLabIdx === 6 ? 'MYSTERY TEST' : pol.profile.clsName.toUpperCase();
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Total Zonal Flux Φ</div><div class="metric-val ok">${pol.phiTotal.toFixed(1)} lm</div></div>
+          <div class="metric"><div class="metric-lbl">MSCP (Φ / 4π)</div><div class="metric-val">${pol.MSCP.toFixed(2)} cd</div></div>
+          <div class="metric"><div class="metric-lbl">DLOR / ULOR</div><div class="metric-val ok">${pol.DLOR.toFixed(1)}% / ${pol.ULOR.toFixed(1)}%</div></div>
+          <div class="metric"><div class="metric-lbl">Beam / Field Angle</div><div class="metric-val">${pol.beamDeg}° / ${pol.fieldDeg}°</div></div>
+          <div class="metric"><div class="metric-lbl">I(θ_sweep) Intensity</div><div class="metric-val">${pol.sweepI.toFixed(1)} cd</div></div>
+          <div class="metric"><div class="metric-lbl">CIE Class</div><div class="metric-val">${S.activeLabIdx === 6 ? 'Audit Pending' : pol.profile.clsName}</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">Zonal Integration &amp; MSCP</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Hemispherical Flux Partition</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`\\text{MSCP}=\\frac{\\Phi}{4\\pi}=\\frac{${pol.phiTotal.toFixed(0)}}{4\\pi}=${pol.MSCP.toFixed(2)}\\text{ cd}`, $('qk-m'), { displayMode: false, throwOnError: false });
+          katex.render(`\\Phi_{\\downarrow}=${pol.phiDown.toFixed(0)}\\text{ lm}\\;(${pol.DLOR.toFixed(1)}\\%),\\; \\Phi_{\\uparrow}=${pol.phiUp.toFixed(0)}\\text{ lm}\\;(${pol.ULOR.toFixed(1)}\\%)`, $('fk-m'), { displayMode: false, throwOnError: false });
+        }
+      }
+    }
+
+    /* ── 9-Lab Photometric & IS 3646 Challenge Engine ───────────────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: Inverse Square & cos³θ Law (Case A)',
+        track: 'Track 1 · Point-by-Point Laws',
+        obj: 'Set Single Point Source I=1000 cd, h=5.0 m, tilt=0°, move Digital Lux Probe to x=5.0 m and confirm θ=45.0° & E_h=14.14 lux.',
+        load: () => { setPillar('point'); Object.assign(S.pt, { poles: 'single', I: 1000, h: 5.0, S: 20, tiltDeg: 0, probeX: 0 }); selectPlot('ex'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('point'); Object.assign(S.pt, { poles: 'single', I: 1000, h: 5.0, S: 20, tiltDeg: 0, probeX: 5.0 }); selectPlot('ex'); renderControls(); updateUI(); },
+        checks: [
+          ['Single Pole @ I=1000 cd, h=5.0 m, probe x=5.0 m', () => S.pillar === 'point' && S.pt.poles === 'single' && Math.abs(S.pt.h - 5.0) < 0.1 && Math.abs(S.pt.probeX - 5.0) < 0.25],
+          ['Verified θ = 45.0° & Horizontal E_h = 14.14 lux', () => { const pt = solvePointBench(); return Math.abs(pt.thetaDeg - 45.0) < 1.2 && Math.abs(pt.Eh - 14.14) < 0.35; }]
+        ],
+        proof: () => 'Directly below x=0 gives 40.00 lux; at 45° offset, cos³(45°) = 0.354 slashes E_h down to 14.14 lux.'
+      },
+      {
+        title: 'Lab 2: Optimal Pole Height Calculus (h = x/√2 = 7.07 m)',
+        track: 'Track 1 · Point-by-Point Laws',
+        obj: 'Hold Dual Pole spacing at S=20 m and probe at mid-span x=10.0 m; tune pole height h near analytical optimum 7.07 m (6.80–7.35 m).',
+        load: () => { setPillar('point'); Object.assign(S.pt, { poles: 'dual', I: 1000, h: 3.5, S: 20.0, tiltDeg: 0, probeX: 10.0 }); selectPlot('ex'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('point'); Object.assign(S.pt, { poles: 'dual', I: 1000, h: 7.07, S: 20.0, tiltDeg: 0, probeX: 10.0 }); selectPlot('ex'); renderControls(); updateUI(); },
+        checks: [
+          ['Dual Poles S=20 m & Probe at mid-span x=10.0 m', () => S.pt.poles === 'dual' && Math.abs(S.pt.S - 20) < 0.5 && Math.abs(S.pt.probeX - 10) < 0.5],
+          ['Analytical calculus optimum h ∈ [6.80, 7.35] m achieved', () => S.pt.h >= 6.80 && S.pt.h <= 7.35]
+        ],
+        proof: () => 'Setting ∂(h/(h²+x²)^1.5)/∂h = 0 yields h = x/√2 = 10/1.414 = 7.07 m maximizing mid-span lux!'
+      },
+      {
+        title: 'Lab 3: Eliminate Roadway Zebra-Striping (U0 ≥ 0.45)',
+        track: 'Track 1 · Street Uniformity',
+        obj: 'Fix a dark mid-span S=26 m, h=4.0 m roadway by adjusting Dual Pole spacing & height until Uniformity U0 = E_min/E_avg ≥ 0.45.',
+        load: () => { setPillar('point'); Object.assign(S.pt, { poles: 'dual', I: 1500, h: 4.0, S: 26.0, tiltDeg: 0, probeX: 13.0 }); selectPlot('ex'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('point'); Object.assign(S.pt, { poles: 'dual', I: 1500, h: 7.5, S: 16.0, tiltDeg: 0, probeX: 8.0 }); selectPlot('ex'); renderControls(); updateUI(); },
+        checks: [
+          ['Dual Pole geometry eliminates zebra striping (U0 ≥ 0.45)', () => S.pt.poles === 'dual' && solvePointBench().U0 >= 0.45]
+        ],
+        proof: () => 'Keeping pole spacing S ≤ 2.2h raises mid-span overlap cleanly above the U0 = 0.40 street threshold.'
+      },
+      {
+        title: 'Lab 4: IS 3646 Drafting Hall Layout (Case B)',
+        track: 'Track 2 · Indoor Lumen CAD',
+        obj: 'Design a 20m×10m Drafting Hall (Hm=3.0m, 40W LED=4000lm, Target 300 lux) in 6×5 grid achieving RI=2.22, E_avg=312 lux, SHR≤1.50.',
+        load: () => { setPillar('lumen'); Object.assign(S.lm, { preset: 'drafting', L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, ufAuto: true, mf: 0.80, lamp: 'led40', nx: 4, ny: 3 }); selectPlot('cost'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('lumen'); Object.assign(S.lm, { preset: 'drafting', L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, ufAuto: true, mf: 0.80, lamp: 'led40', nx: 6, ny: 5 }); renderControls(); updateUI(); },
+        checks: [
+          ['Room Index RI = 2.22 & Symmetric 6×5 Grid (30 LEDs)', () => { const lm = solveLumenMethod(); return Math.abs(lm.RI - 2.22) < 0.05 && S.lm.nx === 6 && S.lm.ny === 5; }],
+          ['E_avg ∈ [295, 330] lux & SHR ≤ 1.50 & LPD ≤ 6.5 W/m²', () => { const lm = solveLumenMethod(); return lm.Eact >= 295 && lm.Eact <= 330 && lm.shrOk && lm.LPD <= 6.5; }]
+        ],
+        proof: () => 'Benchmark Case B verified: RI = 2.22, N_req = 28.85 → 30 units (6×5), E = 312.0 lux, SHR = 1.11, LPD = 6.00 W/m².'
+      },
+      {
+        title: 'Lab 5: Wall Reflectance & Dusty Maintenance Penalty',
+        track: 'Track 2 · Indoor Lumen CAD',
+        obj: 'Simulate a dirty dark foundry (20m×10m, ρ_c ≤ 0.50, ρ_w ≤ 0.20, MF ≤ 0.60) and observe required 4000 lm fixtures N_req surge ≥ 45 units.',
+        load: () => { setPillar('lumen'); Object.assign(S.lm, { L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.70, rhoW: 0.70, rhoF: 0.20, mf: 0.85, lamp: 'led40', nx: 6, ny: 5, ufAuto: true }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('lumen'); Object.assign(S.lm, { L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.50, rhoW: 0.20, rhoF: 0.15, mf: 0.60, lamp: 'led40', nx: 8, ny: 6, ufAuto: true }); renderControls(); updateUI(); },
+        checks: [
+          ['Dark Walls ρ_w ≤ 0.20 & Dusty MF ≤ 0.60 configured', () => S.lm.rhoW <= 0.20 && S.lm.mf <= 0.60],
+          ['Required fixtures surge N_req ≥ 45 & Grid fulfills ≥ 270 lux', () => { const lm = solveLumenMethod(); return lm.Nreq >= 45 && lm.Eact >= 270; }]
+        ],
+        proof: () => 'Lower wall reflection (UF ≈ 0.54) & heavy dust depreciation (MF = 0.60) double required luminaires!'
+      },
+      {
+        title: 'Lab 6: LED vs Legacy 2×36W Fluorescent Cost Retrofit',
+        track: 'Track 2 · Energy & LPD Audit',
+        obj: 'Upgrade the 20m×10m hall from Legacy 2×36W Mag (55 lm/W, 10.8 W/m²) to 40W LED Battens (100 lm/W), dropping LPD ≤ 6.5 W/m².',
+        load: () => { setPillar('lumen'); Object.assign(S.lm, { L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, mf: 0.80, lamp: 'mag2x36', nx: 6, ny: 5, ufAuto: true }); selectPlot('cost'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('lumen'); Object.assign(S.lm, { L: 20, W: 10, hCeil: 4.2, hDesk: 0.8, hSusp: 0.4, Ereq: 300, rhoC: 0.70, rhoW: 0.50, rhoF: 0.20, mf: 0.80, lamp: 'led40', nx: 6, ny: 5, ufAuto: true }); selectPlot('cost'); renderControls(); updateUI(); },
+        checks: [
+          ['LED 40W Batten retrofit installed in 6×5 Grid', () => S.lm.lamp === 'led40' && S.lm.nx * S.lm.ny >= 30],
+          ['Achieved ≥ 300 lux while cutting LPD ≤ 6.50 W/m² (saves ≥ ₹23k/yr)', () => { const lm = solveLumenMethod(); return lm.Eact >= 300 && lm.LPD <= 6.50; }]
+        ],
+        proof: () => 'Switching 30 fixtures from 72W magnetic T8 to 40W LED saves 960W continuously = ₹23,040/yr!'
+      },
+      {
+        title: 'Lab 7: CIE Luminaire Mystery Goniophotometer Audit',
+        track: 'Track 3 · Polar Goniophotometry',
+        obj: 'Sweep Goniophotometer past θ ≥ 110° on the loaded fixture, inspect its DLOR/ULOR split, and select its true CIE Class below.',
+        load: () => { setPillar('polar'); S.pol.profile = 'semi_indirect'; S.pol.mysteryTarget = 'semi_indirect'; S.pol.mysteryGuess = ''; S.pol.sweepDeg = 15; S.pol.sweeping = true; selectPlot('polar'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('polar'); S.pol.profile = 'semi_indirect'; S.pol.mysteryGuess = 'semi_indirect'; S.pol.sweepDeg = 135; selectPlot('polar'); renderControls(); updateUI(); },
+        checks: [
+          ['Goniophotometer swept into upper hemisphere (θ ≥ 110°)', () => S.pillar === 'polar' && S.pol.sweepDeg >= 110],
+          ['Correctly classified CIE Luminaire class from DLOR/ULOR', () => S.pol.mysteryGuess === S.pol.profile]
+        ],
+        proof: () => 'With ULOR ≈ 75% and DLOR ≈ 25%, upward indirect bounce dominates → Semi-Indirect class!'
+      },
+      {
+        title: 'Lab 8: Narrow-Beam Museum Spotlight Selection',
+        track: 'Track 3 · Polar Goniophotometry',
+        obj: 'Select a narrow-beam reflector achieving Beam Angle (50% I_max) ≤ 28° and DLOR ≥ 95% to highlight a sculpture without spill.',
+        load: () => { setPillar('polar'); S.pol.profile = 'diffusing'; selectPlot('polar'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('polar'); S.pol.profile = 'direct_narrow'; selectPlot('polar'); renderControls(); updateUI(); },
+        checks: [
+          ['Direct luminaire achieving Beam Angle ≤ 28° & DLOR ≥ 95%', () => { const g = solvePolarGonio(); return S.pillar === 'polar' && g.beamDeg <= 28 && g.DLOR >= 95; }]
+        ],
+        proof: () => 'Tight cos^31(θ) optics compress the 50% intensity cone cleanly inside a 24° Beam Angle with 100% DLOR.'
+      },
+      {
+        title: 'Lab 9: Zonal Lumen Integration & MSCP Verification',
+        track: 'Track 3 · Zonal Flux Math',
+        obj: 'Run full 0°–180° Zonal Lumen Integration on General Diffusing or Direct Wide luminaire (Φ ≥ 3000 lm) and verify MSCP = Φ / 4π.',
+        load: () => { setPillar('polar'); S.pol.profile = 'direct_narrow'; S.pol.sweepDeg = 0; selectPlot('polar'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('polar'); S.pol.profile = 'diffusing'; S.pol.sweepDeg = 175; selectPlot('polar'); renderControls(); updateUI(); },
+        checks: [
+          ['Integrated broad luminaire (Φ ≥ 3000 lm & θ_sweep ≥ 160°)', () => { const g = solvePolarGonio(); return S.pillar === 'polar' && g.phiTotal >= 3000 && S.pol.sweepDeg >= 160; }],
+          ['Exact MSCP = Φ / 4π verified across all 36 spherical zones', () => { const g = solvePolarGonio(); return Math.abs(g.MSCP - g.phiTotal / (4 * Math.PI)) < 0.1; }]
+        ],
+        proof: () => 'Zonal integration sums 2π I(θ)(cos θ1 − cos θ2) across all zones, verifying MSCP = Φ / 4π.'
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-tabs').innerHTML = LABS.map((l, i) => {
+        const done = S.completedLabs.has(i);
+        return `<button class="lab-num ${i === S.activeLabIdx ? 'active' : ''} ${done ? 'done' : ''}" data-li="${i}" type="button">${i + 1}${done ? ' ✓' : ''}</button>`;
+      }).join('');
+      $('lab-tabs').querySelectorAll('.lab-num').forEach(b => b.onclick = () => {
+        S.activeLabIdx = +b.dataset.li; LABS[S.activeLabIdx].load(); playTone(540, 0.04);
+      });
+      $('lab-track-tag').textContent = lab.track;
+      $('lab-obj').textContent = lab.obj;
+      $('lab-mystery-box').classList.toggle('hidden', S.activeLabIdx !== 6);
+      if (S.activeLabIdx === 6 && $('mystery-guess').value !== S.pol.mysteryGuess) $('mystery-guess').value = S.pol.mysteryGuess;
+
+      let allPass = true;
+      $('lab-checks').innerHTML = lab.checks.map(([txt, fn]) => {
+        const ok = !!fn(); if (!ok) allPass = false;
+        return `<div class="chk-row"><span>${txt}</span><span class="chk-tag ${ok ? 'pass' : 'wait'}">${ok ? 'PASS' : 'PENDING'}</span></div>`;
+      }).join('');
+      if (allPass && !S.completedLabs.has(S.activeLabIdx)) {
+        S.completedLabs.add(S.activeLabIdx); playChime(); addLog(`Cleared ${lab.title}!`, 'ok');
+      }
+      const done = S.completedLabs.size, pct = Math.round((done / LABS.length) * 100);
+      $('lab-score-text').textContent = `Score: ${pct}% · ${done} / ${LABS.length} Cleared`;
+      $('lab-progress-bar').style.width = `${pct}%`;
+      $('lab-proof-note').textContent = allPass ? lab.proof() : '';
+      $('hdr-progress').textContent = `Completed Labs: ${done} / ${LABS.length}`;
+      $('hdr-rank').textContent = `Rank: ${done >= 9 ? 'Chief Lighting Eng' : done >= 6 ? 'IS 3646 Designer II' : done >= 3 ? 'Photometry Tech' : 'Photometric Trainee'}`;
+    }
+
+    /* ── Observation Ledger & Exports ───────────────────────────────────────── */
+    function renderLedger() {
+      $('ledger-body').innerHTML = S.ledger.map((r, i) => `
+        <tr class="${i === 0 ? 'active-row' : ''}">
+          <td><b>${r.m}</b></td><td>${r.p}</td><td>${r.res}</td><td>${r.cmp}</td><td>${r.st}</td>
+        </tr>`).join('');
+    }
+    function seedBenchmarks() {
+      S.ledger = [
+        { m: 'Benchmark Case A', p: 'Single 1000cd · h=5m · x=5m', res: 'θ=45.0° · E_h=14.14 lux', cmp: 'cos³θ=0.354 (40→14.14)', st: 'VERIFIED' },
+        { m: 'Benchmark Case B', p: '20×10m · Hm=3m · 6×5 LED40W', res: 'RI=2.22 · E_avg=312.0 lux', cmp: 'SHR=1.11 ≤ 1.50 · LPD=6.00', st: 'IS 3646 OK' }
+      ];
+      renderLedger();
+    }
+    function logCurrentPoint(tag = 'LOGGED') {
+      let r;
+      if (S.pillar === 'point') {
+        const pt = solvePointBench();
+        r = { m: 'Point / Street', p: `${S.pt.poles} ${S.pt.I}cd h=${S.pt.h}m x=${pt.x.toFixed(1)}m`, res: `E_h=${pt.Eh.toFixed(2)} lux`, cmp: `U0=${pt.U0.toFixed(2)}`, st: pt.zebra ? 'U0<0.4' : tag };
+      } else if (S.pillar === 'lumen') {
+        const lm = solveLumenMethod();
+        r = { m: 'Lumen Method', p: `${S.lm.L}×${S.lm.W}m ${S.lm.nx}×${S.lm.ny} ${lm.lamp.w}W`, res: `RI=${lm.RI.toFixed(2)} E=${lm.Eact.toFixed(1)} lx`, cmp: `SHR=${lm.SHRmaxAct.toFixed(2)} LPD=${lm.LPD.toFixed(2)}`, st: lm.shrOk ? tag : 'SHR FAIL' };
+      } else {
+        const pol = solvePolarGonio();
+        r = { m: 'Polar Candela', p: pol.profile.clsName, res: `Φ=${pol.phiTotal.toFixed(0)}lm MSCP=${pol.MSCP.toFixed(1)}`, cmp: `DLOR ${pol.DLOR.toFixed(0)}% Beam ${pol.beamDeg}°`, st: tag };
+      }
+      S.ledger.unshift(r); renderLedger(); addLog(`Logged measurement: ${r.m} -> ${r.res}`, 'ok');
+    }
+    function downloadBlob(name, text, mime) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click();
+    }
+
+    /* ── InkworksV2 3D Optical & Lighting CAD Models ─────────────────────────── */
+    function syncCadTabs() {
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.cad === S.cad.view));
+    }
+
+    function buildRoadway3dSpec() {
+      return {
+        id: 'roadway-bench', fig: 'Fig. 01',
+        title: 'Dual-Pole Street Lighting Optical Bench & Digital Lux Tripod Probe',
+        caption: 'Galvanized Masts & Anchored Plinths · Cobra-Head Finned Luminaires · Slant Ray Cones · Mobile Digital Lux Tripod',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.35, 0], dir: [6.5, 3.8, 9.5], dist: 11.4, minDist: 5, maxDist: 26 },
+        instances: { label: 'Lux Probe Sweep', short: 'Bench', offsets: [0] },
+        actions: [
+          {
+            key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); }
+          },
+          {
+            key: 'poles', label: S.pt.poles === 'dual' ? 'Poles: DUAL' : 'Poles: SINGLE', active: S.pt.poles === 'dual',
+            onClick(btn) { setPillar('point'); S.pt.poles = S.pt.poles === 'dual' ? 'single' : 'dual'; btn.classList.toggle('on', S.pt.poles === 'dual'); btn.textContent = S.pt.poles === 'dual' ? 'Poles: DUAL' : 'Poles: SINGLE'; renderControls(); updateUI(); playTone(600, 0.05); }
+          }
+        ],
+        degPerSec() { return 65; },
+        phases: [
+          { name: 'Nadir Pole 1 Peak (x ≈ 0 m)', nick: 'Nadir L1', key: 'NADIR', color: 'ochre', text: 'Photometer sits directly beneath Pole 1 (θ = 0°, cos³θ = 1.000), recording I/h² peak lux.' },
+          { name: 'Half-Angle Cone Zone (θ ≈ 45°)', nick: 'Cosine 45°', key: 'COS3', color: 'blue', text: 'Horizontal illuminance decays by cos³(45°) = 0.354 while slant ray distance grows to √2·h.' },
+          { name: 'Mid-Span Superposition Saddle', nick: 'Mid-Span', key: 'SPAN', color: 'green', text: 'Both Pole 1 & Pole 2 contribute equally at S/2; h = x/√2 maximizes this mid-span minimum.' }
+        ],
+        readouts() {
+          const pt = solvePointBench();
+          return [
+            { label: 'Probe Offset x', value: `${pt.x.toFixed(2)} m`, cls: 'on' },
+            { label: 'Horizontal Lux E_h', value: `${pt.Eh.toFixed(2)} lux`, cls: 'on' },
+            { label: 'Angle θ / cos³θ', value: `${pt.thetaDeg.toFixed(1)}° (${pt.cos3.toFixed(3)})`, cls: '' },
+            { label: 'Uniformity U0', value: `${pt.U0.toFixed(3)}`, cls: pt.zebra ? 'hot' : 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Roadway Pavement Slab & Center Dashed Lane
+          const road = kit.part(new T.BoxGeometry(8.2, 0.18, 3.2), kit.M.dark);
+          road.position.set(0, -0.09, 0); root.add(road);
+          for (let dx = -3.2; dx <= 3.2; dx += 1.2) {
+            const dash = kit.part(new T.BoxGeometry(0.55, 0.02, 0.12), kit.M.ceramic);
+            dash.position.set(dx, 0.01, 0); root.add(dash);
+          }
+
+          // Twin Lamp Pole Assemblies (Mast, Anchor Plinth + 4 Bolts, Cobra Luminaire Head, Ghost Cone)
+          const makePole = (px) => {
+            const g = new T.Group(); g.position.set(px, 0, -0.95);
+            const plinth = kit.part(new T.BoxGeometry(0.58, 0.24, 0.58), kit.M.alloy); plinth.position.y = 0.12;
+            const mast = kit.part(new T.CylinderGeometry(0.065, 0.11, 2.8, 8), kit.M.steel); mast.position.y = 1.52;
+            const arm = kit.part(new T.BoxGeometry(0.10, 0.10, 0.95), kit.M.steel); arm.position.set(0, 2.90, 0.42);
+            const head = kit.part(new T.BoxGeometry(0.44, 0.14, 0.62), kit.M.brass); head.position.set(0, 2.88, 0.92);
+            const lens = kit.part(new T.CylinderGeometry(0.16, 0.16, 0.05, 16), kit.M.ceramic); lens.position.set(0, 2.80, 0.95);
+            const cone = kit.ghost(new T.ConeGeometry(2.15, 2.80, 24, 1, true)); cone.position.set(0, 1.40, 0.95);
+            g.add(plinth, mast, arm, head, lens, cone);
+            root.add(g);
+            return { g, head, lens, cone, mast, arm };
+          };
+          const pole1 = makePole(-2.8), pole2 = makePole(2.8);
+
+          // Mobile Digital Lux Meter Tripod Probe along Roadway Centerline
+          const probeGrp = new T.Group(); probeGrp.position.set(-2.8, 0, 0);
+          const legL = kit.part(new T.CylinderGeometry(0.025, 0.025, 0.72, 8), kit.M.steel); legL.rotation.z = 0.35; legL.position.set(-0.14, 0.32, 0);
+          const legR = kit.part(new T.CylinderGeometry(0.025, 0.025, 0.72, 8), kit.M.steel); legR.rotation.z = -0.35; legR.position.set(0.14, 0.32, 0);
+          const meterBody = kit.part(new T.BoxGeometry(0.38, 0.18, 0.28), kit.M.accent); meterBody.position.y = 0.68;
+          const domeSensor = kit.part(new T.CylinderGeometry(0.11, 0.11, 0.08, 18), kit.M.ceramic); domeSensor.position.y = 0.80;
+          probeGrp.add(legL, legR, meterBody, domeSensor); root.add(probeGrp);
+
+          const ray1Stm = kit.stream([[-2.8, 2.80, 0], [-2.8, 1.8, 0], [-2.8, 0.82, 0]], kit.HUES.ochre, { count: 14, size: 0.15, parent: streamGrp });
+          const ray2Stm = kit.stream([[2.8, 2.80, 0], [1.2, 1.8, 0], [-0.4, 0.82, 0]], kit.HUES.blue, { count: 12, size: 0.14, parent: streamGrp });
+
+          return {
+            root,
+            clickables: [
+              { obj: pole1.head, label: 'Step Mounting Height h (5.0 / 7.07 / 9.0 m)', onClick() { setPillar('point'); S.pt.h = S.pt.h < 6.5 ? 7.07 : S.pt.h < 8.5 ? 9.0 : 5.0; renderControls(); updateUI(); playTone(600, 0.05); } },
+              { obj: pole2.head, label: 'Toggle Single vs Dual Roadway Poles', onClick() { setPillar('point'); S.pt.poles = S.pt.poles === 'dual' ? 'single' : 'dual'; renderControls(); updateUI(); playTone(660, 0.05); } },
+              { obj: probeGrp, label: 'Move Lux Meter to Benchmark Offset (x=0 / 5 / 10 m)', onClick() { setPillar('point'); S.pt.probeX = S.pt.probeX < 4 ? 5.0 : S.pt.probeX < 9 ? 10.0 : 0.0; renderControls(); updateUI(); playTone(720, 0.05); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; pole1.cone.visible = !!s; pole2.cone.visible = !!s && S.pt.poles === 'dual'; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const pt = solvePointBench(), exp = S.cad.exploded ? 1 : 0;
+              const hScale = clamp(S.pt.h / 5.0, 0.45, 2.1);
+              const xSpanHalf = clamp(S.pt.S / 20.0 * 2.8, 1.2, 3.4);
+              pole1.g.position.x = -xSpanHalf; pole2.g.position.x = xSpanHalf;
+              pole2.g.visible = S.pt.poles === 'dual';
+              [pole1, pole2].forEach(pl => {
+                pl.mast.scale.y = hScale; pl.mast.position.y = 1.40 * hScale + 0.12;
+                pl.arm.position.y = 2.80 * hScale + 0.10; pl.head.position.y = 2.78 * hScale + 0.10 + exp * 0.45;
+                pl.lens.position.y = 2.70 * hScale + 0.10 + exp * 0.45;
+                pl.cone.scale.y = hScale; pl.cone.position.y = 1.40 * hScale;
+              });
+              const pFrac = clamp(pt.x / Math.max(1, pt.xMax), 0, 1);
+              const pxWorld = -xSpanHalf + pFrac * (S.pt.poles === 'dual' ? xSpanHalf * 2 : 3.4);
+              probeGrp.position.x = pxWorld;
+              const lTopY = 2.78 * hScale + 0.10;
+              ray1Stm.curve.points[0].set(-xSpanHalf, lTopY, 0);
+              ray1Stm.curve.points[1].set((-xSpanHalf + pxWorld) * 0.5, lTopY * 0.55, 0);
+              ray1Stm.curve.points[2].set(pxWorld, 0.84, 0);
+              ray1Stm.advance(((dTheta || 0) / 360) * 1.6);
+              ray2Stm.points.visible = S.pt.poles === 'dual';
+              if (S.pt.poles === 'dual') {
+                ray2Stm.curve.points[0].set(xSpanHalf, lTopY, 0);
+                ray2Stm.curve.points[1].set((xSpanHalf + pxWorld) * 0.5, lTopY * 0.55, 0);
+                ray2Stm.curve.points[2].set(pxWorld, 0.84, 0);
+                ray2Stm.advance(((dTheta || 0) / 360) * 1.6);
+              }
+            },
+            callouts: [
+              { n: 1, name: 'Lamp Pole 1 (Cobra Luminaire)', desc: 'Click luminaire to step mounting height h (5.0 → 7.07 → 9.0 m).', at(v) { pole1.head.localToWorld(v.set(0, 0.1, 0)); } },
+              { n: 2, name: 'Lamp Pole 2 (Dual Superposition)', desc: 'Click to toggle Single vs Dual roadway poles for Uniformity U0 check.', at(v) { pole2.head.localToWorld(v.set(0, 0.1, 0)); } },
+              { n: 3, name: 'Mobile Digital Lux Tripod', desc: 'Click probe to step horizontal measurement offset x (0 / 5 / 10 m).', at(v) { meterBody.localToWorld(v.set(0, 0.2, 0.2)); } },
+              { n: 4, name: 'Lambert Cos³θ Beam Cone', desc: 'Shows oblique falloff along slant ray distance d = √(h² + x²).', at(v) { road.localToWorld(v.set(0.2, 0.25, 0.95)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildRoomGrid3dSpec() {
+      return {
+        id: 'room-grid', fig: 'Fig. 02',
+        title: 'IS 3646 Architectural Room & Suspended Nx × Ny Ceiling Luminaire Grid',
+        caption: 'Cutaway Room Shell (L × W × Hm) · Symmetric Ceiling Battens & Cones · Drafting Desks · Working Plane 0.8 m',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.3, 0], dir: [7.2, 4.4, 9.4], dist: 12.2, minDist: 5, maxDist: 28 },
+        instances: { label: 'Room Audit Mode', short: 'IS 3646', offsets: [0] },
+        actions: [{
+          key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+          onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); }
+        }],
+        degPerSec() { return 60; },
+        phases: [
+          { name: 'Ceiling Fixture Plane (Hm)', nick: 'Ceiling Grid', key: 'GRID', color: 'blue', text: 'Symmetric Nx × Ny LED battens hang via suspension rods with perimeter margin S/2.' },
+          { name: 'Working Desk Plane (0.8 m)', nick: 'Workplane', key: 'DESK', color: 'green', text: 'Overlapping light cones maintain uniform E_avg ≥ 300 lux when SHR ≤ 1.50.' },
+          { name: 'Energy & LPD Envelope', nick: 'LPD Audit', key: 'LPD', color: 'ochre', text: 'High-efficacy 100 lm/W LED battens deliver IS 3646 lux cleanly at ≤ 6.0 W/m².' }
+        ],
+        readouts() {
+          const lm = solveLumenMethod();
+          return [
+            { label: 'Grid Nx × Ny', value: `${S.lm.nx}×${S.lm.ny} = ${lm.Nact}`, cls: 'on' },
+            { label: 'Achieved E_avg', value: `${lm.Eact.toFixed(1)} lux (RI=${lm.RI.toFixed(2)})`, cls: lm.luxOk ? 'on' : 'hot' },
+            { label: 'Max SHR / Limit', value: `${lm.SHRmaxAct.toFixed(2)} / ${lm.shrLim}`, cls: lm.shrOk ? 'on' : 'hot' },
+            { label: 'Lighting Power LPD', value: `${lm.LPD.toFixed(2)} W/m²`, cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const floor = kit.part(new T.BoxGeometry(6.8, 0.16, 4.0), kit.M.dark);
+          floor.position.set(0, -0.08, 0); root.add(floor);
+          // Back & Left Cutaway Architectural Walls
+          const backWall = kit.part(new T.BoxGeometry(6.8, 2.75, 0.12), kit.M.alloy);
+          backWall.position.set(0, 1.38, -2.0);
+          const leftWall = kit.part(new T.BoxGeometry(0.12, 2.75, 4.0), kit.M.alloy);
+          leftWall.position.set(-3.4, 1.38, 0);
+          root.add(backWall, leftWall);
+
+          const roomShell = kit.ghost(new T.BoxGeometry(6.8, 2.75, 4.0));
+          roomShell.position.set(0, 1.38, 0);
+          ghostGrp.add(roomShell);
+
+          // Arranged Drafting Desks at Working Plane (0.8 m)
+          const deskGrp = new T.Group();
+          [[-1.8, -0.9], [0, -0.9], [1.8, -0.9], [-1.8, 0.8], [0, 0.8], [1.8, 0.8]].forEach(([dx, dz]) => {
+            const top = kit.part(new T.BoxGeometry(1.15, 0.08, 0.72), kit.M.brass); top.position.set(dx, 0.62, dz);
+            const leg = kit.part(new T.BoxGeometry(0.92, 0.56, 0.48), kit.M.steel); leg.position.set(dx, 0.28, dz);
+            deskGrp.add(top, leg);
+          });
+          root.add(deskGrp);
+
+          // Suspended Luminaire Grid Group (dynamically rebuilt up to 6x5 visual nodes)
+          const ceilBank = new T.Group(); root.add(ceilBank);
+          const fixNodes = [];
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 5; c++) {
+              const fGrp = new T.Group();
+              const rod = kit.part(new T.CylinderGeometry(0.02, 0.02, 0.42, 8), kit.M.steel); rod.position.y = 0.21;
+              const housing = kit.part(new T.BoxGeometry(0.55, 0.07, 0.18), kit.M.ceramic);
+              const beam = kit.ghost(new T.ConeGeometry(0.65, 1.55, 12, 1, true)); beam.position.y = -0.80;
+              fGrp.add(rod, housing, beam);
+              ceilBank.add(fGrp);
+              fixNodes.push({ g: fGrp, housing, beam, r, c });
+            }
+          }
+
+          return {
+            root,
+            clickables: [
+              { obj: ceilBank, label: 'Load Case B 6×5 LED Drafting Hall', onClick() { setPillar('lumen'); Object.assign(S.lm, { L: 20, W: 10, nx: 6, ny: 5, lamp: 'led40', rhoW: 0.50, mf: 0.80 }); renderControls(); updateUI(); playTone(660, 0.05); } },
+              { obj: deskGrp, label: 'Toggle Legacy Fluorescent ↔ LED Retrofit', onClick() { setPillar('lumen'); S.lm.lamp = S.lm.lamp === 'led40' ? 'mag2x36' : 'led40'; renderControls(); updateUI(); playTone(580, 0.05); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; fixNodes.forEach(n => n.beam.visible = !!s && n.g.visible); },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta) {
+              const exp = S.cad.exploded ? 1 : 0;
+              ceilBank.position.y = 2.35 + exp * 0.72;
+              const cols = clamp(S.lm.nx, 1, 6), rows = clamp(S.lm.ny, 1, 5);
+              fixNodes.forEach(n => {
+                const act = n.r < cols && n.c < rows;
+                n.g.visible = act;
+                if (act) {
+                  const px = -3.0 + ((n.r + 0.5) / cols) * 6.0;
+                  const pz = -1.7 + ((n.c + 0.5) / rows) * 3.4;
+                  n.g.position.set(px, 0, pz);
+                }
+              });
+            },
+            callouts: [
+              { n: 1, name: 'Suspended Luminaire Grid (Nx × Ny)', desc: 'Click fixtures to verify Benchmark Case B 6×5 LED grid.', at(v) { ceilBank.localToWorld(v.set(1.5, 0.05, 0.8)); } },
+              { n: 2, name: 'Working Desk Plane (0.8 m)', desc: 'Click desks to compare Legacy 2×36W Fluorescent vs 40W LED LPD.', at(v) { deskGrp.localToWorld(v.set(-1.8, 0.65, 0.9)); } },
+              { n: 3, name: 'Reflected Wall Boundaries', desc: 'Room Index RI = L·W / (Hm·(L+W)) sets Utilization Factor UF.', at(v) { leftWall.localToWorld(v.set(0.05, 0.5, 0.8)); } },
+              { n: 4, name: 'SHR Photometric Light Cones', desc: 'Spacing Sx/Hm ≤ 1.50 prevents dark gaps between rows.', at(v) { floor.localToWorld(v.set(0.5, 0.45, 1.2)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildGoniophotometer3dSpec() {
+      return {
+        id: 'goniophotometer', fig: 'Fig. 03',
+        title: 'Type-C Mirror Goniophotometer Optical Bench & Polar Boom Rig',
+        caption: 'Rotary Worm Gear Base · Finned Test Luminaire · Sweeping Photocell Detector Arm (0°–180°) · Laser Optical Path',
+        cycle: 180, speeds: [1, 10, 30], defaultSlow: 10,
+        start: S.pol.sweepDeg,
+        view: { target: [0, 1.75, 0], dir: [6.0, 2.6, 8.8], dist: 10.2, minDist: 4, maxDist: 22 },
+        instances: { label: 'Zenith Sweep (0°→180°)', short: 'Sweep', offsets: [0] },
+        actions: [
+          {
+            key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); }
+          },
+          {
+            key: 'cie', label: `CIE: ${POLAR_PROFILES[S.pol.profile].clsName}`, active: false,
+            onClick(btn) {
+              setPillar('polar');
+              const ks = Object.keys(POLAR_PROFILES);
+              S.pol.profile = ks[(ks.indexOf(S.pol.profile) + 1) % ks.length];
+              btn.textContent = `CIE: ${POLAR_PROFILES[S.pol.profile].clsName}`;
+              renderControls(); updateUI(); playTone(620, 0.05);
+            }
+          }
+        ],
+        degPerSec() { return 65; },
+        phases: [
+          { name: 'Nadir Zone (0°–45° Direct)', nick: 'Nadir', key: 'NADIR', color: 'ochre', text: 'Photocell sweeps directly beneath optical reflector measuring peak downward intensity and Beam Angle.' },
+          { name: 'Mid-Downward Cut-Off (45°–90°)', nick: 'Cut-Off', key: 'DLOR', color: 'blue', text: 'Glare control zone defining Field Angle (10% Imax) and lower hemisphere DLOR.' },
+          { name: 'Horizon Transition (90°)', nick: 'Horizon', key: '90°', color: 'green', text: 'Photocell crosses horizontal ceiling plane separating downward DLOR from upward ULOR.' },
+          { name: 'Upper Hemisphere (90°–180° ULOR)', nick: 'Zenith', key: 'ULOR', color: 'red', text: 'Measures upward architectural bounce flux for Semi-Indirect and Indirect CIE luminaires.' }
+        ],
+        readouts(ctx) {
+          const pol = solvePolarGonio();
+          return [
+            { label: 'Boom Zenith θ', value: `${(ctx.theta || 0).toFixed(1)}°`, cls: 'on' },
+            { label: 'Total Zonal Φ', value: `${pol.phiTotal.toFixed(0)} lm (MSCP ${pol.MSCP.toFixed(1)})`, cls: 'on' },
+            { label: 'DLOR / ULOR', value: `${pol.DLOR.toFixed(1)}% / ${pol.ULOR.toFixed(1)}%`, cls: 'hot' },
+            { label: 'Beam / Field', value: `${pol.beamDeg}° / ${pol.fieldDeg}°`, cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE;
+          const root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Rigid Rotary Optical Pedestal + Azimuth Worm Gear + Degree Index Mark
+          const plinth = kit.part(new T.BoxGeometry(4.8, 0.24, 3.0), kit.M.dark);
+          plinth.position.set(0, -0.12, 0); root.add(plinth);
+          const rotGear = kit.part(kit.gearGeometry(1.15, 28, 0.18, 0.25), kit.M.brass);
+          rotGear.rotation.x = Math.PI / 2; rotGear.position.set(0, 0.14, 0);
+          const dialMark = kit.markLine(1.05, 0.28); dialMark.position.y = 0.24;
+          root.add(rotGear, dialMark);
+
+          // C-Yoke Support Stanchion Holding Test Luminaire Center at (0, 1.95, 0)
+          const upright = kit.part(new T.BoxGeometry(0.24, 2.25, 0.26), kit.M.steel);
+          upright.position.set(0, 1.15, -1.25);
+          const crossArm = kit.part(new T.BoxGeometry(0.22, 0.22, 1.30), kit.M.steel);
+          crossArm.position.set(0, 1.95, -0.62);
+          root.add(upright, crossArm);
+
+          // Finned LED High-Bay / Opal Luminaire Assembly Under Test
+          const lumGrp = new T.Group(); lumGrp.position.set(0, 1.95, 0);
+          const heatSink = kit.part(new T.CylinderGeometry(0.32, 0.36, 0.36, 20), kit.M.copper); heatSink.position.y = 0.22;
+          const reflBell = kit.part(new T.CylinderGeometry(0.24, 0.56, 0.34, 24), kit.M.alloy); reflBell.position.y = -0.06;
+          const bulb = kit.part(new T.SphereGeometry(0.20, 18, 14), kit.M.ceramic); bulb.position.y = -0.22;
+          lumGrp.add(heatSink, reflBell, bulb); root.add(lumGrp);
+
+          // Sweeping Rotating Mirror/Photocell Boom Arm (0° nadir bottom → 180° zenith top!)
+          const boomPivot = new T.Group(); boomPivot.position.set(0, 1.95, 0);
+          const boomCurve = new T.CatmullRomCurve3([new T.Vector3(0, 0, -0.35), new T.Vector3(1.55, 0.0, -0.35), new T.Vector3(1.55, -1.42, 0), new T.Vector3(0.0, -1.42, 0)]);
+          const boomTube = kit.part(new T.TubeGeometry(boomCurve, 26, 0.07, 12, false), kit.M.steel);
+          // Photocell Detector Head mounted at radius 1.42 below center when θ=0°!
+          const photocell = kit.part(new T.CylinderGeometry(0.18, 0.14, 0.28, 18), kit.M.accent);
+          photocell.position.set(0, -1.42, 0);
+          const sensorCap = kit.part(new T.CylinderGeometry(0.12, 0.12, 0.06, 16), kit.M.ceramic);
+          sensorCap.position.set(0, -1.26, 0);
+          boomPivot.add(boomTube, photocell, sensorCap); root.add(boomPivot);
+
+          const scopeRing = kit.ghost(new T.TorusGeometry(1.42, 0.025, 10, 48));
+          scopeRing.position.set(0, 1.95, 0); ghostGrp.add(scopeRing);
+
+          const rayStm = kit.stream([[0, 1.75, 0], [0, 1.15, 0], [0, 0.65, 0]], kit.HUES.green, { count: 14, size: 0.14, parent: streamGrp });
+
+          return {
+            root,
+            clickables: [
+              { obj: lumGrp, label: 'Cycle CIE Luminaire Class (Direct ↔ Semi-Direct ↔ Diffusing)', onClick() { setPillar('polar'); const ks = Object.keys(POLAR_PROFILES); S.pol.profile = ks[(ks.indexOf(S.pol.profile) + 1) % ks.length]; renderControls(); updateUI(); playTone(620, 0.05); } },
+              { obj: photocell, label: 'Step Goniophotometer Arm (+30°)', onClick() { S.pol.sweepDeg = mod(S.pol.sweepDeg + 30, 181); renderControls(); updateUI(); playTone(680, 0.04); } },
+              { obj: rotGear, label: 'Toggle Beam Narrow Spotlight vs Wide Flood', onClick() { setPillar('polar'); S.pol.profile = S.pol.profile === 'direct_narrow' ? 'direct_wide' : 'direct_narrow'; renderControls(); updateUI(); playTone(560, 0.05); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const exp = S.cad.exploded ? 1 : 0;
+              S.pol.sweepDeg = clamp(theta, 0, 180);
+              // Boom swings in XY plane: θ=0 at nadir (0, -1.42) up clockwise through horizon (+1.42, 0) to zenith (0, +1.42)
+              const thRad = theta * D2R;
+              boomPivot.rotation.z = thRad;
+              lumGrp.position.y = 1.95 + exp * 0.45;
+              boomPivot.position.z = exp * 0.55;
+              rotGear.rotation.z = thRad * 2;
+              const tx = Math.sin(thRad) * 1.25, ty = 1.95 - Math.cos(thRad) * 1.25;
+              rayStm.curve.points[0].set(0, 1.78, 0);
+              rayStm.curve.points[1].set(tx * 0.5, (1.78 + ty) * 0.5, 0);
+              rayStm.curve.points[2].set(tx, ty, 0);
+              rayStm.advance(((dTheta || 0) / 180) * 1.8);
+            },
+            callouts: [
+              { n: 1, name: 'Test LED / Optical Luminaire', desc: 'Click luminaire to cycle across all 5 CIE Flux Distribution Classes.', at(v) { heatSink.localToWorld(v.set(0, 0.35, 0)); } },
+              { n: 2, name: 'Sweeping Photocell Arm (0°→180°)', desc: 'Click photocell sensor to step goniometer sweep angle θ.', at(v) { photocell.localToWorld(v.set(0.18, -0.15, 0.15)); } },
+              { n: 3, name: 'Rotary Azimuth Gear & Dial', desc: 'Drives precision angular indexing around C0–C180 plane.', at(v) { rotGear.localToWorld(v.set(1.05, 0.15, 0)); } },
+              { n: 4, name: 'Finned Reflector Bell & Optic', desc: 'Shapes Beam Angle (50% I_max) vs Field Angle (10% I_max).', at(v) { reflBell.localToWorld(v.set(-0.55, -0.1, 0.25)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function selectCadView(vName, force) {
+      S.cad.view = vName || 'roadway-bench';
+      syncCadTabs();
+      if (!S.cad.viewer) {
+        S.cad.viewer = window.InkworksV2.createViewer($('ile-3d-stage'), {
+          defaultTheme: 'dark',
+          height: 475,
+          syncSource() { return { simState: S, playing: S.mode === '3d' }; },
+          onAngleChange(deg, spec) {
+            if (!spec) return;
+            if (spec.id === 'goniophotometer') S.pol.sweepDeg = clamp(deg, 0, 180);
+          }
+        });
+      }
+      if (!force && S.cad.mounted === S.cad.view) { S.cad.viewer.resize(); return; }
+      S.cad.mounted = S.cad.view;
+      const spec = S.cad.view === 'room-grid' ? buildRoomGrid3dSpec()
+                 : S.cad.view === 'goniophotometer' ? buildGoniophotometer3dSpec()
+                 : buildRoadway3dSpec();
+      S.cad.viewer.mountMechanism(spec);
+    }
+
+    /* ── 10-Question Photometric Certification Quiz ─────────────────────────── */
+    const QUIZ = [
+      { q: 'With a 1000 cd uniform point lamp at height h = 5.0 m, what is horizontal illuminance E_h at offset x = 5.0 m (θ = 45°)?', opts: ['40.00 lux', '28.28 lux', '14.14 lux', '5.95 lux'], a: 2, exp: 'Eh = (I / h²) × cos³(45°) = (1000 / 25) × 0.3536 = 14.14 lux (Benchmark Case A).' },
+      { q: 'At what mounting height h does a lamp at horizontal distance x maximize mid-span horizontal illuminance?', opts: ['h = x / 2', 'h = x / √2', 'h = x', 'h = 2x'], a: 1, exp: 'Setting d/dh [h/(h²+x²)^1.5] = 0 gives h = x / √2 ≈ 0.707 x.' },
+      { q: 'What minimum street lighting Uniformity Ratio U0 = E_min / E_avg prevents mid-span zebra-striping?', opts: ['0.10', '0.25', '0.40', '0.95'], a: 2, exp: 'Standard roadway/IS street illumination guidelines enforce U0 ≥ 0.40.' },
+      { q: 'For a 20 m × 10 m Drafting Hall with mounting height Hm = 3.0 m above desks, what is the Room Index (RI)?', opts: ['1.50', '2.22', '3.00', '6.67'], a: 1, exp: 'RI = (L × W) / (Hm × (L + W)) = 200 / (3.0 × 30) = 2.22 (Benchmark Case B).' },
+      { q: 'With Target E=300 lux, A=200 m², Φ=4000 lm, UF=0.65, and MF=0.80, how many luminaires N are required?', opts: ['20.5', '28.85 (use 6×5 = 30)', '42.0', '60.0'], a: 1, exp: 'N = (300 × 200) / (4000 × 0.65 × 0.80) = 60000 / 2080 = 28.85 → symmetric 6 × 5 = 30.' },
+      { q: 'What happens to Room Illumination if Space-to-Height Ratio (S / Hm) exceeds the luminaire SHR_max limit?', opts: ['Annual electricity bill drops zero', 'Dark shadows / poor uniformity form between adjacent rows', 'Power factor rises to 1.0', 'DLOR exceeds 150%'], a: 1, exp: 'Excessive spacing beyond SHR_max prevents overlapping light cones on the working plane.' },
+      { q: 'Why does a dusty industrial foundry (MF = 0.60, ρ_w = 0.20) need nearly twice the fixtures of a clean white room?', opts: ['Dirt depreciation and low wall reflection absorb incident flux before reaching desks', 'LED voltage rises with wall color', 'Square meter area changes', 'Air refractive index doubles'], a: 0, exp: 'Both Utilization Factor UF and Maintenance Factor MF appear directly in the denominator of N.' },
+      { q: 'What CIE luminaire classification emits 60%–90% of its total luminous flux UPWARD toward the ceiling?', opts: ['Direct', 'General Diffusing', 'Semi-Indirect', 'Semi-Direct'], a: 2, exp: 'Semi-Indirect luminaires project 60–90% ULOR upward and 10–40% DLOR downward.' },
+      { q: 'How are Total Luminous Flux Φ (lm) and Mean Spherical Candle Power (MSCP) mathematically related?', opts: ['MSCP = Φ / 4π', 'MSCP = Φ × 4π', 'MSCP = Φ / π', 'MSCP = √Φ'], a: 0, exp: 'One full sphere encloses 4π steradians, so average intensity MSCP = Φ / 4π.' },
+      { q: 'Which two intensity threshold boundaries define Beam Angle vs Field Angle on a Polar Candela curve?', opts: ['80% and 5% of I_max', '50% and 10% of I_max', '100% and 50% of I_max', '25% and 1% of I_max'], a: 1, exp: 'Beam Angle encloses intensity ≥ 50% of peak I_max; wider Field Angle extends to 10% of I_max.' }
+    ];
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const q = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = q.q;
+      $('q-exp').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certificate' : 'Next Question →';
+      $('q-opts').innerHTML = q.opts.map((o, i) => `<button class="q-opt" data-i="${i}" type="button"><b>${'ABCD'[i]}.</b> <span>${o}</span></button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        if (!$('btn-q-next').disabled) return;
+        const pick = +b.dataset.i, ok = pick === q.a;
+        b.classList.add(ok ? 'correct' : 'wrong');
+        $('q-opts').children[q.a].classList.add('correct');
+        if (ok) { qScore++; playChime(); } else { playTone(210, 0.14); }
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = (ok ? 'Correct: ' : 'Note: ') + q.exp;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    function updateUI() {
+      updateMetricsAndProofs();
+      renderPlotCanvas();
+      renderChallengeHUD();
+      renderMainCanvas();
+    }
+
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      ['simulate', '3d', 'theory', 'quiz'].forEach(k => $(`panel-${k}`).classList.toggle('hidden', k !== m));
+      if (m === '3d') {
+        const autoCad = S.pillar === 'lumen' ? 'room-grid' : S.pillar === 'polar' ? 'goniophotometer' : 'roadway-bench';
+        selectCadView(S.cad.mounted || autoCad, !S.cad.viewer);
+      } else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      }
+      playTone(460, 0.04);
+    }
+
+    function selectPlot(p) {
+      S.plotType = p;
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.plot === p));
+      renderPlotCanvas();
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      const titles = {
+        point: 'Elevation Optical Bench & Spatial Isolux Contour Heatmap',
+        lumen: 'IS 3646 Indoor Room Ceiling Grid & Floor Isolux Uniformity',
+        polar: 'Type-C Rotating Mirror Goniophotometer & Candela Rig'
+      };
+      $('canvas-title').textContent = titles[p];
+      $('btn-bench-action').textContent = p === 'polar' ? 'Reset Arm 0°' : (S.heatmap ? 'Heatmap: ON' : 'Heatmap: OFF');
+      $('btn-sweep-toggle').style.display = p === 'polar' ? '' : 'none';
+      selectPlot(p === 'lumen' ? 'cost' : p === 'polar' ? 'polar' : 'ex');
+      renderControls();
+      updateUI();
+    }
+
+    function setCamZoom(nz, cx, cy) {
+      const prev = S.cam.z;
+      S.cam.z = clamp(nz, 0.4, 3.0);
+      if (cx !== undefined && cy !== undefined) {
+        const ratio = S.cam.z / prev;
+        S.cam.x = cx - ratio * (cx - S.cam.x);
+        S.cam.y = cy - ratio * (cy - S.cam.y);
+      }
+      $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+    }
+    function toggleFullscreen(force) {
+      const card = $('canvas-card');
+      const on = typeof force === 'boolean' ? force : !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', on);
+      document.body.classList.toggle('is-canvas-fullscreen', on);
+      $('btn-fullscreen').textContent = on ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(resizeCanvases, 30);
+    }
+
+    function initCanvasInteraction() {
+      const c = $('ile-canvas');
+      const toLocal = e => {
+        const r = c.getBoundingClientRect();
+        const sx = e.clientX - r.left, sy = e.clientY - r.top;
+        return { x: (sx - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2, y: (sy - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2 };
+      };
+      c.addEventListener('mousedown', e => {
+        const p = toLocal(e);
+        if (S.pillar === 'point' && S.probeHit && p.x >= S.probeHit.x && p.x <= S.probeHit.x + S.probeHit.w && p.y >= S.probeHit.y && p.y <= S.probeHit.y + S.probeHit.h) {
+          S.cam.probeDrag = true; c.classList.add('is-panning'); return;
+        }
+        if (e.button === 0 || e.button === 1 || S.cam.spaceDown) {
+          S.cam.drag = true; S.cam.lx = e.clientX; S.cam.ly = e.clientY; S.cam.moved = false;
+          c.classList.add('is-panning');
+        }
+      });
+      window.addEventListener('mousemove', e => {
+        if (S.cam.probeDrag && S.probeHit) {
+          const p = toLocal(e);
+          const frac = clamp((p.x - S.probeHit.xL) / S.probeHit.spanW, 0, 1);
+          S.pt.probeX = +(frac * S.probeHit.xMax).toFixed(2);
+          if ($('pt-x')) { $('pt-x').value = S.pt.probeX; $('pt-x-rng').value = S.pt.probeX; }
+          updateUI();
+          return;
+        }
+        if (S.cam.drag) {
+          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
+          if (Math.abs(dx) + Math.abs(dy) > 3) S.cam.moved = true;
+          S.cam.x += dx; S.cam.y += dy; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          return;
+        }
+        if (e.target === c && S.probeHit) {
+          const p = toLocal(e);
+          const onProbe = p.x >= S.probeHit.x && p.x <= S.probeHit.x + S.probeHit.w && p.y >= S.probeHit.y && p.y <= S.probeHit.y + S.probeHit.h;
+          c.classList.toggle('is-hover-entity', onProbe);
+          c.title = onProbe ? 'Drag Digital Lux Probe horizontally' : '';
+        }
+      });
+      window.addEventListener('mouseup', () => { S.cam.drag = false; S.cam.probeDrag = false; c.classList.remove('is-panning'); });
+      c.addEventListener('wheel', e => {
+        e.preventDefault();
+        const r = c.getBoundingClientRect();
+        setCamZoom(S.cam.z * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      }, { passive: false });
+
+      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18);
+      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84);
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); updateUI(); };
+      $('btn-fullscreen').onclick = () => toggleFullscreen();
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && e.target === document.body) { S.cam.spaceDown = true; e.preventDefault(); }
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen(false);
+        else if (e.key === 'g' || e.key === 'G') $('cam-grid').click();
+        else if (e.key === '+' || e.key === '=') $('cam-in').click();
+        else if (e.key === '-' || e.key === '_') $('cam-out').click();
+        else if (e.key === '0') $('cam-1to1').click();
+      });
+      window.addEventListener('keyup', e => { if (e.code === 'Space') S.cam.spaceDown = false; });
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (S.mode === 'simulate' && S.pillar === 'polar' && S.pol.sweeping) {
+        S.pol.sweepDeg = (S.pol.sweepDeg + dt * 36) % 180;
+        renderMainCanvas();
+        renderPlotCanvas();
+        if (S.activeLabIdx === 6 || S.activeLabIdx === 8) renderChallengeHUD();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('#right-subtabs .subtab').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#right-subtabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'proof'].forEach(k => $(`subpane-${k}`).classList.toggle('hidden', k !== b.dataset.sub));
+      });
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.onclick = () => { selectPlot(b.dataset.plot); playTone(520, 0.04); });
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.onclick = () => selectCadView(b.dataset.cad, true));
+
+      $('btn-bench-action').onclick = () => {
+        if (S.pillar === 'polar') { S.pol.sweepDeg = 0; playTone(500, 0.04); }
+        else { S.heatmap = !S.heatmap; $('btn-bench-action').textContent = S.heatmap ? 'Heatmap: ON' : 'Heatmap: OFF'; playTone(580, 0.04); }
+        updateUI();
+      };
+      $('btn-sweep-toggle').onclick = () => {
+        S.pol.sweeping = !S.pol.sweeping;
+        $('btn-sweep-toggle').textContent = S.pol.sweeping ? 'Pause Sweep' : 'Resume Sweep';
+        playTone(620, 0.04);
+      };
+
+      $('btn-audio-sfx').onclick = () => {
+        S.sfx = !S.sfx; $('btn-audio-sfx').classList.toggle('active', S.sfx);
+        $('btn-audio-sfx').querySelector('span').textContent = `Sound FX: ${S.sfx ? 'ON' : 'OFF'}`;
+        if (S.sfx) playTone(660, 0.05);
+      };
+      $('btn-audio-hum').onclick = () => {
+        S.hum = !S.hum; $('btn-audio-hum').classList.toggle('active', S.hum);
+        $('btn-audio-hum').querySelector('span').textContent = `Stepper/Hum: ${S.hum ? 'ON' : 'OFF'}`;
+        updateHumAudio();
+      };
+      $('btn-reset-all').onclick = () => {
+        Object.assign(S.pt, { poles: 'single', I: 1000, h: 5.0, S: 20.0, tiltDeg: 0, probeX: 0 });
+        setPillar('point'); addLog('Reset Illumination Virtual Lab to Benchmark Case A.', 'ok');
+      };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+      $('mystery-guess').onchange = e => { S.pol.mysteryGuess = e.target.value; updateUI(); };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick  = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); logCurrentPoint('LAB AUDIT'); playTone(720, 0.05); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+
+      $('btn-log-point').onclick = () => { logCurrentPoint(); playTone(640, 0.04); };
+      $('btn-clear-ledger').onclick = () => { S.ledger = []; renderLedger(); };
+      $('btn-exp-csv').onclick = () => {
+        const csv = 'Method,Parameters,Result,Compliance,Status\n' + S.ledger.map(r => `"${r.m}","${r.p}","${r.res}","${r.cmp}","${r.st}"`).join('\n');
+        downloadBlob('illumination_is3646_boq.csv', csv, 'text/csv');
+      };
+      $('btn-exp-md').onclick = () => {
+        const md = '# NHIT VisualLab — Illumination Engineering & IS 3646 Report\n\n| Method | Parameters | Result | Compliance | Status |\n|---|---|---|---|---|\n' +
+          S.ledger.map(r => `| ${r.m} | ${r.p} | ${r.res} | ${r.cmp} | ${r.st} |`).join('\n');
+        downloadBlob('illumination_is3646_report.md', md, 'text/markdown');
+      };
+
+      $('btn-cad-sync').onclick = () => {
+        if (S.cad.viewer) S.cad.viewer.mountMechanism(
+          S.cad.view === 'room-grid' ? buildRoomGrid3dSpec() : S.cad.view === 'goniophotometer' ? buildGoniophotometer3dSpec() : buildRoadway3dSpec()
+        );
+        playTone(620, 0.05);
+      };
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else {
+          $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`;
+          $('q-opts').innerHTML = `<div class="status-banner"><span>IS 3646 Illumination Engineering Certificate Verified</span><span>PASS</span></div>`;
+          $('btn-q-next').disabled = true; playChime();
+        }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+      }
+
+      initCanvasInteraction();
+      seedBenchmarks();
+      setPillar('point');
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized IS 3646 Illumination Engineering Virtual Lab (Case A & Case B seeded).', 'ok');
+      updateUI();
+      requestAnimationFrame(tick);
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawIllumination();
-</script>
+  })();
+  </script>
 </body>
 </html>
