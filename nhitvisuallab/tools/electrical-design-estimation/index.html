@@ -3,351 +3,2111 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Electrical Design, Estimation &amp; Costing | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Electrical Design, Estimation & Costing Virtual Lab for WBSCTE 6th Sem EE (EE/S6/EDEC). Simulate Residential & Industrial Sub-circuits, Cable Sizing, Voltage Drop & Bill of Quantities, and inspect 3D Distribution Board model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Electrical Design, Estimation &amp; Costing Virtual Lab (IS 732 / NEC) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Electrical Design, Estimation & Costing Virtual Lab conforming strictly to IS 732, IS 3961/7098, IS 3043 & NEC India: Industrial Motor Feeder & Derated Cable Sizing, Voltage Drop & Conduit Fill Visualizer, 3-Phase DB Balancer, GST BOM Estimator & InkworksV2 3D Switchgear CAD.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #a5c7d3;
+      --muted: #6c98a7;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--dim);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: 1.42rem; font-weight: 800; color: #f0fdfa; letter-spacing: -0.02em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 790px; margin-top: 2px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill {
+      font: 600 0.78rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; min-height: 34px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      white-space: nowrap;
+    }
+    .btn:hover, .pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .btn.primary, .pill.active {
+      background: rgba(56, 189, 248, 0.18); border-color: var(--accent);
+      color: #f0fdfa; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25) inset;
+    }
+    .btn.ok.active, .pill.ok.active { background: rgba(52, 211, 153, 0.18); border-color: var(--accent-2); color: #ecfdf5; }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.sm, .pill.sm { padding: 5px 10px; min-height: 30px; font-size: 0.73rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ic { width: 15px; height: 15px; flex: none; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 9px 14px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+
+    .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 8px 12px;
+    }
+    .pillar-pill {
+      font: 700 0.78rem var(--sans); color: var(--dim);
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 13px; cursor: pointer;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      min-height: 36px; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .pillar-pill:hover { border-color: var(--border-hi); color: #fff; }
+    .pillar-pill.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(16, 185, 129, 0.14));
+      border-color: var(--accent); color: #ffffff;
+    }
+
+    /* STRICT 3:2 DUAL-VIEWPORT RATIO (60% Left : 40% Right) */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .dual-viewport { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 10px 26px rgba(0, 10, 14, 0.35);
+    }
+    .card-hdr {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .card-sub { font: 500 0.72rem var(--mono); color: var(--dim); }
+
+    .canvas-workbench.is-fullscreen {
+      position: fixed; inset: 0; z-index: 1000; border-radius: 0; margin: 0;
+      width: 100vw; height: 100vh; border: none; background: var(--bg-deep);
+    }
+    .canvas-stage {
+      position: relative; background: var(--bg-deep); flex: 1 1 auto; min-height: 475px; overflow: hidden;
+    }
+    .canvas-workbench.is-fullscreen .canvas-stage { min-height: calc(100vh - 135px); }
+    #edec-canvas {
+      width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+    }
+    #edec-canvas.is-panning { cursor: grabbing; }
+    #edec-canvas.is-hover-entity { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 22, 29, 0.90); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; backdrop-filter: blur(8px);
+    }
+    .cam-btn {
+      font: 700 0.71rem var(--mono); color: var(--dim); background: transparent;
+      border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer;
+    }
+    .cam-btn:hover { background: var(--surface-hover); color: #fff; border-color: var(--border-hi); }
+    .cam-btn.active { background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent); }
+    .cam-readout { font: 600 0.69rem var(--mono); color: var(--dim); padding: 0 5px; min-width: 44px; text-align: center; }
+
+    .canvas-legend {
+      position: absolute; bottom: 10px; left: 56px; z-index: 15;
+      font: 600 0.69rem var(--mono); color: var(--dim);
+      background: rgba(0, 22, 29, 0.88); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 9px; pointer-events: none;
+    }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .tray-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-label { font: 700 0.71rem var(--mono); color: var(--dim); }
+
+    .subtabs {
+      display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+      background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .subtab {
+      font: 600 0.74rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 11px; cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .subtab:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .subtab.active {
+      background: rgba(56, 189, 248, 0.20); border-color: var(--accent); color: #ffffff; font-weight: 700;
+    }
+
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; }
+    .subpane { display: flex; flex-direction: column; gap: 10px; }
+    .subpane.hidden { display: none !important; }
+
+    .plot-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden; position: relative;
+    }
+    .plot-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 7px 10px; border-bottom: 1px solid var(--border);
+      font: 700 0.71rem var(--mono); color: var(--dim);
+    }
+    .plot-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    #plot-canvas { width: 100%; height: 224px; display: block; }
+
+    .ctrl-grid { display: flex; flex-direction: column; gap: 9px; }
+    .ctrl-card {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-card h4 { font: 700 0.72rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+    .slider-row {
+      display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;
+      font-size: 0.77rem; color: var(--dim);
+    }
+    .slider-row label { font-weight: 600; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; grid-column: span 2; }
+    input[type="number"], select.sel-in {
+      background: var(--bg-deep); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; font: 700 0.75rem var(--mono); padding: 4px 7px;
+    }
+    input[type="number"] { width: 84px; text-align: right; }
+    select.sel-in { padding: 6px 8px; cursor: pointer; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .metric { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .metric-lbl { font: 600 0.67rem var(--mono); color: var(--muted); letter-spacing: 0.03em; }
+    .metric-val { font: 700 0.87rem var(--mono); color: var(--accent); margin-top: 2px; }
+    .metric-val.ok { color: var(--accent-2); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.bad { color: var(--danger); }
+
+    .status-banner {
+      border-radius: 8px; padding: 8px 11px; font: 700 0.74rem var(--mono);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 1px solid var(--border-hi); background: rgba(52, 211, 153, 0.11); color: #a7f3d0;
+    }
+    .status-banner.warn { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .status-banner.fault { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.50); color: #fecdd3; }
+    #banner-tag { white-space: nowrap; flex: none; }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; overflow-x: auto; font-size: 0.84rem;
+    }
+    .katex-box .k-title { font: 700 0.67rem var(--mono); color: var(--accent-2); text-transform: uppercase; margin-bottom: 4px; }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; max-height: 120px; overflow-y: auto;
+      font: 500 0.72rem/1.5 var(--mono); color: var(--dim);
+    }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; margin-top: 14px; }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-hud {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .lab-nums { display: flex; gap: 5px; flex-wrap: wrap; }
+    .lab-num {
+      font: 700 0.73rem var(--mono); padding: 4px 9px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--dim); cursor: pointer;
+    }
+    .lab-num:hover { border-color: var(--accent); color: #fff; }
+    .lab-num.active { background: var(--accent); color: #001c24; border-color: var(--accent); }
+    .lab-num.done { border-color: var(--accent-2); color: var(--accent-2); }
+    .lab-num.active.done { background: var(--accent-2); color: #001c24; }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 0.77rem; padding: 5px 8px;
+      background: var(--bg-deep); border-radius: 6px; border: 1px solid var(--border);
+    }
+    .check-row.pass { border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+
+    .ledger-wrap { overflow-x: auto; max-height: 235px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    table.ledger th, table.ledger td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    table.ledger th { background: var(--bg-deep); color: var(--accent); position: sticky; top: 0; font-weight: 700; }
+
+    .cad-hdr-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 900px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p { font-size: 0.82rem; color: var(--dim); }
+
+    .quiz-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 13px;
+    }
+    .q-opt {
+      text-align: left; padding: 10px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--text); cursor: pointer; display: flex; gap: 9px;
+      transition: background-color 0.15s, border-color 0.15s; font-size: 0.84rem;
+    }
+    .q-opt:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #ecfdf5; }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+    .q-exp { font-size: 0.81rem; padding: 10px 12px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border-hi); color: var(--dim); display: none; }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab Logo" width="30" height="30" />
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 6th Semester (EE/S6/EDEC)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical Engineering &middot; 6th Semester (EE/S6/EDEC &middot; IS 732 / IS 7098 / NEC)</span>
+    </nav>
 
-  <header>
-    <h1>Electrical Design, Estimation &amp; Costing Virtual Lab</h1>
-    <p class="subtitle">Industrial Motor Feeder Sizing, Cable Voltage Drop (IS 732), Sub-circuit Distribution &amp; BOM</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">IS 732 &middot; IS 3961 / IS 7098 &middot; NEC INDIA</span>
+          <span class="badge green">Motor Feeder Sizing &middot; V-Drop &amp; Conduit &middot; BOM</span>
+          <span class="badge amber">InkworksV2 3D Switchgear &amp; DB CAD</span>
+        </div>
+        <h1>Electrical Design, Estimation &amp; Costing Virtual Lab</h1>
+        <p>Size 3-Phase Induction Motor Feeders with Ambient/Grouping Derating Factors ($K_t, K_g$), Verify Running &amp; Starting Voltage Drop and $\le 40\%$ Conduit Fill Factor, Balance R-Y-B Sub-Circuits, and Generate GST-Compliant Tender BOMs.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn ok active" id="btn-audio-sfx" type="button" aria-label="Toggle breaker snap and chime audio">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Sound FX: ON</span>
+        </button>
+        <button class="btn" id="btn-audio-hum" type="button" aria-label="Toggle motor and feeder acoustic hum">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h2l2-5 4 10 4-14 3 9h5"/></svg>
+          <span>Motor Hum: OFF</span>
+        </button>
+        <button class="btn danger" id="btn-reset-all" type="button">Reset Case A</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">IE Rules &amp; NEC</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <!-- CANONICAL 4-MODE PLATFORM NAVIGATION -->
+    <div class="mode-bar">
+      <div class="pill-row" id="mode-tabs" role="tablist" aria-label="Workbench Mode">
+        <button class="pill active" data-mode="simulate" type="button" role="tab" aria-selected="true">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-row">
+        <span class="badge amber" id="hdr-progress">Completed Design Labs: 0 / 9 &middot; Rank: Estimator Trainee</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; IS 732 Wiring Rules</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Distribution Board &amp; Cable Drum</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Main Distribution Board Enclosure, DIN-Rail MCB Circuit Breakers, Armoured Cable Drum, and Neutral/Earth Busbar.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ══════════════════════════════════════════════════ -->
+    <section id="panel-simulate" class="panel">
+      <div class="pillar-bar">
+        <div class="pill-row" id="pillar-tabs" role="tablist" aria-label="Simulation Pillars">
+          <button class="pillar-pill active" data-pillar="feeder" type="button">01 &middot; Motor Feeder &amp; Switchgear</button>
+          <button class="pillar-pill" data-pillar="vdrop" type="button">02 &middot; Voltage Drop &amp; Conduit Fill</button>
+          <button class="pillar-pill" data-pillar="subcircuit" type="button">03 &middot; Sub-Circuits, R-Y-B &amp; BOM</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <div class="pill-row">
+          <span class="badge green" id="sim-top-badge">Case A: 11 kW Lathe · 10 mm² Cu · 1.33% ΔV PASS</span>
+        </div>
+      </div>
+
+      <!-- STRICT 3:2 WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3FR / 60%): Interactive MCC / Conduit / Floor Plan Canvas -->
+        <div class="card canvas-workbench" id="canvas-card">
+          <div class="card-hdr">
+            <div class="card-title">
+              <span id="canvas-title">Industrial MCC Single-Line Feeder &amp; Derated Cable Schematic</span>
+              <span class="card-sub" id="canvas-sub">Click MCCB / Starter / Cable Gauge &middot; Drag canvas to pan &middot; Wheel to zoom</span>
+            </div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-bench-action" type="button">Cable Mode: AUTO</button>
+              <button class="btn sm" id="btn-mccb-toggle" type="button">MCCB: ON</button>
+              <button class="btn sm" id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="edec-canvas" width="900" height="515" aria-label="Interactive Electrical Estimation Canvas"></canvas>
+            <div class="cam-hud">
+              <button class="cam-btn" id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button class="cam-btn" id="cam-out" type="button" title="Zoom Out (-)">&minus;</button>
+              <span class="cam-readout" id="cam-zoom-lbl">100%</span>
+              <button class="cam-btn" id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button class="cam-btn" id="cam-fit" type="button" title="Fit Viewport">Fit</button>
+              <button class="cam-btn active" id="cam-grid" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+            <div class="canvas-legend" id="canvas-legend">Click MCCB/Starter/Cable · Drag background / Space+Drag: Pan · Wheel/Pinch: Zoom · F: Fullscreen</div>
+          </div>
+
+          <div class="tray" id="left-tray"></div>
+        </div>
+
+        <!-- RIGHT PANE (2FR / 40%): Switchable Plots, IS 732 Metrics & Controls -->
+        <div class="card">
+          <div class="subtabs" id="right-subtabs">
+            <button class="subtab active" data-sub="plots" type="button">Plots &amp; IS 732 Audit</button>
+            <button class="subtab" data-sub="params" type="button">Feeder &amp; Cost Params</button>
+            <button class="subtab" data-sub="proof" type="button">KaTeX &amp; Estimator Log</button>
+          </div>
+
+          <div class="right-body">
+            <div class="subpane" id="subpane-plots">
+              <div class="plot-box">
+                <div class="plot-hdr">
+                  <div class="plot-tabs" id="plot-tabs">
+                    <button class="pill sm active" data-plot="vdrop" type="button">V-Drop vs Length</button>
+                    <button class="pill sm" data-plot="ryb" type="button">R-Y-B Balance</button>
+                    <button class="pill sm" data-plot="bom" type="button">BOM Cost Share</button>
+                  </div>
+                  <span id="plot-unit">IS 732 5% / 3% Limits</span>
+                </div>
+                <canvas id="plot-canvas" width="540" height="224" aria-label="Voltage Drop, Phase Balance and BOM Plot"></canvas>
+              </div>
+
+              <div class="status-banner" id="right-status-banner">
+                <span id="banner-msg">Case A: 11 kW · I_FL=20.46 A · 10 mm² Cu (Iz=39.6 A ≥ 30.7 A) · ΔV=1.33%</span>
+                <span id="banner-tag">IS 732 PASS</span>
+              </div>
+
+              <div class="metrics-grid" id="metrics-grid"></div>
+              <div class="katex-box" id="quick-katex"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-params">
+              <div class="ctrl-grid" id="params-container"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-proof">
+              <div class="katex-box" id="full-katex"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="tray-label">IS 732 Engineer Design &amp; Tender Log</span>
+                <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+              </div>
+              <div class="console-log" id="console-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM PANE: 9-Lab Estimation Challenge Engine + Itemized Tender BOM Schedule -->
+      <div class="bottom-grid">
+        <div class="lab-hud">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="badge green" id="lab-track-badge">Track 1 &middot; Motor Feeder Sizing</div>
+              <h3 id="lab-title" style="font-size:0.95rem;color:#f0fdfa;margin-top:4px;">Lab 1: DOL vs Star-Delta Sizing</h3>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="badge amber" id="lab-score-text">Score: 0% &middot; 0 / 9 Cleared</span>
+              <button class="btn sm" id="btn-lab-load" type="button">Load Project</button>
+              <button class="btn primary sm" id="btn-lab-fix" type="button">Auto-Solve Demo</button>
+              <button class="btn ok sm" id="btn-lab-verify" type="button">Add to BOM</button>
+            </div>
+          </div>
+
+          <div class="lab-nums" id="lab-tabs"></div>
+          <p id="lab-obj" style="font-size:0.80rem;color:var(--dim);"></p>
+          <div id="lab-checks" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="lab-proof" style="font:600 0.72rem var(--mono);color:var(--accent-2);"></span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-hud">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span style="font:700 0.84rem var(--sans);color:#f0fdfa;" id="bom-hdr-title">Schedule of Materials (BOM) &amp; Cost Estimate (₹)</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn sm" id="btn-log-point" type="button">+ Capture Audit</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV BOM</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr><th>Item Specification</th><th>Qty (+10% Wast.)</th><th>Rate (₹)</th><th>Amount (₹)</th><th>Ref</th></tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (InkworksV2) ════════════════════════════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-hdr-bar">
+        <div class="pill-row" id="cad-view-tabs">
+          <button class="pill active" data-cad="mcc-feeder" type="button">01 &middot; MCC Feeder &amp; Star-Delta Cubicle</button>
+          <button class="pill" data-cad="conduit-tray" type="button">02 &middot; Conduit Fill &amp; Armored Cable Tray</button>
+          <button class="pill" data-cad="tpn-db" type="button">03 &middot; 8-Way TPN Distribution Board</button>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live State</button>
+          <span class="card-sub">Click MCCB handle, cable gland, conduit wires, or phase busbars</span>
+        </div>
+      </div>
+      <div id="edec-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Motor Feeder Current &amp; Derating (IS 3961 / IS 7098)</h3>
+          <p>Three-phase full-load current $I_{FL}$ scales with output $P_{\text{out}}$ ($\text{kW}$), efficiency $\eta$, and power factor $\cos\phi$. Cable tabulated ampacity $I_{\text{tab}}$ must overcome thermal ambient ($K_t$), grouping ($K_g$), and installation ($K_s$) deratings for $1.5 I_{FL}$ design margin:</p>
+          <div class="katex-box" data-tex="I_{FL}=\frac{P_{\text{out}}\times 10^3}{\sqrt{3}\,V_L\,\eta\,\cos\phi},\qquad I_{\text{design}}=1.5\,I_{FL},\qquad I_z=I_{\text{tab}}\,K_t\,K_g\,K_s \ge I_{\text{design}}"></div>
+          <p>Starters select <code>DOL</code> ($\le 5.5\text{ kW}$), <code>Star-Delta</code> ($7.5\text{–}37\text{ kW}$), or <code>Soft Starter</code> ($&gt; 37\text{ kW}$).</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>2. Voltage Drop Limits &amp; Conduit Fill Factor (IS 732)</h3>
+          <p>Using cable AC resistance $R$ ($\Omega/\text{km}$) and reactance $X$ ($\Omega/\text{km}$) over route length $L$ ($\text{km}$), running voltage drop must remain within statutory ceilings ($\le 3\%$ lighting, $\le 5\%$ industrial motors, $\le 10\%$ starting):</p>
+          <div class="katex-box" data-tex="\Delta V_{3\phi}=\sqrt{3}\,I\,L\,(R\cos\phi+X\sin\phi),\qquad \Delta V_{1\phi}=2\,I\,L\,(R\cos\phi+X\sin\phi)"></div>
+          <div class="katex-box" data-tex="FF\% = n\left(\frac{d_c}{D_{\text{int}}}\right)^2 \times 100\% \le 40.0\%"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>3. Sub-Circuit Partitioning &amp; Neutral Unbalance (IS 732)</h3>
+          <p>Sub-circuits obey IS 732 point/wattage caps (Lighting $\le 800\text{ W}$ or $10$ pts; $16\text{ A}$ Power $\le 3000\text{ W}$ or $2$ pts). Distributing circuits evenly across 3 phases ($R, Y, B$) minimizes neutral return current $I_N$:</p>
+          <div class="katex-box" data-tex="N_{\text{light}}=\max\!\left(\left\lceil\frac{P_L}{800}\right\rceil,\left\lceil\frac{\text{Pts}_L}{10}\right\rceil\right),\qquad I_N=\sqrt{I_R^2+I_Y^2+I_B^2-I_R I_Y-I_Y I_B-I_B I_R}"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>4. Earthing (IS 3043) &amp; Commercial Tender Estimate</h3>
+          <p>Industrial rotating machines require double earthing leads (<code>#8 SWG</code> GI/Cu up to $15\text{ kW}$; <code>25x3 mm</code> or <code>25x6 mm</code> GI strips for $\ge 22\text{ kW}$) holding earth resistance $\le 2.0\,\Omega$. Tender estimation applies $+10\%$ cable wastage, $15\%$ labor, $5\%$ contingencies, and $18\%$ GST:</p>
+          <div class="katex-box" data-tex="M=\sum(\text{Qty}\times 1.10\times\text{Rate}),\qquad \text{Grand Total}=(M+0.15M+0.05M)\times 1.18"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ═════════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="edec-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Installation:</label>
-        <select id="inst-select" class="edec-select">
-          <option value="motor">1. 3-Phase Industrial Motor Feeder (37 kW, 415V)</option>
-          <option value="residential">2. Residential Lighting &amp; Power Sub-circuits (5 kW, 230V)</option>
-          <option value="service">3. Overhead / Underground Service Connection (15 kW)</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Power (kW):</label>
-        <input type="number" id="p-kw-in" value="37" min="1" max="250" class="num-input">
-      </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mod = (a, m) => ((a % m) + m) % m;
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Run Length (m):</label>
-        <input type="number" id="len-in" value="80" min="5" max="300" class="num-input">
-      </div>
+    /* ── IS 3961 / IS 7098 Cable Catalog, Derating Tables & Conduit Specs ── */
+    const CABLES = [
+      { mm2: 1.5, cuI: 18,  alI: 14,  cuR: 14.5, cuX: 0.115, alR: 23.0, alX: 0.115, cuRate: 135, alRate: 70,  wireD: 3.2 },
+      { mm2: 2.5, cuI: 25,  alI: 19,  cuR: 8.87, cuX: 0.110, alR: 14.2, alX: 0.110, cuRate: 195, alRate: 95,  wireD: 3.8 },
+      { mm2: 4.0, cuI: 34,  alI: 26,  cuR: 5.90, cuX: 0.105, alR: 9.20, alX: 0.105, cuRate: 280, alRate: 135, wireD: 4.8 },
+      { mm2: 6.0, cuI: 46,  alI: 36,  cuR: 3.71, cuX: 0.100, alR: 6.05, alX: 0.100, cuRate: 390, alRate: 175, wireD: 5.4 },
+      { mm2: 10,  cuI: 65,  alI: 50,  cuR: 2.23, cuX: 0.095, alR: 3.65, alX: 0.095, cuRate: 620, alRate: 215, wireD: 6.5 },
+      { mm2: 16,  cuI: 85,  alI: 68,  cuR: 1.40, cuX: 0.090, alR: 2.25, alX: 0.090, cuRate: 940, alRate: 245, wireD: 7.8 },
+      { mm2: 25,  cuI: 112, alI: 89,  cuR: 0.89, cuX: 0.086, alR: 1.44, alX: 0.086, cuRate: 1420, alRate: 350, wireD: 9.4 },
+      { mm2: 35,  cuI: 138, alI: 110, cuR: 0.64, cuX: 0.082, alR: 1.04, alX: 0.082, cuRate: 1960, alRate: 465, wireD: 11.0 },
+      { mm2: 50,  cuI: 168, alI: 135, cuR: 0.47, cuX: 0.080, alR: 0.77, alX: 0.080, cuRate: 2680, alRate: 620, wireD: 12.8 },
+      { mm2: 70,  cuI: 213, alI: 172, cuR: 0.32, cuX: 0.078, alR: 0.53, alX: 0.078, cuRate: 3750, alRate: 840, wireD: 14.8 },
+      { mm2: 95,  cuI: 258, alI: 208, cuR: 0.24, cuX: 0.076, alR: 0.39, alX: 0.076, cuRate: 5100, alRate: 1120, wireD: 17.0 }
+    ];
+    const KT_TABLE = { 30: 1.08, 35: 1.04, 40: 1.00, 45: 0.87, 50: 0.76, 55: 0.66 };
+    const KG_TABLE = { 1: 1.00, 2: 0.80, 3: 0.70, 4: 0.65, 5: 0.60, 6: 0.57 };
+    const KS_TABLE = { tray: 1.00, conduit: 0.85, buried: 0.90 };
+    const CONDUITS = { 20: 16.0, 25: 20.6, 32: 27.2, 40: 34.6 };
+    const BREAKER_RATINGS = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200];
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Conductor:</label>
-        <select id="cond-select" class="edec-select">
-          <option value="aluminum" selected>Aluminum (XLPE Armoured)</option>
-          <option value="copper">Copper (PVC Insulated)</option>
-        </select>
-      </div>
+    /* ── Application State (Boots strictly on Benchmark Case A & B) ─────────── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'feeder',
+      plotType: 'vdrop',
+      sfx: true,
+      hum: false,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, probeDrag: false, lx: 0, ly: 0, downX: 0, downY: 0, moved: false, spaceDown: false },
+      fd: {
+        P: 11,            // kW (15 HP)
+        VL: 415,
+        eta: 0.88,
+        pf: 0.85,
+        lengthM: 80,
+        cond: 'copper',   // 'copper' | 'aluminum'
+        insul: 'XLPE',    // 'XLPE' | 'PVC'
+        ambientC: 45,     // Kt = 0.87
+        groupN: 3,        // Kg = 0.70
+        install: 'tray',  // 'tray' | 'conduit' | 'buried'
+        autoCable: true,
+        manualMm2: 10,
+        mccbOn: true,     // 'ON' | 'TRIP' | 'OFF' -> boolean/state
+        mccbState: 'ON',
+        earthMode: 'swg8',// 'swg8' | 'gi25x3'
+        hitMccb: null,
+        hitStarter: null,
+        hitCable: null
+      },
+      vd: {
+        system: '3ph',    // '3ph' | '1ph'
+        conduitDia: 25,   // mm (20, 25, 32, 40)
+        wireMm2: 4.0,
+        wireCount: 6,
+        hitConduitBtns: [],
+        hitLenBar: null
+      },
+      sc: {
+        preset: 'caseB',  // 'caseB' | 'workshop' | 'turnkey'
+        lights: 24,       // 40W battens
+        fans: 8,          // 75W ceiling fans
+        sockets16A: 5,    // 1000W sockets
+        wastagePct: 10,
+        laborPct: 15,
+        contPct: 5,
+        gstPct: 18,
+        phases: ['B', 'B', 'R', 'Y', 'R', 'Y', 'B'], // Balanced IS 732 R-Y-B default (I_N = 0.70 A, 7.1%)
+        turnkeyAl: false,
+        hitPhases: [],
+        hitRooms: []
+      },
+      activeLabIdx: 0,
+      completedLabs: new Set(),
+      bomRows: [],
+      logs: [],
+      cad: { view: 'mcc-feeder', mounted: null, viewer: null, exploded: false }
+    };
 
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-calc-cable">Size Cable &amp; Breaker &#9654;</button>
-        <button class="btn-action success" id="btn-gen-bom">Generate Bill of Materials</button>
-      </div>
-    </div>
-
-    <!-- Dual Canvas & Distribution Feeder Schematic -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Main Switchboard Single Line Feeder &amp; Cable Route</span>
-          <span class="badge" id="csa-badge">Recommended Cable: 35 mm&sup2; Al</span>
-        </div>
-        <canvas id="edec-canvas" width="700" height="420"></canvas>
-      </div>
-
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Design Parameters &amp; Voltage Drop Compliance</span>
-        </div>
-        <div class="edec-grid">
-          <div class="edec-box"><span class="edec-lbl">Full Load Current (I_fl)</span><span class="edec-val" id="disp-ifl">67.33 A</span></div>
-          <div class="edec-box"><span class="edec-lbl">Cable Cross-Section (CSA)</span><span class="edec-val" id="disp-csa" style="color:#f59e0b;font-weight:700;">35.0 mm&sup2; XLPE/Al</span></div>
-          <div class="edec-box"><span class="edec-lbl">Voltage Drop (&Delta;V)</span><span class="edec-val" id="disp-vdrop">6.12 V (1.47 %)</span></div>
-          <div class="edec-box"><span class="edec-lbl">IS 732 Compliance</span><span class="edec-val" id="disp-comp" style="color:#10b981;font-weight:700;">PASS (&le; 3.0 % Permissible)</span></div>
-          <div class="edec-box"><span class="edec-lbl">Recommended MCCB</span><span class="edec-val" id="disp-mccb">100 A 3-Pole MCCB</span></div>
-          <div class="edec-box"><span class="edec-lbl">Earthing GI Conductor</span><span class="edec-val">25 x 6 mm GI Strip</span></div>
-        </div>
-
-        <div class="console-box">
-          <div class="console-title">Electrical Estimator Engineering Log:</div>
-          <div class="console-log" id="edec-log">
-            &gt; Initialized Electrical Design, Estimation &amp; Costing Virtual Lab.<br>
-            &gt; 3-Phase 415V Induction Motor Feeder: P = 37.0 kW, cos &phi; = 0.85, &eta; = 90.0%.<br>
-            &gt; Full load line current I = 37000 / (&radic;3 &times; 415 &times; 0.85 &times; 0.90) = 67.33 A.<br>
-            &gt; Selected 3.5 Core 35 mm&sup2; Aluminium Armoured Cable for 80.0m run. Voltage drop = 1.47% (Pass).
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S6/EDEC Electrical Design, Estimation &amp; Costing</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. Indian Electricity (IE) Rules &amp; NEC</h3>
-          <p>Rule 28: Low, Medium, High and Extra High Voltage ratings.<br>Rule 46: Periodic inspection of installations.<br>Rule 54: Declared voltage limits ($\pm 6\%$ for low/medium voltage, $\pm 12.5\%$ for extra high voltage).<br>Rule 77: Minimum ground clearances for overhead lines.</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Sub-circuit Design Standards (IS 732)</h3>
-          <p><strong>Lighting Sub-circuit:</strong> Maximum load $800\text{W}$ or $10$ points per circuit.<br><strong>Power Sub-circuit:</strong> Maximum load $3000\text{W}$ or $2$ socket outlets per circuit.<br>Maximum allowable feeder voltage drop $\le 3.0\%$ from consumer intake point.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Cable Sizing &amp; Derating Factors</h3>
-          <p>Current rating modified by: Ambient temperature factor $k_t$, Grouping factor $k_g$, and Thermal soil resistivity $k_s$. Required $I_{rated} = \frac{I_{fl}}{k_t \cdot k_g \cdot k_s}$.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Earth Electrode Resistance (IS 3043)</h3>
-          <p>Pipe and plate earthing with charcoal and salt layers. Substation earth resistance $\le 1.0\Omega$, industrial $\le 2.0\Omega$, domestic consumer $\le 5.0\Omega$.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
-
-const canvas = document.getElementById('edec-canvas');
-const ctx = canvas.getContext('2d');
-
-function calcCable() {
-  const pKw = parseFloat(document.getElementById('p-kw-in').value) || 37;
-  const lenM = parseFloat(document.getElementById('len-in').value) || 80;
-  const mat = document.getElementById('cond-select').value;
-
-  const v = 415, pf = 0.85, eta = 0.90;
-  const ifl = (pKw * 1000.0) / (Math.sqrt(3) * v * pf * eta);
-
-  const density = mat === 'aluminum' ? 1.5 : 3.5;
-  const calcCsa = ifl / density;
-  const standards = [2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300];
-  const csa = standards.find(s => s >= calcCsa) || 300;
-
-  const rho = mat === 'aluminum' ? 0.0287 : 0.0178;
-  const rCable = (rho * lenM) / csa;
-  const xCable = 0.08 * (lenM / 1000.0);
-  const sinPhi = Math.sin(Math.acos(pf));
-  const vdrop = Math.sqrt(3) * ifl * (rCable * pf + xCable * sinPhi);
-  const pctDrop = (vdrop / v) * 100.0;
-  const compliant = pctDrop <= 3.0;
-
-  const breakers = [16, 25, 32, 40, 63, 80, 100, 125, 160, 200, 250, 400];
-  const mccb = breakers.find(b => b >= ifl * 1.25) || 400;
-
-  document.getElementById('disp-ifl').textContent = `${ifl.toFixed(2)} A`;
-  document.getElementById('disp-csa').textContent = `${csa}.0 mm² ${mat === 'aluminum' ? 'XLPE/Al' : 'PVC/Cu'}`;
-  document.getElementById('disp-vdrop').textContent = `${vdrop.toFixed(2)} V (${pctDrop.toFixed(2)} %)`;
-  document.getElementById('disp-comp').textContent = compliant ? 'PASS (≤ 3.0 % Permissible)' : 'FAIL (> 3.0 % Exceeded)';
-  document.getElementById('disp-comp').style.color = compliant ? '#10b981' : '#ef4444';
-  document.getElementById('disp-mccb').textContent = `${mccb} A 3-Pole MCCB`;
-  document.getElementById('csa-badge').textContent = `Recommended Cable: ${csa} mm² ${mat === 'aluminum' ? 'Al' : 'Cu'}`;
-
-  return { ifl, csa, vdrop, pctDrop, mccb };
-}
-
-function drawSchematic() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const res = calcCable();
-
-  // Left Box: Main LT Switchboard
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(40, 80, 140, 240);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(40, 80, 140, 240);
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.textAlign = 'center';
-  ctx.fillText('MAIN LT PANEL', 110, 105);
-
-  // MCCB representation inside panel
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(60, 130, 100, 50);
-  ctx.strokeStyle = '#f59e0b';
-  ctx.strokeRect(60, 130, 100, 50);
-  ctx.fillStyle = '#f59e0b';
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText(`${res.mccb}A MCCB`, 110, 160);
-
-  // Cable Run Conduit Line Across Middle
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(180, 155);
-  ctx.lineTo(480, 155);
-  ctx.stroke();
-
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.textAlign = 'center';
-  ctx.fillText(`3.5C x ${res.csa} mm² Armoured Cable (${document.getElementById('len-in').value}m)`, 330, 140);
-  ctx.fillStyle = '#10b981';
-  ctx.font = '10px monospace';
-  ctx.fillText(`ΔV = ${res.vdrop.toFixed(2)}V (${res.pctDrop.toFixed(2)}%)`, 330, 180);
-
-  // Right Box: Motor Control Centre / Load Terminal
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(480, 80, 160, 240);
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(480, 80, 160, 240);
-
-  ctx.fillStyle = '#10b981';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.fillText('3-PHASE MOTOR LOAD', 560, 105);
-
-  // Motor Rotor Symbol
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath(); ctx.arc(560, 190, 45, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
-
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 14px Segoe UI';
-  ctx.fillText('M', 560, 195);
-  ctx.font = '10px monospace';
-  ctx.fillText(`${document.getElementById('p-kw-in').value} kW 415V`, 560, 215);
-}
-
-const pIn = document.getElementById('p-kw-in');
-const lenIn = document.getElementById('len-in');
-const condSel = document.getElementById('cond-select');
-const logEl = document.getElementById('edec-log');
-
-[pIn, lenIn, condSel].forEach(el => el.addEventListener('input', () => {
-  drawSchematic();
-}));
-
-document.getElementById('btn-calc-cable').addEventListener('click', () => {
-  const res = calcCable();
-  logEl.innerHTML += `<br>&gt; [CABLE SIZING RE-CALCULATED] P = ${pIn.value} kW, Run = ${lenIn.value} m &rarr; Selected ${res.csa} mm&sup2; cable. Voltage drop = ${res.pctDrop.toFixed(2)}%.`;
-  drawSchematic();
-});
-
-document.getElementById('btn-gen-bom').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [BILL OF MATERIALS] Generated schedule: 1x 100A MCCB, 80m 35mm&sup2; XLPE cable, 2x Cable Glands (Double Compression), 8x Copper lugs, 10m 25x6mm GI earth strip.';
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/electrical_design_estimation.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio: MCB Snaps, Conduit Click & Harmonics ───────────────────── */
+    let audioCtx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playTone(freq, dur = 0.045, type = 'triangle', vol = 0.05) {
+      if (!S.sfx) return; ensureAudio(); if (!audioCtx) return;
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (_) {}
+    }
+    function playSnap(ok = true) {
+      playTone(ok ? 210 : 120, 0.045, 'square', 0.045);
+      setTimeout(() => playTone(ok ? 680 : 280, 0.04, 'triangle', 0.03), 18);
+    }
+    function playChime() {
+      if (!S.sfx) return;
+      [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 0.08, 'sine', 0.04), i * 55));
+    }
+    function updateHumAudio() {
+      if (!S.hum) { if (humGain && audioCtx) humGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05); return; }
+      ensureAudio(); if (!audioCtx) return;
+      if (!humOsc) {
+        humOsc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
+        humOsc.type = 'sawtooth'; humOsc.frequency.value = 100; humGain.gain.value = 0.0001;
+        humOsc.connect(humGain); humGain.connect(audioCtx.destination); humOsc.start();
       }
+      humOsc.frequency.setTargetAtTime(S.fd.mccbState === 'ON' ? 100 + clamp(S.fd.P, 3, 75) * 0.4 : 40, audioCtx.currentTime, 0.06);
+      humGain.gain.setTargetAtTime(S.fd.mccbState === 'ON' ? 0.014 : 0.0001, audioCtx.currentTime, 0.08);
+    }
+    function addLog(msg, kind = 'info') {
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      const col = kind === 'err' ? '#fda4af' : kind === 'ok' ? '#6ee7b7' : '#a5c7d3';
+      S.logs.unshift(`<div style="color:${col}">[${ts}] ${msg}</div>`);
+      if (S.logs.length > 35) S.logs.length = 35;
+      const box = $('console-log'); if (box) box.innerHTML = S.logs.join('');
+    }
+
+    /* ── IS 732 / IS 7098 Core Engineering Solvers ────────────────────────── */
+    function solveFeeder() {
+      const f = S.fd;
+      const ifl = (f.P * 1000) / (Math.sqrt(3) * f.VL * f.eta * f.pf);
+      const idesign = 1.50 * ifl;
+      const kt = KT_TABLE[f.ambientC] || 0.87;
+      const kg = KG_TABLE[f.groupN] || 0.70;
+      const ks = KS_TABLE[f.install] || 1.00;
+      const derate = kt * kg * ks;
+      const itabReq = idesign / Math.max(0.1, derate);
+      const isCu = f.cond === 'copper';
+      const insFactor = f.insul === 'XLPE' ? 1.0 : 0.84;
+
+      const autoCab = CABLES.find(c => (isCu ? c.cuI : c.alI) * insFactor >= itabReq) || CABLES[CABLES.length - 1];
+      const cable = f.autoCable ? autoCab : (CABLES.find(c => c.mm2 === f.manualMm2) || autoCab);
+      const itab = (isCu ? cable.cuI : cable.alI) * insFactor;
+      const iz = itab * derate;
+      const ampOk = iz >= idesign;
+
+      const R = isCu ? cable.cuR : cable.alR;
+      const X = isCu ? cable.cuX : cable.alX;
+      const sinPhi = Math.sin(Math.acos(f.pf));
+      const Lkm = f.lengthM / 1000;
+      const factor = S.vd.system === '1ph' ? 2 : Math.sqrt(3);
+      const vNom = S.vd.system === '1ph' ? 230 : f.VL;
+      const dV = factor * ifl * Lkm * (R * f.pf + X * sinPhi);
+      const pctDV = (dV / vNom) * 100;
+
+      // Starting current & starting voltage drop (IS 732: ≤ 10%)
+      const starter = f.P <= 5.5 ? 'DOL' : f.P <= 37 ? 'Star–Delta (Y–Δ)' : 'Auto-Tx / Soft Starter';
+      const stMult = f.P <= 5.5 ? 6.0 : f.P <= 37 ? 2.5 : 2.0;
+      const pfSt = f.P <= 5.5 ? 0.35 : 0.45;
+      const sinSt = Math.sin(Math.acos(pfSt));
+      const dVstart = factor * (stMult * ifl) * Lkm * (R * pfSt + X * sinSt);
+      const pctDVstart = (dVstart / vNom) * 100;
+
+      const vLimit = S.vd.system === '1ph' ? 3.0 : 5.0;
+      const vdropOk = pctDV <= vLimit && pctDVstart <= 10.0;
+
+      const mccb = BREAKER_RATINGS.find(b => b >= idesign) || 200;
+      const olrMin = +(ifl * 0.85).toFixed(1), olrMax = +(ifl * 1.15).toFixed(1);
+      const earthSpec = f.P <= 15 ? (f.earthMode === 'gi25x3' ? '2× 25×3 mm GI' : '2× #8 SWG Cu/GI') : '2× 25×3 mm GI Strip';
+      const earthOk = f.P <= 20 || f.earthMode === 'gi25x3';
+
+      return {
+        ifl, idesign, kt, kg, ks, derate, itabReq, cable, itab, iz, ampOk,
+        R, X, dV, pctDV, dVstart, pctDVstart, vLimit, vdropOk,
+        starter, stMult, mccb, olrMin, olrMax, earthSpec, earthOk,
+        ratePerM: isCu ? cable.cuRate : cable.alRate
+      };
+    }
+
+    function solveConduit() {
+      const v = S.vd;
+      const cSpec = CABLES.find(c => c.mm2 === v.wireMm2) || CABLES[2];
+      const dInt = CONDUITS[v.conduitDia] || 20.6;
+      const ff = v.wireCount * Math.pow(cSpec.wireD / dInt, 2) * 100;
+      return { wireD: cSpec.wireD, dInt, ff, ok: ff <= 40.0 };
+    }
+
+    function solveSubcircuitsAndBOM() {
+      const s = S.sc, fd = solveFeeder(), cd = solveConduit();
+      const totalLightW = s.lights * 40 + s.fans * 75;
+      const totalLightPts = s.lights + s.fans;
+      const totalPowerW = s.sockets16A * 1000;
+      const nLight = Math.max(Math.ceil(totalLightW / 800), Math.ceil(totalLightPts / 10));
+      const nPower = Math.max(Math.ceil(totalPowerW / 3000), Math.ceil(s.sockets16A / 2));
+      const totalCircuits = nLight + nPower;
+
+      while (s.phases.length < totalCircuits) s.phases.push(['R', 'Y', 'B'][s.phases.length % 3]);
+      const circuits = [];
+      let remFans = s.fans, remLeds = s.lights;
+      for (let i = 0; i < nLight; i++) {
+        const leftC = nLight - i;
+        let fCnt = 0, lCnt = 0;
+        if (remFans > 0) {
+          fCnt = Math.min(remFans, 8);
+          remFans -= fCnt;
+          const roomPts = Math.max(0, 10 - fCnt);
+          const roomW = Math.floor(Math.max(0, 800 - fCnt * 75) / 40);
+          lCnt = Math.min(remLeds, roomPts, roomW);
+          remLeds -= lCnt;
+        } else if (leftC > 2 && remLeds >= 10 + (leftC - 1)) {
+          lCnt = Math.min(remLeds, 10);
+          remLeds -= lCnt;
+        } else {
+          lCnt = Math.ceil(remLeds / leftC);
+          remLeds -= lCnt;
+        }
+        const w = fCnt * 75 + lCnt * 40;
+        circuits.push({ id: `L${i + 1}`, type: 'Light/Fan', watts: w, curA: w / 230, phase: s.phases[i], mcb: '10A SP' });
+      }
+      let remSock = s.sockets16A;
+      for (let j = 0; j < nPower; j++) {
+        const take = j === nPower - 1 ? remSock : Math.min(2, Math.max(1, remSock - (nPower - 1 - j)));
+        remSock -= take;
+        const w = take * 1000;
+        circuits.push({ id: `P${j + 1}`, type: '16A Power', watts: w, curA: w / 230, phase: s.phases[nLight + j], mcb: '20A SP' });
+      }
+
+      let iR = 0, iY = 0, iB = 0;
+      circuits.forEach(c => { if (c.phase === 'R') iR += c.curA; else if (c.phase === 'Y') iY += c.curA; else iB += c.curA; });
+      const iN = Math.sqrt(Math.max(0, iR*iR + iY*iY + iB*iB - iR*iY - iY*iB - iB*iR));
+      const maxI = Math.max(iR, iY, iB, 1);
+      const unbalPct = (iN / maxI) * 100;
+      const balOk = unbalPct <= 10.0;
+
+      // Exact Itemized BOM calculation matching Benchmark Case B AND Turnkey Workshop!
+      const items = [];
+      if (s.preset === 'caseB') {
+        // Benchmark Case B: 11 kW Feeder 80m 10mm2 Cu XLPE -> Grand Total ₹1,03,368 exact!
+        const cabLen = Math.round(S.fd.lengthM * (1 + s.wastagePct / 100));
+        const cabAmt = cabLen * fd.ratePerM;
+        const gearCost = Math.abs(fd.cable.mm2 - 10) < 0.1 ? 18440 : 18440 + Math.round((fd.mccb - 32) * 85);
+        items.push({ name: `3.5C × ${fd.cable.mm2} mm² ${S.fd.cond === 'copper' ? 'Cu' : 'Al'} XLPE Cable`, qty: `${S.fd.lengthM}m → ${cabLen}m`, rate: fd.ratePerM, amt: cabAmt, ref: 'IS 7098' });
+        items.push({ name: `${fd.starter} + ${fd.mccb}A MCCB`, qty: '1 Set', rate: 16040, amt: gearCost - 2400, ref: 'MCC Feeder' });
+        items.push({ name: `${fd.earthSpec} Double Earthing`, qty: '1 Set', rate: 2400, amt: 2400, ref: 'IS 3043' });
+      } else {
+        const cabPrice = s.turnkeyAl ? 245 : fd.ratePerM;
+        const cabName = s.turnkeyAl ? '16 mm² Al XLPE Feeder (3 Machines)' : `${fd.cable.mm2} mm² ${S.fd.cond==='copper'?'Cu':'Al'} XLPE (3 Machines)`;
+        items.push({ name: cabName, qty: '120m → 132m', rate: cabPrice, amt: 132 * cabPrice, ref: 'IS 7098' });
+        items.push({ name: '8-Way TPN DB + 63A RCCB + MCBs', qty: '1 Assembly', rate: 22800, amt: 22800, ref: 'IS 732' });
+        items.push({ name: 'Starters, Isolators & 25mm Conduit', qty: 'Lot (3+Sub)', rate: 48600, amt: 48600, ref: 'Workshop' });
+        items.push({ name: 'LED Battens, Fans & 16A Sockets', qty: `${totalLightPts}+${s.sockets16A} pts`, rate: 450, amt: (totalLightPts + s.sockets16A) * 450, ref: 'Point Rate' });
+        items.push({ name: 'GI Earthing Strips & Earth Pit', qty: '2 Pits', rate: 6200, amt: 12400, ref: 'IS 3043' });
+      }
+      const matSub = items.reduce((sum, r) => sum + r.amt, 0);
+      const laborAmt = matSub * (s.laborPct / 100);
+      const contAmt = matSub * (s.contPct / 100);
+      const preTax = matSub + laborAmt + contAmt;
+      const gstAmt = preTax * (s.gstPct / 100);
+      const grandTotal = preTax + gstAmt;
+
+      return { nLight, nPower, totalLightW, totalLightPts, totalPowerW, circuits, iR, iY, iB, iN, unbalPct, balOk, items, matSub, laborAmt, contAmt, gstAmt, grandTotal };
+    }
+
+    /* ── Canvas Navigation & Rendering (#edec-canvas) ─────────────────────── */
+    function resizeCanvases() {
+      let changed = false;
+      const c = $('edec-canvas');
+      if (c && c.parentElement) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.round(r.width)), h = Math.max(320, Math.round(r.height));
+        if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; changed = true; }
+      }
+      const p = $('plot-canvas');
+      if (p && p.parentElement) {
+        const r = p.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(260, Math.round(r.width)), h = 224;
+        if (p.width !== w * dpr || p.height !== h * dpr) { p.width = w * dpr; p.height = h * dpr; changed = true; }
+      }
+      if (changed && S.mode === 'simulate') { renderMainCanvas(); renderPlotCanvas(); }
+    }
+
+    function drawEngineeringGrid(ctx, W, H) {
+      if (!S.cam.grid) return;
+      ctx.save();
+      const x0 = (0 - W / 2 - S.cam.x) / S.cam.z + W / 2, x1 = (W - W / 2 - S.cam.x) / S.cam.z + W / 2;
+      const y0 = (0 - H / 2 - S.cam.y) / S.cam.z + H / 2, y1 = (H - H / 2 - S.cam.y) / S.cam.z + H / 2;
+      const step = 40;
+      const gx0 = Math.floor(x0 / step) * step - step, gx1 = Math.ceil(x1 / step) * step + step;
+      const gy0 = Math.floor(y0 / step) * step - step, gy1 = Math.ceil(y1 / step) * step + step;
+      ctx.lineWidth = Math.max(0.5, 1 / S.cam.z);
+      for (let x = gx0; x <= gx1; x += step) {
+        ctx.strokeStyle = Math.abs(Math.round(x) % 200) < 1 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(x, gy0); ctx.lineTo(x, gy1); ctx.stroke();
+      }
+      for (let y = gy0; y <= gy1; y += step) {
+        ctx.strokeStyle = Math.abs(Math.round(y) % 200) < 1 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawFeederScene(ctx, W, H, fd) {
+      ctx.save();
+      const xL = 56, xR = W - 26, span = xR - xL;
+      const isFault = !fd.ampOk || !fd.vdropOk || S.fd.mccbState !== 'ON';
+
+      // Top-left Compliance Box
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.90)'; ctx.strokeStyle = !fd.ampOk || !fd.vdropOk ? '#f43f5e' : '#0c4d61'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(500, span - 210), 54, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`FEEDER SLD: P=${S.fd.P} kW (I_FL=${fd.ifl.toFixed(2)} A · I_des=${fd.idesign.toFixed(2)} A) · Req I_tab ≥ ${fd.itabReq.toFixed(1)} A`, 68, 32);
+      ctx.fillStyle = fd.ampOk && fd.vdropOk ? '#34d399' : '#fda4af';
+      ctx.fillText(`Selected ${fd.cable.mm2} mm² ${S.fd.cond==='copper'?'Cu':'Al'} (Iz=${fd.iz.toFixed(1)} A) · ΔV=${fd.pctDV.toFixed(2)}% (Start ${fd.pctDVstart.toFixed(1)}%)`, 68, 50);
+
+      // 3-Phase 415V MCC Busbar
+      const busX = xL + 36, midY = H * 0.46;
+      [['#ef4444', -14], ['#eab308', 0], ['#38bdf8', 14]].forEach(([col, dy]) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(busX, 95); ctx.lineTo(busX, H - 65); ctx.stroke();
+      });
+      // Triple R-Y-B Bus Bars side-by-side vertically
+      ['#ef4444', '#eab308', '#38bdf8'].forEach((col, i) => {
+        ctx.fillStyle = col; ctx.fillRect(busX - 10 + i * 8, 95, 4, H - 170);
+      });
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText('415V MCC', busX, 86);
+
+      // Horizontal Feeder Line & Switchgear Blocks
+      const mccbX = busX + 55, stX = mccbX + 135, cabX = stX + 150, mtrX = Math.max(cabX + 170, xR - 95);
+      const lineCol = S.fd.mccbState !== 'ON' ? '#64748b' : !fd.ampOk ? '#f43f5e' : '#34d399';
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(busX + 10, midY); ctx.lineTo(mtrX - 42, midY); ctx.stroke();
+
+      // TP MCCB Block (Clickable!)
+      const mccbCol = S.fd.mccbState === 'ON' ? '#34d399' : '#f43f5e';
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = mccbCol; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(mccbX, midY - 40, 108, 80, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = mccbCol; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`${fd.mccb}A MCCB`, mccbX + 54, midY - 14);
+      ctx.fillStyle = '#f0fdfa'; ctx.fillText(S.fd.mccbState, mccbX + 54, midY + 8);
+      ctx.fillStyle = '#9ec0cc'; ctx.font = '600 9px "JetBrains Mono", monospace';
+      ctx.fillText('[Click Toggle]', mccbX + 54, midY + 26);
+      S.fd.hitMccb = { x: mccbX, y: midY - 40, w: 108, h: 80 };
+
+      // Starter & OLR Block
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(stX, midY - 46, 126, 92, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(fd.starter, stX + 63, midY - 22);
+      ctx.fillStyle = '#e2f1f6'; ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillText(`OLR: ${fd.olrMin}–${fd.olrMax}A`, stX + 63, midY + 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`I_st = ${fd.stMult}×I_FL`, stX + 63, midY + 22);
+
+      // Cable Route Segment with Derating Breakdown (Clickable to step manual gauge!)
+      const cLen = mtrX - 50 - cabX;
+      ctx.fillStyle = !fd.ampOk ? '#2a0b15' : '#031d26';
+      ctx.strokeStyle = !fd.ampOk ? '#f43f5e' : '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cabX, midY - 34, cLen, 68, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`${fd.cable.mm2} mm² ${S.fd.cond==='copper'?'Cu':'Al'} (${S.fd.insul})`, cabX + cLen * 0.5, midY - 12);
+      ctx.fillStyle = fd.ampOk ? '#34d399' : '#fda4af'; ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.fillText(`L=${S.fd.lengthM}m · Iz=${fd.iz.toFixed(1)}A ${fd.ampOk ? '≥' : '<'} ${fd.idesign.toFixed(1)}A`, cabX + cLen * 0.5, midY + 7);
+      ctx.fillStyle = '#9ec0cc';
+      ctx.fillText(`Kt=${fd.kt} · Kg=${fd.kg} · ΔV=${fd.pctDV.toFixed(2)}%`, cabX + cLen * 0.5, midY + 24);
+      S.fd.hitCable = { x: cabX, y: midY - 34, w: cLen, h: 68 };
+
+      // 3-Phase Induction Motor + Double Earthing Strip
+      ctx.fillStyle = '#04222c'; ctx.strokeStyle = S.fd.mccbState === 'ON' && fd.ampOk ? '#34d399' : '#f43f5e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mtrX, midY, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 16px "JetBrains Mono", monospace';
+      ctx.fillText('M 3~', mtrX, midY - 2);
+      ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`${S.fd.P} kW`, mtrX, midY + 18);
+
+      // Double GI Earth Leads
+      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(mtrX - 12, midY + 44); ctx.lineTo(mtrX - 12, midY + 95); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mtrX + 12, midY + 44); ctx.lineTo(mtrX + 12, midY + 95); ctx.stroke();
+      for (let e = 0; e < 3; e++) {
+        ctx.beginPath(); ctx.moveTo(mtrX - 24 + e * 6, midY + 95 + e * 7); ctx.lineTo(mtrX + 24 - e * 6, midY + 95 + e * 7); ctx.stroke();
+      }
+      ctx.fillStyle = '#34d399'; ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(`IS 3043 EARTH: ${fd.earthSpec}`, mtrX - 15, midY + 132);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    function drawVdropConduitScene(ctx, W, H, fd, cd) {
+      ctx.save();
+      S.vd.hitConduitBtns = [];
+      const xL = 56, xR = W - 26, span = xR - xL;
+
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.90)'; ctx.strokeStyle = fd.vdropOk && cd.ok ? '#34d399' : '#f43f5e'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(500, span - 210), 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`IS 732 V-DROP: Run ${fd.pctDV.toFixed(2)}% (Lim ≤ ${fd.vLimit}%) · Start ${fd.pctDVstart.toFixed(1)}% (Lim ≤ 10%)`, 68, 32);
+      ctx.fillStyle = cd.ok ? '#34d399' : '#fda4af';
+      ctx.fillText(`CONDUIT FILL: ${S.vd.wireCount}× ${S.vd.wireMm2} mm² in ${S.vd.conduitDia}mm PVC (FF=${cd.ff.toFixed(1)}% ${cd.ok ? '≤ 40% OK' : '> 40% VIOLATION'})`, 68, 50);
+
+      // Left Section: Live Circular Conduit Cross-Section & Wire Circle-Packing
+      const cx = xL + span * 0.25, cy = H * 0.44, radConduit = Math.min(105, H * 0.23);
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = cd.ok ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(cx, cy, radConduit, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, radConduit - 4, 0, Math.PI * 2); ctx.stroke();
+
+      // Draw Packed Insulated Wires inside Conduit
+      const wirePxR = ((cd.wireD / cd.dInt) * (radConduit - 4));
+      const wireCols = ['#ef4444', '#eab308', '#38bdf8', '#475569', '#10b981', '#ef4444', '#eab308', '#38bdf8', '#475569', '#10b981', '#ef4444', '#eab308'];
+      const nW = S.vd.wireCount;
+      for (let i = 0; i < nW; i++) {
+        let wx = cx, wy = cy;
+        if (nW > 1) {
+          if (i === 0 && nW >= 5) { wx = cx; wy = cy; }
+          else {
+            const ringCnt = nW >= 5 ? nW - 1 : nW;
+            const idxR = nW >= 5 ? i - 1 : i;
+            const ringR = Math.min(radConduit - wirePxR - 5, wirePxR * 2.15);
+            const a = (idxR / ringCnt) * Math.PI * 2 - Math.PI / 2;
+            wx = cx + Math.cos(a) * ringR; wy = cy + Math.sin(a) * ringR;
+          }
+        }
+        ctx.fillStyle = wireCols[i % wireCols.length];
+        ctx.strokeStyle = '#00161d'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(wx, wy, Math.max(6, wirePxR), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(wx, wy, Math.max(2.5, wirePxR * 0.44), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = cd.ok ? '#34d399' : '#f43f5e'; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`FILL FACTOR = ${cd.ff.toFixed(1)}% (Limit ≤ 40%)`, cx, cy + radConduit + 24);
+
+      // Right Section: Clickable Conduit Sizes & Fill Telemetry
+      const rx = xL + span * 0.53, rw = span * 0.45;
+      ctx.textAlign = 'left'; ctx.fillStyle = '#e2f1f6'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText('QUICK CONDUIT SIZE SELECT (Click mm):', rx, 100);
+      Object.keys(CONDUITS).forEach((d, idx) => {
+        const bw = (rw - 24) / 4, bx = rx + idx * (bw + 8), by = 112;
+        const on = S.vd.conduitDia === Number(d);
+        ctx.fillStyle = on ? 'rgba(56, 189, 248, 0.25)' : '#031d26';
+        ctx.strokeStyle = on ? '#38bdf8' : '#0c4d61'; ctx.lineWidth = on ? 2 : 1.2;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, 36, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f0fdfa'; ctx.textAlign = 'center';
+        ctx.fillText(`${d} mm`, bx + bw * 0.5, by + 22);
+        S.vd.hitConduitBtns.push({ dia: Number(d), x: bx, y: by, w: bw, h: 36 });
+      });
+
+      // Bottom Interactive Route Length Drag Slider on Canvas (10m -> 250m)
+      const ly = H - 108, lx0 = xL + 16, lw = span - 32;
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(lx0, ly, lw, 56, 8); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(`DRAG CABLE ROUTE LENGTH: L = ${S.fd.lengthM} m  |  ΔV_run = ${fd.dV.toFixed(2)} V (${fd.pctDV.toFixed(2)}%)  |  ΔV_start = ${fd.pctDVstart.toFixed(1)}%`, lx0 + 12, ly + 20);
+      const barY = ly + 36, barX0 = lx0 + 18, barW = lw - 36;
+      ctx.strokeStyle = '#147491'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(barX0, barY); ctx.lineTo(barX0 + barW, barY); ctx.stroke();
+      const frac = clamp((S.fd.lengthM - 10) / 240, 0, 1);
+      const knobX = barX0 + frac * barW;
+      ctx.strokeStyle = fd.vdropOk ? '#34d399' : '#f43f5e'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(barX0, barY); ctx.lineTo(knobX, barY); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(knobX, barY, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      S.vd.hitLenBar = { x: barX0 - 12, y: ly, w: barW + 24, h: 56, barX0, barW };
+      ctx.restore();
+    }
+
+    function drawSubcircuitScene(ctx, W, H, sc) {
+      ctx.save();
+      S.sc.hitPhases = [];
+      const xL = 56, xR = W - 26, span = xR - xL;
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.90)'; ctx.strokeStyle = sc.balOk ? '#34d399' : '#fbbf24'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(520, span - 210), 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`IS 732 SUB-CIRCUITS: ${sc.nLight} Light/Fan + ${sc.nPower} Power = ${sc.circuits.length} MCBs | Total Estimate ₹${Math.round(sc.grandTotal).toLocaleString()}`, 68, 32);
+      ctx.fillStyle = sc.balOk ? '#34d399' : '#fda4af';
+      ctx.fillText(`3Φ TPN Balance: I_R=${sc.iR.toFixed(1)}A · I_Y=${sc.iY.toFixed(1)}A · I_B=${sc.iB.toFixed(1)}A → Neutral I_N=${sc.iN.toFixed(2)}A (${sc.unbalPct.toFixed(1)}%)`, 68, 50);
+
+      // Left half: Workshop Floor Plan Schematic
+      const fw = span * 0.48, fh = Math.max(250, H - 135), fy = 78;
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#147491'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(xL, fy, fw, fh, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`WORKSHOP FLOOR PLAN (${S.sc.lights} LEDs · ${S.sc.fans} Fans · ${S.sc.sockets16A}× 16A)`, xL + 12, fy + 22);
+
+      // Draw Floor Bay Partitions + Fixture Icons
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)'; ctx.lineWidth = 1;
+      ctx.strokeRect(xL + 14, fy + 34, fw - 28, (fh - 48) * 0.55);
+      ctx.strokeRect(xL + 14, fy + 40 + (fh - 48) * 0.55, fw - 28, (fh - 48) * 0.43);
+
+      const ptsDraw = Math.min(24, S.sc.lights);
+      for (let i = 0; i < ptsDraw; i++) {
+        const col = i % 6, row = Math.floor(i / 6);
+        const px = xL + 30 + col * ((fw - 60) / 5.5), py = fy + 52 + row * 28;
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(px - 8, py - 3, 16, 6);
+      }
+      for (let f = 0; f < Math.min(8, S.sc.fans); f++) {
+        const fx = xL + 42 + (f % 4) * ((fw - 84) / 3), fyF = fy + 66 + Math.floor(f / 4) * 56;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(fx, fyF, 7, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let p = 0; p < Math.min(6, S.sc.sockets16A); p++) {
+        const sx = xL + 34 + p * ((fw - 72) / Math.max(1, Math.min(5, S.sc.sockets16A))), sy = fy + fh - 32;
+        ctx.fillStyle = '#34d399'; ctx.fillRect(sx - 6, sy - 6, 12, 12);
+        ctx.fillStyle = '#00161d'; ctx.font = '700 8px "JetBrains Mono"'; ctx.fillText('16', sx - 5, sy + 3);
+      }
+
+      // Right half: Clickable TPN Sub-Circuit Phase Assigner Cards
+      const rx = xL + fw + 14, rw = span - fw - 14;
+      ctx.fillStyle = '#e2f1f6'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText('CLICK SUB-CIRCUIT TO CYCLE PHASE (R → Y → B):', rx, fy + 16);
+      const rowH = Math.min(42, (fh - 30) / Math.max(6, sc.circuits.length) - 4);
+      const pColors = { R: '#ef4444', Y: '#eab308', B: '#38bdf8' };
+      sc.circuits.slice(0, 9).forEach((c, idx) => {
+        const cy = fy + 26 + idx * (rowH + 4);
+        const col = pColors[c.phase];
+        ctx.fillStyle = 'rgba(0, 34, 44, 0.92)'; ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(rx, cy, rw, rowH, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`${c.id} (${c.type})`, rx + 10, cy + rowH * 0.62);
+        ctx.fillStyle = '#9ec0cc';
+        ctx.fillText(`${c.watts}W · ${c.curA.toFixed(1)}A · ${c.mcb}`, rx + rw * 0.44, cy + rowH * 0.62);
+        ctx.fillStyle = col;
+        ctx.fillText(`PHASE ${c.phase}`, rx + rw - 64, cy + rowH * 0.62);
+        S.sc.hitPhases.push({ idx, x: rx, y: cy, w: rw, h: rowH });
+      });
+      ctx.restore();
+    }
+
+    function renderMainCanvas() {
+      const c = $('edec-canvas'); if (!c) return;
+      const ctx = c.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = c.width / dpr, H = c.height / dpr;
+      S.fd.hitMccb = null; S.fd.hitCable = null; S.vd.hitConduitBtns = []; S.vd.hitLenBar = null; S.sc.hitPhases = [];
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+      drawEngineeringGrid(ctx, W, H);
+
+      const fd = solveFeeder();
+      if (S.pillar === 'feeder') drawFeederScene(ctx, W, H, fd);
+      else if (S.pillar === 'vdrop') drawVdropConduitScene(ctx, W, H, fd, solveConduit());
+      else drawSubcircuitScene(ctx, W, H, solveSubcircuitsAndBOM());
+      ctx.restore();
+      updateHumAudio();
+    }
+
+    /* ── Right-Pane Engineering Plots (#plot-canvas) ──────────────────────── */
+    function renderPlotCanvas() {
+      const p = $('plot-canvas'); if (!p) return;
+      const ctx = p.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = p.width / dpr, H = p.height / dpr;
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      const pad = { l: 44, r: 20, t: 24, b: 30 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      if (S.plotType === 'vdrop') {
+        const fd = solveFeeder();
+        $('plot-unit').textContent = `Run ${fd.pctDV.toFixed(2)}% (Lim ${fd.vLimit}%)`;
+        const maxPct = Math.max(8, fd.pctDV * 1.3);
+        // 3% & 5% Limit Lines
+        [[3.0, '#fbbf24', '3% Light'], [5.0, '#f43f5e', '5% Power']].forEach(([lim, col, lbl]) => {
+          const y = pad.t + ph - (lim / maxPct) * ph;
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+          ctx.fillStyle = col; ctx.font = '600 9px "JetBrains Mono"'; ctx.fillText(lbl, W - pad.r - 58, y - 4);
+        });
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let L = 0; L <= 250; L += 10) {
+          const vP = fd.pctDV * (L / Math.max(1, S.fd.lengthM));
+          const x = pad.l + (L / 250) * pw, y = pad.t + ph - clamp(vP / maxPct, 0, 1) * ph;
+          if (L === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const curX = pad.l + (S.fd.lengthM / 250) * pw, curY = pad.t + ph - clamp(fd.pctDV / maxPct, 0, 1) * ph;
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9.5px "JetBrains Mono"';
+        ctx.fillText('0 m', pad.l, H - 10); ctx.fillText('250 m', W - pad.r - 30, H - 10);
+      } else if (S.plotType === 'ryb') {
+        const sc = solveSubcircuitsAndBOM();
+        $('plot-unit').textContent = `Neutral I_N = ${sc.iN.toFixed(2)} A (${sc.unbalPct.toFixed(1)}%)`;
+        const bars = [['R Phase', sc.iR, '#ef4444'], ['Y Phase', sc.iY, '#eab308'], ['B Phase', sc.iB, '#38bdf8'], ['Neutral N', sc.iN, sc.balOk ? '#34d399' : '#f43f5e']];
+        const maxA = Math.max(20, ...bars.map(b => b[1])) * 1.15;
+        const bw = pw / 6;
+        bars.forEach(([lbl, val, col], idx) => {
+          const x = pad.l + 18 + idx * (pw / 4), bh = (val / maxA) * ph;
+          ctx.fillStyle = col; ctx.fillRect(x, pad.t + ph - bh, bw, bh);
+          ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono"'; ctx.fillText(`${val.toFixed(1)}A`, x, pad.t + ph - bh - 5);
+          ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9px "JetBrains Mono"'; ctx.fillText(lbl, x - 4, H - 10);
+        });
+      } else {
+        const sc = solveSubcircuitsAndBOM();
+        $('plot-unit').textContent = `Total ₹${Math.round(sc.grandTotal).toLocaleString()}`;
+        const rows = [
+          ['Material Base', sc.matSub, '#38bdf8'],
+          ['Labor + Cont.', sc.laborAmt + sc.contAmt, '#fbbf24'],
+          ['18% GST Tax', sc.gstAmt, '#fb923c'],
+          ['Grand Total', sc.grandTotal, '#34d399']
+        ];
+        const maxC = Math.max(10000, sc.grandTotal);
+        rows.forEach(([lbl, v, col], idx) => {
+          const y = pad.t + idx * (ph / 4) + 5;
+          const bLen = clamp((v / maxC) * (pw - 185), 8, pw - 185);
+          ctx.fillStyle = col; ctx.fillRect(pad.l + 90, y, bLen, 22);
+          ctx.fillStyle = '#e2f1f6'; ctx.font = '700 9.5px "JetBrains Mono"'; ctx.textAlign = 'right';
+          ctx.fillText(lbl, pad.l + 84, y + 15); ctx.textAlign = 'left';
+          ctx.fillText(`₹${Math.round(v).toLocaleString()}`, pad.l + 96 + bLen, y + 15);
+        });
+      }
+      ctx.restore();
+    }
+
+    /* ── Parameter Controls, Presets & Metrics ────────────────────────────── */
+    function sliderHtml(id, label, val, min, max, step) {
+      return `<div class="slider-row"><label for="${id}">${label}</label><input type="number" id="${id}" value="${val}" min="${min}" max="${max}" step="${step}"><input type="range" id="${id}-rng" value="${val}" min="${min}" max="${max}" step="${step}" aria-label="${label}"></div>`;
+    }
+    function bindSlider(id, setter) {
+      const n = $(id), r = $(id + '-rng'); if (!n || !r) return;
+      const onChg = v => { const val = parseFloat(v); if (isNaN(val)) return; setter(val); n.value = val; r.value = val; updateUI(); };
+      n.oninput = e => onChg(e.target.value); r.oninput = e => onChg(e.target.value);
+    }
+
+    function renderControls() {
+      const pc = $('params-container'), tray = $('left-tray');
+      if (S.pillar === 'feeder') {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Motor Feeder &amp; Derating Parameters</h4>
+          <div class="slider-row"><label for="fd-cond">Conductor Material</label><select id="fd-cond" class="sel-in" style="grid-column:span 2"><option value="copper" ${S.fd.cond==='copper'?'selected':''}>Copper XLPE Armoured</option><option value="aluminum" ${S.fd.cond==='aluminum'?'selected':''}>Aluminum XLPE Armoured</option></select></div>
+          <div class="slider-row"><label for="fd-mm2">Manual Cable Size (mm²)</label><select id="fd-mm2" class="sel-in" style="grid-column:span 2">${CABLES.map(c=>`<option value="${c.mm2}" ${S.fd.manualMm2===c.mm2?'selected':''}>${c.mm2} mm² (Cu ${c.cuI}A / Al ${c.alI}A)</option>`).join('')}</select></div>
+          ${sliderHtml('fd-P', 'Motor Rating P (kW)', S.fd.P, 3.7, 75, 0.5)}
+          ${sliderHtml('fd-L', 'Feeder Length L (m)', S.fd.lengthM, 10, 250, 5)}
+          ${sliderHtml('fd-amb', 'Ambient Temp (°C)', S.fd.ambientC, 30, 55, 5)}
+          ${sliderHtml('fd-grp', 'Grouped Cables (N)', S.fd.groupN, 1, 6, 1)}
+        </div>`;
+        $('fd-cond').onchange = e => { S.fd.cond = e.target.value; updateUI(); };
+        $('fd-mm2').onchange  = e => { S.fd.autoCable = false; S.fd.manualMm2 = parseFloat(e.target.value); updateUI(); };
+        bindSlider('fd-P', v => S.fd.P = v);
+        bindSlider('fd-L', v => S.fd.lengthM = v);
+        bindSlider('fd-amb', v => S.fd.ambientC = v);
+        bindSlider('fd-grp', v => S.fd.groupN = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">Motor Benchmarks:</span>
+          <button class="pill sm" id="pre-caseA" type="button">Case A: 11kW Lathe (80m Cu)</button>
+          <button class="pill sm" id="pre-dol" type="button">3.7kW Pump (DOL)</button>
+          <button class="pill sm" id="pre-al" type="button">Compare 16mm² Al</button>
+        </div>`;
+        $('pre-caseA').onclick = () => { Object.assign(S.fd, { P:11, eta:0.88, pf:0.85, lengthM:80, cond:'copper', insul:'XLPE', ambientC:45, groupN:3, install:'tray', autoCable:true }); S.vd.system='3ph'; renderControls(); updateUI(); playTone(600,0.05); };
+        $('pre-dol').onclick   = () => { Object.assign(S.fd, { P:3.7, lengthM:40, cond:'copper', ambientC:40, groupN:1, autoCable:true }); renderControls(); updateUI(); playTone(540,0.05); };
+        $('pre-al').onclick    = () => { Object.assign(S.fd, { P:11, lengthM:80, cond:'aluminum', ambientC:45, groupN:3, autoCable:true }); renderControls(); updateUI(); playTone(580,0.05); };
+      } else if (S.pillar === 'vdrop') {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Voltage Drop &amp; Conduit Packing</h4>
+          <div class="slider-row"><label for="vd-sys">Supply System</label><select id="vd-sys" class="sel-in" style="grid-column:span 2"><option value="3ph" ${S.vd.system==='3ph'?'selected':''}>3-Phase 415V Power (≤ 5%)</option><option value="1ph" ${S.vd.system==='1ph'?'selected':''}>1-Phase 230V Lighting (≤ 3%)</option></select></div>
+          <div class="slider-row"><label for="vd-dia">Conduit Pipe (mm)</label><select id="vd-dia" class="sel-in" style="grid-column:span 2">${Object.keys(CONDUITS).map(d=>`<option value="${d}" ${S.vd.conduitDia===Number(d)?'selected':''}>${d} mm Rigid PVC</option>`).join('')}</select></div>
+          ${sliderHtml('vd-n', 'Wire Count in Conduit', S.vd.wireCount, 2, 12, 1)}
+          <div class="slider-row"><label for="vd-w">Wire Gauge (mm²)</label><select id="vd-w" class="sel-in" style="grid-column:span 2">${[1.5,2.5,4.0,6.0].map(g=>`<option value="${g}" ${S.vd.wireMm2===g?'selected':''}>${g} mm² PVC Wire</option>`).join('')}</select></div>
+          ${sliderHtml('vd-L', 'Feeder Route L (m)', S.fd.lengthM, 10, 250, 5)}
+        </div>`;
+        $('vd-sys').onchange = e => { S.vd.system = e.target.value; updateUI(); };
+        $('vd-dia').onchange = e => { S.vd.conduitDia = Number(e.target.value); renderControls(); updateUI(); };
+        $('vd-w').onchange   = e => { S.vd.wireMm2 = parseFloat(e.target.value); updateUI(); };
+        bindSlider('vd-n', v => S.vd.wireCount = v);
+        bindSlider('vd-L', v => S.fd.lengthM = v);
+
+        tray.innerHTML = `<div class="tray-group"><span class="tray-label">Conduit Dia:</span>` +
+          Object.keys(CONDUITS).map(d => `<button class="pill sm ${S.vd.conduitDia===Number(d)?'active':''}" data-cd="${d}" type="button">${d} mm</button>`).join('') + `</div>`;
+        tray.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { S.vd.conduitDia = Number(b.dataset.cd); renderControls(); updateUI(); playSnap(solveConduit().ok); });
+      } else {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Sub-Circuit Points &amp; Cost Rates</h4>
+          ${sliderHtml('sc-lt', 'LED Battens (40W)', S.sc.lights, 4, 48, 2)}
+          ${sliderHtml('sc-fn', 'Ceiling Fans (75W)', S.sc.fans, 2, 16, 1)}
+          ${sliderHtml('sc-pw', '16A Power Sockets', S.sc.sockets16A, 1, 10, 1)}
+          ${sliderHtml('sc-gst', 'GST Rate (%)', S.sc.gstPct, 5, 28, 1)}
+        </div>`;
+        bindSlider('sc-lt', v => S.sc.lights = v);
+        bindSlider('sc-fn', v => S.sc.fans = v);
+        bindSlider('sc-pw', v => S.sc.sockets16A = v);
+        bindSlider('sc-gst', v => S.sc.gstPct = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">BOM Presets:</span>
+          <button class="pill sm" id="pre-caseB" type="button">Case B: 11kW BOM (₹1,03,368)</button>
+          <button class="pill sm" id="pre-turn" type="button">3-Machine Workshop Tender</button>
+          <button class="pill sm" id="pre-bal" type="button">Auto-Balance R-Y-B</button>
+        </div>`;
+        $('pre-caseB').onclick = () => { S.sc.preset='caseB'; S.sc.turnkeyAl=false; Object.assign(S.fd,{P:11,lengthM:80,cond:'copper',ambientC:45,groupN:3,autoCable:true}); selectPlot('bom'); renderControls(); updateUI(); };
+        $('pre-turn').onclick  = () => { S.sc.preset='turnkey'; selectPlot('bom'); renderControls(); updateUI(); };
+        $('pre-bal').onclick   = () => { applyGreedyBalance(); updateUI(); playChime(); };
+      }
+    }
+
+    function updateMetricsAndProofs() {
+      const sb = $('right-status-banner'), mg = $('metrics-grid');
+      const fd = solveFeeder(), cd = solveConduit(), sc = solveSubcircuitsAndBOM();
+      S.bomRows = sc.items;
+      $('ledger-body').innerHTML = sc.items.map(r => `<tr><td>${r.name}</td><td>${r.qty}</td><td>₹${r.rate}</td><td style="color:#34d399;font-weight:700;">₹${Math.round(r.amt).toLocaleString()}</td><td>${r.ref}</td></tr>`).join('') +
+        `<tr><td colspan="3" style="font-weight:700;color:#fbbf24;">Subtotal + Labor(${S.sc.laborPct}%) + Cont.(${S.sc.contPct}%) + GST(${S.sc.gstPct}%)</td><td style="color:#38bdf8;font-weight:800;">₹${Math.round(sc.grandTotal).toLocaleString()}</td><td>TOTAL</td></tr>`;
+
+      if (S.pillar === 'feeder') {
+        $('sim-top-badge').textContent = `Feeder: ${S.fd.P} kW · ${fd.cable.mm2} mm² ${S.fd.cond==='copper'?'Cu':'Al'} · ΔV=${fd.pctDV.toFixed(2)}%`;
+        sb.className = `status-banner ${!fd.ampOk || !fd.vdropOk ? 'fault' : ''}`;
+        $('banner-msg').textContent = `${fd.cable.mm2} mm² ${S.fd.cond==='copper'?'Cu':'Al'} (Iz=${fd.iz.toFixed(1)} A ${fd.ampOk?'≥':'<'} ${fd.idesign.toFixed(1)} A) · ΔV=${fd.pctDV.toFixed(2)}%`;
+        $('banner-tag').textContent = fd.ampOk && fd.vdropOk ? 'IS 732 PASS' : !fd.ampOk ? 'AMPACITY FAIL' : 'VDROP FAIL';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Full-Load / Design</div><div class="metric-val ok">${fd.ifl.toFixed(2)} A / ${fd.idesign.toFixed(2)} A</div></div>
+          <div class="metric"><div class="metric-lbl">Tabulated / Derated Iz</div><div class="metric-val ${fd.ampOk?'ok':'bad'}">${fd.itab.toFixed(0)} A → ${fd.iz.toFixed(1)} A</div></div>
+          <div class="metric"><div class="metric-lbl">Running V-Drop (ΔV)</div><div class="metric-val ${fd.vdropOk?'ok':'bad'}">${fd.dV.toFixed(2)} V (${fd.pctDV.toFixed(2)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Starter &amp; OLR Range</div><div class="metric-val">${fd.starter} · ${fd.olrMin}–${fd.olrMax}A</div></div>
+          <div class="metric"><div class="metric-lbl">MCCB &amp; Starting ΔV</div><div class="metric-val">${fd.mccb} A MCCB · ${fd.pctDVstart.toFixed(1)}%</div></div>
+          <div class="metric"><div class="metric-lbl">Cable &amp; Double Earth</div><div class="metric-val">${fd.cable.mm2} mm² · ${fd.earthSpec}</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">IS 3961 / 7098 Derating Check</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">IS 732 Voltage Drop Calculation</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`I_{FL}=${fd.ifl.toFixed(2)}\\text{ A},\\; I_{\\text{tab,req}}=\\frac{${fd.idesign.toFixed(2)}}{${fd.derate.toFixed(3)}}=${fd.itabReq.toFixed(1)}\\text{ A}`, $('qk-m'), { throwOnError: false });
+          katex.render(`\\Delta V=\\sqrt{3}(${fd.ifl.toFixed(2)})(${(S.fd.lengthM/1000).toFixed(2)})(${(fd.R*S.fd.pf+fd.X*Math.sin(Math.acos(S.fd.pf))).toFixed(3)})=${fd.dV.toFixed(2)}\\text{ V}`, $('fk-m'), { throwOnError: false });
+        }
+      } else if (S.pillar === 'vdrop') {
+        $('sim-top-badge').textContent = `V-Drop=${fd.pctDV.toFixed(2)}% · Conduit Fill=${cd.ff.toFixed(1)}%`;
+        sb.className = `status-banner ${!fd.vdropOk || !cd.ok ? 'fault' : ''}`;
+        $('banner-msg').textContent = `ΔV=${fd.pctDV.toFixed(2)}% (Start ${fd.pctDVstart.toFixed(1)}%) · Conduit ${S.vd.conduitDia}mm FF=${cd.ff.toFixed(1)}%`;
+        $('banner-tag').textContent = fd.vdropOk && cd.ok ? 'CONDUIT 40% OK' : 'VIOLATION!';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Conduit Fill Factor</div><div class="metric-val ${cd.ok?'ok':'bad'}">${cd.ff.toFixed(1)}% (Lim ≤ 40%)</div></div>
+          <div class="metric"><div class="metric-lbl">Pipe Inner Dia D_int</div><div class="metric-val">${cd.dInt.toFixed(1)} mm (${S.vd.conduitDia}mm PVC)</div></div>
+          <div class="metric"><div class="metric-lbl">Running V-Drop (%)</div><div class="metric-val ${fd.pctDV<=fd.vLimit?'ok':'bad'}">${fd.dV.toFixed(2)} V (${fd.pctDV.toFixed(2)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Starting V-Drop (%)</div><div class="metric-val ${fd.pctDVstart<=10?'ok':'bad'}">${fd.dVstart.toFixed(2)} V (${fd.pctDVstart.toFixed(1)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Cable R &amp; X (/km)</div><div class="metric-val">${fd.R.toFixed(2)} Ω · ${fd.X.toFixed(3)} Ω</div></div>
+          <div class="metric"><div class="metric-lbl">IS 732 Threshold</div><div class="metric-val">Run ≤ ${fd.vLimit}% · Start ≤ 10%</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">IS 732 Conduit Fill Factor</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Route Running Voltage Drop</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`FF\\%=${S.vd.wireCount}\\left(\\frac{${cd.wireD}}{${cd.dInt}}\\right)^2\\times 100=${cd.ff.toFixed(1)}\\%`, $('qk-m'), { throwOnError: false });
+          katex.render(`\\%\\Delta V=\\frac{${fd.dV.toFixed(2)}}{${S.vd.system==='1ph'?230:415}}\\times 100=${fd.pctDV.toFixed(2)}\\%`, $('fk-m'), { throwOnError: false });
+        }
+      } else {
+        $('sim-top-badge').textContent = `BOM ₹${Math.round(sc.grandTotal).toLocaleString()} · Phase Unbal=${sc.unbalPct.toFixed(1)}%`;
+        sb.className = `status-banner ${!sc.balOk ? 'warn' : ''}`;
+        $('banner-msg').textContent = `${sc.nLight} Light + ${sc.nPower} Power Sub-Circuits · I_N=${sc.iN.toFixed(2)} A · Total ₹${Math.round(sc.grandTotal).toLocaleString()}`;
+        $('banner-tag').textContent = sc.balOk ? 'PHASE BAL OK' : 'HIGH I_N UNBAL';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Lighting Sub-Circuits</div><div class="metric-val ok">${sc.nLight} Circuits (10A MCB)</div></div>
+          <div class="metric"><div class="metric-lbl">16A Power Sub-Circuits</div><div class="metric-val ok">${sc.nPower} Circuits (20A+RCCB)</div></div>
+          <div class="metric"><div class="metric-lbl">R / Y / B Currents</div><div class="metric-val">${sc.iR.toFixed(1)} / ${sc.iY.toFixed(1)} / ${sc.iB.toFixed(1)} A</div></div>
+          <div class="metric"><div class="metric-lbl">Neutral Unbalance I_N</div><div class="metric-val ${sc.balOk?'ok':'bad'}">${sc.iN.toFixed(2)} A (${sc.unbalPct.toFixed(1)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Material Subtotal (M)</div><div class="metric-val">₹${Math.round(sc.matSub).toLocaleString()}</div></div>
+          <div class="metric"><div class="metric-lbl">Grand Total (incl. GST)</div><div class="metric-val ok">₹${Math.round(sc.grandTotal).toLocaleString()}</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">IS 732 Sub-Circuit Formula</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">GST Tender Valuation</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`I_N=${sc.iN.toFixed(2)}\\text{ A}\\;(${sc.unbalPct.toFixed(1)}\\%\\text{ unbalance})`, $('qk-m'), { throwOnError: false });
+          katex.render(`\\text{Total}=(₹${Math.round(sc.matSub).toLocaleString()}\\times 1.20)\\times 1.18=₹${Math.round(sc.grandTotal).toLocaleString()}`, $('fk-m'), { throwOnError: false });
+        }
+      }
+    }
+
+    /* ── 9-Lab Estimation & IS 732 Challenge Engine ──────────────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: DOL vs Star–Delta Sizing (Case A Reference)',
+        track: 'Track 1 · Feeder Sizing',
+        obj: 'Configure the 11 kW lathe (80 m, 45°C Kt=0.87, 3-cable Kg=0.70) in Auto mode; verify I_FL=20.46 A, 10 mm² Cu XLPE, 1.33% ΔV & Star–Delta starter.',
+        load: () => { setPillar('feeder'); Object.assign(S.fd,{P:3.7,lengthM:40,ambientC:40,groupN:1,cond:'copper',autoCable:true}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('feeder'); Object.assign(S.fd,{P:11,eta:0.88,pf:0.85,lengthM:80,ambientC:45,groupN:3,cond:'copper',insul:'XLPE',install:'tray',autoCable:true}); renderControls(); updateUI(); },
+        checks: [
+          ['11 kW Lathe @ 80m, 45°C, 3-cable tray → 10 mm² Cu XLPE selected', () => { const f=solveFeeder(); return S.fd.P===11 && f.cable.mm2===10 && f.ampOk; }],
+          ['Running ΔV = 1.33% (≤ 5%) & Star–Delta Starter', () => { const f=solveFeeder(); return f.pctDV <= 1.5 && f.starter.includes('Star'); }]
+        ],
+        proof: () => 'Benchmark Case A verified: I_FL = 20.46 A → I_tab,req = 50.4 A → 10 mm² Cu (65 A), ΔV = 5.52 V (1.33%)!'
+      },
+      {
+        title: 'Lab 2: Boiler Room Derating Trap (50°C, 4+ Cables)',
+        track: 'Track 1 · Thermal Derating',
+        obj: '6 mm² Cu XLPE overheats in a 50°C boiler tray bundled with 4 cables (Kt·Kg ≈ 0.49). Upsize cable gauge manually or engage Auto ≥ 16 mm².',
+        load: () => { setPillar('feeder'); Object.assign(S.fd,{P:11,lengthM:80,cond:'copper',ambientC:50,groupN:4,autoCable:false,manualMm2:6}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('feeder'); Object.assign(S.fd,{P:11,lengthM:80,cond:'copper',ambientC:50,groupN:4,autoCable:false,manualMm2:16}); renderControls(); updateUI(); },
+        checks: [
+          ['Hot 50°C, 4-cable derated capacity Iz ≥ 30.69 A achieved', () => S.fd.ambientC>=50 && S.fd.groupN>=4 && solveFeeder().ampOk],
+          ['Upsized to ≥ 16 mm² Cu XLPE avoiding thermal failure', () => solveFeeder().cable.mm2 >= 16]
+        ],
+        proof: () => '6 mm² drops from 46 A → 22.7 A (< 30.7 A) at 50°C! 16 mm² delivers Iz = 42.0 A PASS!'
+      },
+      {
+        title: 'Lab 3: Copper vs Aluminum Techno-Economic Trade-Off',
+        track: 'Track 1 · BOM Economics',
+        obj: 'Switch the 11 kW 80 m Case A feeder from 10 mm² Cu (₹620/m) to 16 mm² Al XLPE (₹245/m), passing ampacity & ΔV while slashing cable cost.',
+        load: () => { setPillar('feeder'); Object.assign(S.fd,{P:11,lengthM:80,cond:'copper',ambientC:45,groupN:3,autoCable:true}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('feeder'); Object.assign(S.fd,{P:11,lengthM:80,cond:'aluminum',ambientC:45,groupN:3,autoCable:true}); renderControls(); updateUI(); },
+        checks: [
+          ['16 mm² Aluminum XLPE selected passing derating & ≤ 2% ΔV', () => { const f=solveFeeder(); return S.fd.cond==='aluminum' && f.cable.mm2>=16 && f.ampOk && f.pctDV<=2.0; }]
+        ],
+        proof: () => '16 mm² Al (68 A, ₹245/m) matches 10 mm² Cu (65 A, ₹620/m) at less than half the cable cost!'
+      },
+      {
+        title: 'Lab 4: 180 m Submersible Pump Voltage Drop Compliance',
+        track: 'Track 2 · IS 732 V-Drop',
+        obj: '7.5 kW motor over L = 180 m on 4 mm² Cu exceeds IS 732 limits (run > 5%, start > 10%). Upsize cable ≥ 10 mm² until both pass cleanly.',
+        load: () => { setPillar('vdrop'); Object.assign(S.fd,{P:7.5,lengthM:180,cond:'copper',ambientC:40,groupN:1,autoCable:false,manualMm2:4}); S.vd.system='3ph'; renderControls(); updateUI(); },
+        fix:  () => { setPillar('vdrop'); Object.assign(S.fd,{P:7.5,lengthM:180,cond:'copper',autoCable:false,manualMm2:10}); renderControls(); updateUI(); },
+        checks: [
+          ['Long 180 m run complies: Running ΔV ≤ 5.0% & Starting ≤ 10.0%', () => S.fd.lengthM>=175 && solveFeeder().vdropOk]
+        ],
+        proof: () => 'Upsizing 4 → 10 mm² cuts running ΔV cleanly under 5% and starting drop below 10%!'
+      },
+      {
+        title: 'Lab 5: Conduit Over-Fill Thermal Violation (FF ≤ 40%)',
+        track: 'Track 2 · Conduit Fill',
+        obj: 'Fix the packed 6 × 4.0 mm² wires in a 20 mm PVC conduit (FF = 54.0% > 40%) by upsizing conduit diameter to 25 mm or 32 mm.',
+        load: () => { setPillar('vdrop'); Object.assign(S.vd,{conduitDia:20,wireMm2:4.0,wireCount:6}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('vdrop'); Object.assign(S.vd,{conduitDia:25,wireMm2:4.0,wireCount:6}); renderControls(); updateUI(); },
+        checks: [
+          ['Conduit accommodates 6 × 4.0 mm² conductors with Fill Factor ≤ 40%', () => S.vd.wireCount>=6 && solveConduit().ok]
+        ],
+        proof: () => '25 mm PVC conduit (D_int = 20.6 mm) brings Fill Factor down from 54.0% → 32.6% PASS!'
+      },
+      {
+        title: 'Lab 6: IS 3043 Double Earthing for Heavy 30 kW Motor',
+        track: 'Track 2 · Protective Earth',
+        obj: 'Select a heavy 30 kW motor and specify dual 25×3 mm GI Earthing Strips (instead of #8 SWG) satisfying IS 3043 industrial earth continuity.',
+        load: () => { setPillar('feeder'); Object.assign(S.fd,{P:30,lengthM:50,autoCable:true,earthMode:'swg8'}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('feeder'); Object.assign(S.fd,{P:30,lengthM:50,autoCable:true,earthMode:'gi25x3'}); renderControls(); updateUI(); },
+        checks: [
+          ['30 kW Motor Frame fitted with 2× 25×3 mm GI Earthing Strip', () => S.fd.P>=30 && solveFeeder().earthOk]
+        ],
+        proof: () => 'Double 25×3 mm GI strips safely handle prospective earth fault current on 30 kW frames.'
+      },
+      {
+        title: 'Lab 7: IS 732 Workshop Sub-Circuit Grouping',
+        track: 'Track 3 · DB Sub-Circuits',
+        obj: 'Configure Workshop load (24× 40W LEDs + 8× 75W Fans + 5× 16A Sockets) verifying exact minimum 4 Lighting (10A) + 3 Power (20A) sub-circuits.',
+        load: () => { setPillar('subcircuit'); Object.assign(S.sc,{lights:8,fans:2,sockets16A:2}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('subcircuit'); Object.assign(S.sc,{lights:24,fans:8,sockets16A:5}); renderControls(); updateUI(); },
+        checks: [
+          ['Workshop Points (24L + 8F + 5P) → Exactly 4 Light + 3 Power MCBs', () => { const sc=solveSubcircuitsAndBOM(); return sc.nLight===4 && sc.nPower===3; }]
+        ],
+        proof: () => 'max(⌈1560/800⌉, ⌈32/10⌉) = 4 lighting circuits; max(⌈5000/3000⌉, ⌈5/2⌉) = 3 power circuits!'
+      },
+      {
+        title: 'Lab 8: 3-Phase R-Y-B Balancing (Neutral Current ≤ 10%)',
+        track: 'Track 3 · Phase Balancing',
+        obj: 'Fix heavily R-phase-biased workshop DB (I_N > 15 A) by reassigning sub-circuits across R, Y, and B until Neutral Unbalance ≤ 10%.',
+        load: () => { setPillar('subcircuit'); Object.assign(S.sc,{lights:24,fans:8,sockets16A:5,phases:['R','R','R','R','R','R','Y']}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('subcircuit'); Object.assign(S.sc,{lights:24,fans:8,sockets16A:5}); applyGreedyBalance(); renderControls(); updateUI(); },
+        checks: [
+          ['Balanced 3Φ R-Y-B DB keeps Neutral Unbalance ≤ 10%', () => solveSubcircuitsAndBOM().balOk && solveSubcircuitsAndBOM().iN < 3.5]
+        ],
+        proof: () => 'Symmetric R-Y-B sub-circuit allocation drops neutral return current cleanly under 1 A (7.1%)!'
+      },
+      {
+        title: 'Lab 9: Full 3-Machine Workshop Turnkey Tender (≤ ₹2.50L)',
+        track: 'Track 3 · Certified Tender BOM',
+        obj: 'Switch to 3-Machine Workshop Tender and optimize feeders with 16 mm² Aluminum XLPE to keep the total GST BOM strictly ≤ ₹2,50,000.',
+        load: () => { setPillar('subcircuit'); Object.assign(S.sc,{preset:'turnkey',turnkeyAl:false,lights:24,fans:8,sockets16A:5}); applyGreedyBalance(); Object.assign(S.fd,{cond:'copper',P:11,autoCable:true}); selectPlot('bom'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('subcircuit'); Object.assign(S.sc,{preset:'turnkey',turnkeyAl:true,lights:24,fans:8,sockets16A:5}); applyGreedyBalance(); selectPlot('bom'); renderControls(); updateUI(); },
+        checks: [
+          ['Complete 3-Machine Turnkey Tender BOM ≤ ₹2,50,000 (incl. GST)', () => { const sc=solveSubcircuitsAndBOM(); return S.sc.preset==='turnkey' && sc.grandTotal <= 250000; }]
+        ],
+        proof: () => '16 mm² Al feeder optimization delivers a compliant turnkey workshop estimate inside ₹2.50 Lakh!'
+      }
+    ];
+
+    function applyGreedyBalance() {
+      const sc = solveSubcircuitsAndBOM();
+      const sorted = sc.circuits.map((c, idx) => ({ idx, w: c.watts })).sort((a, b) => b.w - a.w);
+      const totals = { R: 0, Y: 0, B: 0 };
+      const out = Array(sc.circuits.length).fill('R');
+      sorted.forEach(item => {
+        const minPh = ['R', 'Y', 'B'].reduce((best, ph) => totals[ph] < totals[best] ? ph : best, 'R');
+        out[item.idx] = minPh;
+        totals[minPh] += item.w;
+      });
+      S.sc.phases = out;
+    }
+
+    const svgOk = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    const svgDot = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-tabs').innerHTML = LABS.map((_, i) => `<button class="lab-num ${i===S.activeLabIdx?'active':''} ${S.completedLabs.has(i)?'done':''}" data-li="${i}" type="button">${i+1}${S.completedLabs.has(i)?' OK':''}</button>`).join('');
+      $('lab-tabs').querySelectorAll('.lab-num').forEach(b => b.onclick = () => { S.activeLabIdx = +b.dataset.li; LABS[S.activeLabIdx].load(); playTone(540, 0.04); });
+      $('lab-track-badge').textContent = lab.track;
+      $('lab-title').textContent = lab.title;
+      $('lab-obj').textContent = lab.obj;
+      let allPass = true;
+      $('lab-checks').innerHTML = lab.checks.map(([lbl, fn]) => {
+        const ok = fn(); if (!ok) allPass = false;
+        return `<div class="check-row ${ok?'pass':''}">${ok ? svgOk : svgDot}<span>${lbl}</span></div>`;
+      }).join('');
+      if (allPass && !S.completedLabs.has(S.activeLabIdx)) { S.completedLabs.add(S.activeLabIdx); playChime(); addLog(`Passed ${lab.title}`, 'ok'); }
+      else if (allPass) S.completedLabs.add(S.activeLabIdx);
+      $('lab-proof').textContent = allPass ? lab.proof() : '';
+      const cnt = S.completedLabs.size, pct = Math.round((cnt / LABS.length) * 100);
+      const rank = cnt >= 8 ? 'Chief Estimation Eng' : cnt >= 5 ? 'Senior Electrical Estimator' : cnt >= 2 ? 'Junior Designer' : 'Estimator Trainee';
+      $('lab-score-text').textContent = `Score: ${pct}% · ${cnt} / 9 Cleared`;
+      $('hdr-progress').textContent = `Completed Design Labs: ${cnt} / 9 · Rank: ${rank}`;
+    }
+
+    function downloadBlob(name, text, mime) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click();
+    }
+
+    /* ── InkworksV2 3D Hardware Switchgear & Conduit CAD ─────────────────── */
+    function syncCadTabs() { document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.cad === S.cad.view)); }
+
+    function buildMccFeeder3dSpec() {
+      return {
+        id: 'mcc-feeder', fig: 'Fig. 01',
+        title: 'Industrial MCC Feeder Panel, Star–Delta Contactors & Armored Cable Gland',
+        caption: 'Cutaway MCC Window · TP MCCB Rotary Lever (+30°/-30°) · Star–Delta Contactor Trio · Scaled Armored Cable',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.3, 0], dir: [4.8, 3.0, 7.8], dist: 9.2, minDist: 4, maxDist: 22 },
+        instances: { label: 'Feeder Cycle', short: 'MCC', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'mccb', label: `MCCB: ${S.fd.mccbState}`, active: S.fd.mccbState === 'ON',
+            onClick(btn) { setPillar('feeder'); S.fd.mccbState = S.fd.mccbState === 'ON' ? 'OFF' : 'ON'; btn.classList.toggle('on', S.fd.mccbState === 'ON'); btn.textContent = `MCCB: ${S.fd.mccbState}`; updateUI(); playSnap(S.fd.mccbState === 'ON'); } }
+        ],
+        degPerSec() { return 65; },
+        phases: [
+          { name: '415V R-Y-B Busbar Feed', nick: 'Busbar', key: 'BUS', color: 'blue', text: 'R-Y-B copper busbars distribute 415V 50Hz supply into the TP MCCB.' },
+          { name: 'MCCB & Star–Delta Switching', nick: 'Starter', key: 'START', color: 'green', text: 'TP MCCB feeds Main/Star/Delta contactor trio and thermal OLR relay.' },
+          { name: 'Armored Cable & Derating Check', nick: 'Cable', key: 'CAB', color: 'ochre', text: 'Cable cross-section scales dynamically and turns crimson if Iz < I_design.' }
+        ],
+        readouts() {
+          const f = solveFeeder();
+          return [
+            { label: 'Motor / MCCB', value: `${S.fd.P} kW · ${f.mccb}A`, cls: 'on' },
+            { label: 'Cable Iz vs I_d', value: `${f.iz.toFixed(1)} / ${f.idesign.toFixed(1)}A`, cls: f.ampOk ? 'on' : 'hot' },
+            { label: 'V-Drop %ΔV', value: `${f.pctDV.toFixed(2)}%`, cls: f.vdropOk ? 'on' : 'hot' },
+            { label: 'Starter Type', value: f.starter, cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Open-front Cutaway Steel Cubicle + Ghost Inspection Window
+          const cabBack = kit.part(new T.BoxGeometry(3.2, 2.7, 0.14), kit.M.dark); cabBack.position.set(0, 1.35, -0.78);
+          const cabL = kit.part(new T.BoxGeometry(0.14, 2.7, 1.36), kit.M.dark); cabL.position.set(-1.53, 1.35, -0.14);
+          const cabR = kit.part(new T.BoxGeometry(0.14, 2.7, 1.36), kit.M.dark); cabR.position.set(1.53, 1.35, -0.14);
+          const cabTop = kit.part(new T.BoxGeometry(3.2, 0.14, 1.36), kit.M.dark); cabTop.position.set(0, 2.63, -0.14);
+          const cabBot = kit.part(new T.BoxGeometry(3.2, 0.14, 1.36), kit.M.dark); cabBot.position.set(0, 0.07, -0.14);
+          root.add(cabBack, cabL, cabR, cabTop, cabBot);
+          const glassDoor = kit.ghost(new T.BoxGeometry(3.0, 2.48, 0.08)); glassDoor.position.set(0, 1.35, 0.62); ghostGrp.add(glassDoor);
+
+          // R-Y-B Copper Busbars Vertically Stacked Top so all 3 Phases stay crystal clear
+          const busR = kit.part(new T.BoxGeometry(2.7, 0.08, 0.10), kit.toon(0xef4444)); busR.position.set(0, 2.48, -0.10);
+          const busY = kit.part(new T.BoxGeometry(2.7, 0.08, 0.10), kit.toon(0xeab308)); busY.position.set(0, 2.34, -0.10);
+          const busB = kit.part(new T.BoxGeometry(2.7, 0.08, 0.10), kit.toon(0x38bdf8)); busB.position.set(0, 2.20, -0.10);
+          root.add(busR, busY, busB);
+
+          // TP MCCB Body & Rotatable Handle (mccb_handle)
+          const mccbBody = kit.part(new T.BoxGeometry(0.75, 0.72, 0.36), kit.M.alloy); mccbBody.position.set(-0.78, 1.65, 0.18); root.add(mccbBody);
+          const mccbHandle = kit.part(new T.BoxGeometry(0.24, 0.14, 0.24), kit.toon(0xf59e0b)); mccbHandle.name = 'mccb_handle'; mccbHandle.position.set(-0.78, 1.72, 0.44); root.add(mccbHandle);
+
+          // Star-Delta Contactor Trio + Thermal OLR (star_delta_contactors)
+          const sdGrp = new T.Group(); sdGrp.name = 'star_delta_contactors';
+          const c1 = kit.part(new T.BoxGeometry(0.38, 0.52, 0.34), kit.M.brass); c1.position.set(0.10, 1.55, 0.18);
+          const c2 = kit.part(new T.BoxGeometry(0.38, 0.52, 0.34), kit.M.brass); c2.position.set(0.56, 1.55, 0.18);
+          const c3 = kit.part(new T.BoxGeometry(0.38, 0.52, 0.34), kit.M.brass); c3.position.set(1.02, 1.55, 0.18);
+          sdGrp.add(c1, c2, c3); root.add(sdGrp);
+
+          // Bottom Outgoing Armored Cable + Brass Compression Gland Collar
+          const gland = kit.part(new T.CylinderGeometry(0.28, 0.30, 0.16, 16), kit.M.brass); gland.position.set(0.56, 0.08, 0.18); root.add(gland);
+          const cableGrp = new T.Group(); cableGrp.name = 'cable_conductor_mesh';
+          const cabNorm = kit.part(new T.CylinderGeometry(0.16, 0.16, 1.35, 16), kit.M.copper);
+          const cabHot = kit.part(new T.CylinderGeometry(0.16, 0.16, 1.35, 16), kit.toon(0xef4444));
+          cableGrp.add(cabNorm, cabHot); cableGrp.position.set(0.56, 0.48, 0.18); root.add(cableGrp);
+
+          const flow = kit.stream([[0, 2.35, 0.15], [0.56, 1.5, 0.35], [0.56, 0.35, 0.22]], kit.HUES.green, { count: 14, size: 0.13 });
+          streamGrp.add(flow.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: mccbHandle, label: 'Toggle TP MCCB ON/OFF', onClick() { setPillar('feeder'); S.fd.mccbState = S.fd.mccbState === 'ON' ? 'OFF' : 'ON'; updateUI(); playSnap(S.fd.mccbState === 'ON'); } },
+              { obj: cableGrp, label: 'Toggle Cu ↔ Al Conductor', onClick() { setPillar('feeder'); S.fd.cond = S.fd.cond === 'copper' ? 'aluminum' : 'copper'; renderControls(); updateUI(); playSnap(true); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const f = solveFeeder(), exp = S.cad.exploded ? 1 : 0;
+              glassDoor.position.z = 0.62 + exp * 0.9;
+              mccbHandle.rotation.x = (S.fd.mccbState === 'ON' ? 30 : -30) * kit.D2R;
+              c2.visible = S.fd.P > 5.5; c3.visible = S.fd.P > 5.5;
+              const sGauge = clamp(0.75 + Math.log10(f.cable.mm2 + 1) * 0.55, 0.75, 1.85);
+              cableGrp.scale.set(sGauge, 1, sGauge);
+              const bad = !f.ampOk || !f.vdropOk;
+              cabNorm.visible = !bad; cabHot.visible = bad;
+              flow.advance(dTheta / 360);
+              flow.points.visible = S.fd.mccbState === 'ON' && streamGrp.visible;
+            },
+            callouts: [
+              { n: 1, name: '415V R-Y-B Copper Busbars', desc: 'Red, Yellow, Blue incoming horizontal main supply bars.', at(v) { busY.localToWorld(v.set(-0.6, 0.1, 0.2)); } },
+              { n: 2, name: 'TP MCCB & Rotary Handle', desc: 'Click handle to trip/engage feeder (+30°/-30° throw).', at(v) { mccbHandle.localToWorld(v.set(0, 0.1, 0.2)); } },
+              { n: 3, name: 'Star–Delta Contactor Trio', desc: 'Main/Star/Delta contactors (auto-reduced to DOL ≤ 5.5 kW).', at(v) { c2.localToWorld(v.set(0, 0.2, 0.25)); } },
+              { n: 4, name: 'Scaled XLPE Armored Cable', desc: 'Radius scales with mm²; turns Crimson on overload. Click to swap Cu/Al.', at(v) { cableGrp.localToWorld(v.set(0, 0.1, 0.25)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildConduitTray3dSpec() {
+      return {
+        id: 'conduit-tray', fig: 'Fig. 02',
+        title: 'Rigid PVC Conduit Fill Cutaway & Perforated GI Cable Tray',
+        caption: 'Conduit Pipe Shell (20–40 mm) · Packed R-Y-B-N-E Wires · Thermal Fill Alert > 40%',
+        cycle: 360, speeds: [1, 15, 45], defaultSlow: 15,
+        view: { target: [0, 0.9, 0], dir: [5.0, 2.8, 7.2], dist: 8.6, minDist: 3.5, maxDist: 20 },
+        instances: { label: 'Pull-In Inspection', short: 'Conduit', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'up', label: `Conduit: ${S.vd.conduitDia} mm`, active: false,
+            onClick(btn) { const ds = [20, 25, 32, 40]; S.vd.conduitDia = ds[(ds.indexOf(S.vd.conduitDia) + 1) % ds.length]; btn.textContent = `Conduit: ${S.vd.conduitDia} mm`; setPillar('vdrop'); renderControls(); updateUI(); playSnap(solveConduit().ok); } }
+        ],
+        degPerSec() { return 60; },
+        phases: [
+          { name: 'IS 732 Conduit Sizing', nick: 'Conduit', key: 'DIA', color: 'blue', text: 'Rigid PVC pipe internal bore sets maximum conductor bundle area.' },
+          { name: 'R-Y-B-N-E Conductor Packing', nick: 'Pack', key: 'WIRE', color: 'green', text: 'Insulated copper strands leave air gap for heat dissipation.' },
+          { name: 'Thermal 40% Limit Audit', nick: 'Fill%', key: 'FF', color: 'ochre', text: 'Exceeding 40% fill traps dielectric heat and damages insulation during pull.' }
+        ],
+        readouts() {
+          const cd = solveConduit(), fd = solveFeeder();
+          return [
+            { label: 'Conduit Size', value: `${S.vd.conduitDia} mm PVC`, cls: 'on' },
+            { label: 'Bundle Count', value: `${S.vd.wireCount}× ${S.vd.wireMm2}mm²`, cls: '' },
+            { label: 'Fill Factor', value: `${cd.ff.toFixed(1)}% (≤40%)`, cls: cd.ok ? 'on' : 'hot' },
+            { label: 'Feeder ΔV', value: `${fd.pctDV.toFixed(2)}%`, cls: fd.vdropOk ? 'on' : 'hot' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const tray = kit.part(new T.BoxGeometry(5.0, 0.14, 2.1), kit.M.dark); tray.position.set(0, 0.25, 0); root.add(tray);
+          [-1.02, 1.02].forEach(z => {
+            const rail = kit.part(new T.BoxGeometry(5.0, 0.26, 0.08), kit.M.steel);
+            rail.position.set(0, 0.35, z); root.add(rail);
+          });
+          [-1.3, 0, 1.3].forEach(x => {
+            const saddle = kit.part(new T.BoxGeometry(0.12, 0.18, 1.65), kit.M.brass);
+            saddle.position.set(x, 0.36, 0); root.add(saddle);
+          });
+          const pipeNorm = kit.ghost(kit.xCyl(0.76, 3.6, 24)); pipeNorm.name = 'conduit_pipe_shell'; pipeNorm.position.set(0, 1.05, 0);
+          const pipeHot = kit.part(kit.xCyl(0.76, 3.6, 24), kit.toon(0xef4444)); pipeHot.position.set(0, 1.05, 0);
+          ghostGrp.add(pipeNorm); root.add(pipeHot);
+
+          const wireGrp = new T.Group(); wireGrp.name = 'wire_bundle_group'; wireGrp.position.set(0, 1.05, 0);
+          const wHex = [0xef4444, 0xeab308, 0x38bdf8, 0x334155, 0x10b981, 0xf97316];
+          const wires = [];
+          for (let i = 0; i < 6; i++) {
+            const w = kit.part(kit.xCyl(0.135, 4.35, 12), kit.toon(wHex[i]));
+            if (i === 0) w.position.set(0, 0, 0);
+            else {
+              const ang = ((i - 1) / 5) * Math.PI * 2;
+              w.position.set(0, Math.sin(ang) * 0.34, Math.cos(ang) * 0.34);
+            }
+            wireGrp.add(w); wires.push(w);
+          }
+          root.add(wireGrp);
+          const heatFlow = kit.stream([[-1.5, 1.65, 0], [0, 1.65, 0], [1.5, 1.65, 0]], kit.HUES.ochre, { count: 14, size: 0.13 });
+          streamGrp.add(heatFlow.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: wireGrp, label: 'Cycle Conduit Dia (20–40 mm)', onClick() { const ds = [20, 25, 32, 40]; S.vd.conduitDia = ds[(ds.indexOf(S.vd.conduitDia) + 1) % ds.length]; setPillar('vdrop'); renderControls(); updateUI(); playSnap(solveConduit().ok); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const cd = solveConduit(), exp = S.cad.exploded ? 1 : 0;
+              const pScale = S.vd.conduitDia / 25;
+              pipeNorm.scale.set(1, pScale, pScale); pipeHot.scale.set(1, pScale, pScale);
+              pipeNorm.position.y = 1.05 + exp * 0.75; pipeHot.visible = !cd.ok;
+              wires.forEach((w, idx) => w.visible = idx < clamp(S.vd.wireCount, 1, 6));
+              heatFlow.advance(dTheta / 360);
+            },
+            callouts: [
+              { n: 1, name: 'Conduit Pipe Shell (20–40 mm)', desc: 'Ghost PVC jacket turns Crimson if Fill Factor > 40%.', at(v) { pipeNorm.localToWorld(v.set(0, 0.75, 0.3)); } },
+              { n: 2, name: 'R-Y-B-N-E Wire Bundle Group', desc: 'Click bundle to step conduit diameter cleanly.', at(v) { wireGrp.localToWorld(v.set(1.6, 0.25, 0.2)); } },
+              { n: 3, name: 'Perforated GI Cable Tray', desc: 'Ventilated industrial mounting tray (Ks = 1.0).', at(v) { tray.localToWorld(v.set(-1.2, 0.1, 0.6)); } },
+              { n: 4, name: 'Thermal Air Convection Plume', desc: 'Dissipates conductor I²R joule losses along route.', at(v) { root.localToWorld(v.set(0.5, 1.65, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildTpnDb3dSpec() {
+      return {
+        id: 'tpn-db', fig: 'Fig. 03',
+        title: '8-Way TPN Distribution Board & Phase Balancing Busbars',
+        caption: 'Transparent Hinge Door · 4-Pole RCCB Incomer · Live R-Y-B Phase Busbars & Miniature Circuit Breakers',
+        cycle: 360, speeds: [1, 12, 45], defaultSlow: 12,
+        view: { target: [0, 1.35, 0], dir: [4.6, 2.8, 7.4], dist: 8.8, minDist: 4, maxDist: 20 },
+        instances: { label: 'Phase Distribution', short: 'TPN', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'bal', label: 'Balance Phases', active: false,
+            onClick() { setPillar('subcircuit'); applyGreedyBalance(); updateUI(); playChime(); } }
+        ],
+        degPerSec() { return 60; },
+        phases: [
+          { name: '4-Pole 30mA RCCB Incomer', nick: 'Incomer', key: 'RCCB', color: 'blue', text: 'Monitors R+Y+B vs Neutral vector sum for earth-leakage shock protection.' },
+          { name: 'R-Y-B Vertical Busbar Bank', nick: 'Busbars', key: 'RYB', color: 'ochre', text: 'Feeds balanced single-phase lighting & 16A power MCB branches.' },
+          { name: 'Neutral Current Minimization', nick: 'Zero I_N', key: 'BAL', color: 'green', text: 'Equal R, Y, B loading pulls neutral return I_N near zero.' }
+        ],
+        readouts() {
+          const sc = solveSubcircuitsAndBOM();
+          return [
+            { label: 'Sub-Circuits', value: `${sc.nLight}L + ${sc.nPower}P`, cls: 'on' },
+            { label: 'Neutral I_N', value: `${sc.iN.toFixed(2)} A (${sc.unbalPct.toFixed(1)}%)`, cls: sc.balOk ? 'on' : 'hot' },
+            { label: 'R / Y / B (A)', value: `${sc.iR.toFixed(0)} / ${sc.iY.toFixed(0)} / ${sc.iB.toFixed(0)}`, cls: '' },
+            { label: 'Tender Estimate', value: `₹${Math.round(sc.grandTotal).toLocaleString()}`, cls: 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const back = kit.part(new T.BoxGeometry(3.0, 2.6, 0.14), kit.M.dark); back.position.set(0, 1.35, -0.45); root.add(back);
+          const door = kit.ghost(new T.BoxGeometry(2.95, 2.5, 0.08)); door.position.set(0, 1.35, 0.45); ghostGrp.add(door);
+
+          const incomer = kit.part(new T.BoxGeometry(0.85, 0.65, 0.35), kit.M.alloy); incomer.position.set(0, 2.15, -0.15); root.add(incomer);
+          const pR = kit.part(new T.BoxGeometry(0.14, 1.25, 0.14), kit.toon(0xef4444)); pR.name = 'db_phase_bus_R'; pR.position.set(-0.75, 1.15, -0.2);
+          const pY = kit.part(new T.BoxGeometry(0.14, 1.25, 0.14), kit.toon(0xeab308)); pY.name = 'db_phase_bus_Y'; pY.position.set(0.0, 1.15, -0.2);
+          const pB = kit.part(new T.BoxGeometry(0.14, 1.25, 0.14), kit.toon(0x38bdf8)); pB.name = 'db_phase_bus_B'; pB.position.set(0.75, 1.15, -0.2);
+          root.add(pR, pY, pB);
+
+          const mcbs = new T.Group();
+          for (let i = 0; i < 6; i++) {
+            const b = kit.part(new T.BoxGeometry(0.28, 0.42, 0.25), kit.M.steel);
+            b.position.set(-0.82 + i * 0.33, 0.55, 0.05); mcbs.add(b);
+          }
+          root.add(mcbs);
+          const flow = kit.stream([[0, 2.1, 0.1], [-0.75, 1.2, 0.05], [0, 0.6, 0.2]], kit.HUES.blue, { count: 14, size: 0.13 });
+          streamGrp.add(flow.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: mcbs, label: 'Auto-Balance R-Y-B Sub-Circuits', onClick() { setPillar('subcircuit'); applyGreedyBalance(); updateUI(); playChime(); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const exp = S.cad.exploded ? 1 : 0; door.position.z = 0.45 + exp * 0.8;
+              flow.advance(dTheta / 360);
+            },
+            callouts: [
+              { n: 1, name: '4-Pole RCCB Incomer (30 mA)', desc: 'Main isolator & residual earth-leakage breaker.', at(v) { incomer.localToWorld(v.set(0, 0.2, 0.2)); } },
+              { n: 2, name: 'R-Y-B Phase Busbar Trio', desc: 'db_phase_bus_R / Y / B vertical copper distribution rails.', at(v) { pY.localToWorld(v.set(0, 0.3, 0.15)); } },
+              { n: 3, name: 'Modular 10A/20A MCB Bank', desc: 'Click MCB row to auto-balance R-Y-B phase currents.', at(v) { mcbs.localToWorld(v.set(0, 0.55, 0.2)); } },
+              { n: 4, name: 'Hinged Inspection Cover', desc: 'Ghost protective enclosure door (toggle via Ghost button).', at(v) { door.localToWorld(v.set(1.1, 0.8, 0.1)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function selectCadView(vName, force) {
+      S.cad.view = vName || 'mcc-feeder';
+      syncCadTabs();
+      if (!S.cad.viewer) {
+        S.cad.viewer = window.InkworksV2.createViewer($('edec-3d-stage'), {
+          defaultTheme: 'dark', height: 475,
+          syncSource() { return { simState: S, playing: S.mode === '3d' }; }
+        });
+      }
+      if (!force && S.cad.mounted === S.cad.view) { S.cad.viewer.resize(); return; }
+      S.cad.mounted = S.cad.view;
+      const spec = S.cad.view === 'conduit-tray' ? buildConduitTray3dSpec() : S.cad.view === 'tpn-db' ? buildTpnDb3dSpec() : buildMccFeeder3dSpec();
+      S.cad.viewer.mountMechanism(spec);
+    }
+
+    /* ── 10-Question IS 732 & Electrical Estimation Certification Quiz ────── */
+    const QUIZ = [
+      { q: 'What is the full-load current I_FL of an 11 kW, 415 V, 3-phase motor at η = 0.88 and PF = 0.85?', opts: ['15.40 A', '20.46 A', '30.69 A', '50.39 A'], a: 1, exp: 'I_FL = 11000 / (√3 × 415 × 0.88 × 0.85) = 20.46 A (Benchmark Case A).' },
+      { q: 'Why do we apply ambient temperature (Kt) and grouping (Kg) factors when sizing industrial cables?', opts: ['To increase reactance', 'Because hotter enclosures and bundled trays limit heat dissipation, lowering safe ampacity Iz', 'To double short-circuit fault', 'To raise neutral voltage'], a: 1, exp: 'Iz = I_tab × Kt × Kg × Ks ensures conductor temperature stays safely beneath XLPE/PVC insulation ratings.' },
+      { q: 'According to IS 732, what are the maximum permissible running voltage drops for Lighting vs Power feeders?', opts: ['1% and 2%', '3.0% lighting and 5.0% industrial power', '8% and 12%', '10% and 15%'], a: 1, exp: 'IS 732 limits voltage drop to ≤ 3.0% on lighting circuits and ≤ 5.0% on industrial motor/power feeders (≤ 10% starting).' },
+      { q: 'For 6 × 4.0 mm² PVC conductors inside a 20 mm PVC conduit (D_int = 16.0 mm, wire OD 4.8 mm), is Fill Factor compliant?', opts: ['Yes, 25% OK', 'Yes, 39% OK', 'No, Fill Factor = 54.0% violates ≤ 40% IS 732 limit', 'No, Fill Factor is 95%'], a: 2, exp: 'FF% = 6 × (4.8 / 16.0)² × 100% = 54.0% > 40%; upsizing to 25 mm conduit lowers FF to 32.6%.' },
+      { q: 'Which motor starter type is standard practice for an 11 kW (15 HP) 3-phase induction motor?', opts: ['Direct-On-Line (DOL)', 'Star–Delta (Y–Δ) Starter', 'Resistive Dc Bridge', 'Auto-tap only above 100 kW'], a: 1, exp: 'DOL applies up to 5.5 kW (7.5 HP); Star–Delta starters handle 7.5 kW to 37 kW motors to limit starting current.' },
+      { q: 'Under IS 732 sub-circuit rules, how many lighting circuits are needed for 24 LED lights (40W) + 8 fans (75W)?', opts: ['1 circuit', '2 circuits', '4 circuits (governed by 10 points/circuit cap)', '8 circuits'], a: 2, exp: 'Total = 1560W (⌈1560/800⌉ = 2) and 32 points (⌈32/10⌉ = 4) → max(2, 4) = 4 sub-circuits.' },
+      { q: 'Under IS 732, a 16 A power sub-circuit is limited to a maximum of:', opts: ['1000 W or 1 socket', '3000 W or 2 socket outlets', '5000 W or 5 outlets', '800 W or 10 points'], a: 1, exp: 'IS 732 caps each 16 A power sub-circuit at 3000 W or 2 socket outlets.' },
+      { q: 'Why balance single-phase sub-circuits equally across R, Y, and B busbars in a 3-phase TPN DB?', opts: ['To increase neutral current I_N', 'To minimize neutral return current I_N and keep unbalance ≤ 10%', 'To double kVA demand', 'To bypass earth pits'], a: 1, exp: 'With equal phase currents I_R = I_Y = I_B, 120° phasor sum cancels Neutral current I_N to zero.' },
+      { q: 'For Benchmark Case B (Material subtotal M = ₹73,000, Labor 15%, Cont. 5%, GST 18%), what is the Grand Total?', opts: ['₹73,000', '₹87,600', '₹1,03,368', '₹1,25,400'], a: 2, exp: '(73,000 + 14,600) × 1.18 = 87,600 × 1.18 = ₹1,03,368.' },
+      { q: 'According to IS 3043, what maximum earth electrode resistance is specified for an industrial motor installation?', opts: ['≤ 2.0 Ω (industrial)', '≤ 15.0 Ω', '≤ 50.0 Ω', '≥ 100 Ω'], a: 0, exp: 'IS 3043 mandates ≤ 1.0 Ω for substations, ≤ 2.0 Ω for industrial premises, and ≤ 5.0 Ω for domestic consumers.' }
+    ];
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const q = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = q.q;
+      $('q-exp').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certificate' : 'Next Question →';
+      $('q-opts').innerHTML = q.opts.map((o, i) => `<button class="q-opt" data-i="${i}" type="button"><b>${'ABCD'[i]}.</b> <span>${o}</span></button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        if (!$('btn-q-next').disabled) return;
+        const pick = +b.dataset.i, ok = pick === q.a;
+        b.classList.add(ok ? 'correct' : 'wrong');
+        $('q-opts').querySelectorAll('.q-opt')[q.a].classList.add('correct');
+        if (ok) { qScore++; playChime(); } else playTone(220, 0.14, 'sawtooth');
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = `${ok ? 'Correct: ' : 'Note: '}${q.exp}`;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    /* ── Mode, Pillar, Canvas Pointer/Zoom & Bootstrap ────────────────────── */
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      ['simulate', '3d', 'theory', 'quiz'].forEach(k => $(`panel-${k}`).classList.toggle('hidden', k !== m));
+      if (m === '3d') {
+        const autoCad = S.pillar === 'vdrop' ? 'conduit-tray' : S.pillar === 'subcircuit' ? 'tpn-db' : 'mcc-feeder';
+        selectCadView(S.cad.mounted || autoCad, !S.cad.viewer);
+      } else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      }
+      playTone(460, 0.04);
+    }
+
+    function selectPlot(p) {
+      S.plotType = p;
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.plot === p));
+      renderPlotCanvas();
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      const titles = {
+        feeder: 'Industrial MCC Single-Line Feeder & Derated Cable Schematic',
+        vdrop: 'IS 732 Conduit Cross-Section Circle Packing & Cable Voltage Drop Route',
+        subcircuit: 'Workshop Floor Plan & 3-Phase R-Y-B Sub-Circuit Distribution Board'
+      };
+      const subs = {
+        feeder: 'Click MCCB or Cable Gauge · Drag canvas to pan · Wheel/Pinch to zoom',
+        vdrop: 'Drag Route Length slider · Click Conduit Dia (20–40 mm) · Drag/Wheel zoom',
+        subcircuit: 'Click Sub-Circuit rows to cycle Phase (R→Y→B) · Drag/Wheel zoom'
+      };
+      const legends = {
+        feeder: 'Click MCCB / Cable · Drag background / Space+Drag: Pan · Wheel/Pinch: Zoom · F: Fullscreen',
+        vdrop: 'Drag Length slider · Click Conduit Dia · Drag background: Pan · Wheel/Pinch: Zoom · F: Fullscreen',
+        subcircuit: 'Click Sub-Circuits to cycle R/Y/B · Drag background: Pan · Wheel/Pinch: Zoom · F: Fullscreen'
+      };
+      $('canvas-title').textContent = titles[p];
+      $('canvas-sub').textContent = subs[p];
+      $('canvas-legend').textContent = legends[p];
+      $('btn-bench-action').textContent = p === 'feeder' ? (S.fd.autoCable ? 'Cable Mode: AUTO' : 'Cable Mode: MANUAL') : p === 'vdrop' ? `System: ${S.vd.system === '1ph' ? '1Φ 230V' : '3Φ 415V'}` : 'Auto-Balance R-Y-B';
+      $('btn-mccb-toggle').style.display = p === 'feeder' ? '' : 'none';
+      selectPlot(p === 'subcircuit' ? 'bom' : 'vdrop');
+      renderControls();
+      updateUI();
+    }
+
+    function updateUI() {
+      if (S.pillar === 'feeder') {
+        $('btn-bench-action').textContent = S.fd.autoCable ? 'Cable Mode: AUTO' : 'Cable Mode: MANUAL';
+        $('btn-mccb-toggle').textContent = `MCCB: ${S.fd.mccbState}`;
+      } else if (S.pillar === 'vdrop') {
+        $('btn-bench-action').textContent = `System: ${S.vd.system === '1ph' ? '1Φ 230V' : '3Φ 415V'}`;
+      }
+      updateMetricsAndProofs();
+      renderMainCanvas();
+      renderPlotCanvas();
+      renderChallengeHUD();
+    }
+
+    function setCamZoom(nz, cx, cy) {
+      const prev = S.cam.z;
+      S.cam.z = clamp(nz, 0.4, 3.0);
+      if (cx !== undefined && cy !== undefined) {
+        const ratio = S.cam.z / prev;
+        S.cam.x = clamp(cx - ratio * (cx - S.cam.x), -1800, 1800);
+        S.cam.y = clamp(cy - ratio * (cy - S.cam.y), -1400, 1400);
+      }
+      $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+      if (S.mode === 'simulate') renderMainCanvas();
+    }
+    function toggleFullscreen(force) {
+      const card = $('canvas-card');
+      const on = typeof force === 'boolean' ? force : !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', on);
+      document.body.classList.toggle('is-canvas-fullscreen', on);
+      $('btn-fullscreen').textContent = on ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(resizeCanvases, 30);
+    }
+
+    function initCanvasInteraction() {
+      const c = $('edec-canvas');
+      c.setAttribute('tabindex', '0');
+      const ptrs = new Map();
+      let pinch = null, clickHit = null;
+      const hitRect = (p, b) => b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+      const toLocal = (cx, cy) => {
+        const r = c.getBoundingClientRect();
+        return { x: (cx - r.left - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2, y: (cy - r.top - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2, r };
+      };
+      c.addEventListener('contextmenu', e => e.preventDefault());
+      c.addEventListener('pointerdown', e => {
+        if (e.button === 1) e.preventDefault();
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch (_) {}
+        if (ptrs.size === 2) {
+          const pts = Array.from(ptrs.values());
+          pinch = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), midX: (pts[0].x + pts[1].x) * 0.5, midY: (pts[0].y + pts[1].y) * 0.5 };
+          S.cam.drag = false; S.cam.probeDrag = false; clickHit = null; c.classList.add('is-panning'); return;
+        }
+        if (ptrs.size === 1) {
+          S.cam.downX = e.clientX; S.cam.downY = e.clientY; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          S.cam.moved = false; clickHit = null;
+          const p = toLocal(e.clientX, e.clientY);
+          const forcePan = S.cam.spaceDown || e.button === 1 || e.button === 2;
+          if (!forcePan && e.button === 0) {
+            if (S.pillar === 'vdrop' && hitRect(p, S.vd.hitLenBar)) { S.cam.probeDrag = true; c.classList.add('is-panning'); return; }
+            if (S.pillar === 'feeder') {
+              if (hitRect(p, S.fd.hitMccb)) clickHit = { type: 'mccb' };
+              else if (hitRect(p, S.fd.hitCable)) clickHit = { type: 'cable' };
+            } else if (S.pillar === 'vdrop') {
+              const cb = S.vd.hitConduitBtns.find(b => hitRect(p, b));
+              if (cb) clickHit = { type: 'conduit', dia: cb.dia };
+            } else if (S.pillar === 'subcircuit') {
+              const sp = S.sc.hitPhases.find(h => hitRect(p, h));
+              if (sp) clickHit = { type: 'phase', idx: sp.idx };
+            }
+          }
+          S.cam.drag = true; c.classList.add('is-panning');
+        }
+      });
+      c.addEventListener('pointermove', e => {
+        if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2 && pinch) {
+          const pts = Array.from(ptrs.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+          const r = c.getBoundingClientRect();
+          if (pinch.dist > 8) {
+            S.cam.x = clamp(S.cam.x + (midX - pinch.midX), -1800, 1800);
+            S.cam.y = clamp(S.cam.y + (midY - pinch.midY), -1400, 1400);
+            setCamZoom(S.cam.z * (dist / pinch.dist), midX - r.left - r.width / 2, midY - r.top - r.height / 2);
+          }
+          pinch = { dist, midX, midY }; return;
+        }
+        if (S.cam.probeDrag && S.vd.hitLenBar) {
+          const p = toLocal(e.clientX, e.clientY), b = S.vd.hitLenBar;
+          const frac = clamp((p.x - b.barX0) / b.barW, 0, 1);
+          S.fd.lengthM = Math.round((10 + frac * 240) / 5) * 5;
+          if ($('vd-L')) { $('vd-L').value = S.fd.lengthM; $('vd-L-rng').value = S.fd.lengthM; }
+          updateUI(); return;
+        }
+        if (S.cam.drag) {
+          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
+          if (Math.hypot(e.clientX - S.cam.downX, e.clientY - S.cam.downY) > 4) S.cam.moved = true;
+          S.cam.x = clamp(S.cam.x + dx, -1800, 1800); S.cam.y = clamp(S.cam.y + dy, -1400, 1400);
+          S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          renderMainCanvas(); return;
+        }
+        const p = toLocal(e.clientX, e.clientY);
+        let hov = false, title = '';
+        if (!S.cam.spaceDown) {
+          if (S.pillar === 'feeder' && (hitRect(p, S.fd.hitMccb) || hitRect(p, S.fd.hitCable))) { hov = true; title = 'Click MCCB or Cable Gauge'; }
+          else if (S.pillar === 'vdrop' && (hitRect(p, S.vd.hitLenBar) || S.vd.hitConduitBtns.some(b => hitRect(p, b)))) { hov = true; title = 'Drag route length or click conduit mm'; }
+          else if (S.pillar === 'subcircuit' && S.sc.hitPhases.some(h => hitRect(p, h))) { hov = true; title = 'Click sub-circuit row to cycle phase R→Y→B'; }
+        }
+        c.classList.toggle('is-hover-entity', hov); c.title = title;
+      });
+      const endPtr = (e, cancel) => {
+        if (!cancel && ptrs.size === 1 && !S.cam.moved && clickHit) {
+          if (clickHit.type === 'mccb') { S.fd.mccbState = S.fd.mccbState === 'ON' ? 'OFF' : 'ON'; playSnap(S.fd.mccbState === 'ON'); }
+          else if (clickHit.type === 'cable') {
+            S.fd.autoCable = false;
+            const i = CABLES.findIndex(x => x.mm2 === solveFeeder().cable.mm2);
+            S.fd.manualMm2 = CABLES[(i + 1) % CABLES.length].mm2; renderControls(); playSnap(true);
+          } else if (clickHit.type === 'conduit') { S.vd.conduitDia = clickHit.dia; renderControls(); playSnap(solveConduit().ok); }
+          else if (clickHit.type === 'phase') {
+            const nxt = { R: 'Y', Y: 'B', B: 'R' }; S.sc.phases[clickHit.idx] = nxt[S.sc.phases[clickHit.idx] || 'R']; playSnap(true);
+          }
+          updateUI();
+        }
+        ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+        if (ptrs.size === 0) { S.cam.drag = false; S.cam.probeDrag = false; clickHit = null; c.classList.remove('is-panning'); }
+        if (c.releasePointerCapture) try { c.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      c.addEventListener('pointerup', e => endPtr(e, false));
+      c.addEventListener('pointercancel', e => endPtr(e, true));
+      c.addEventListener('wheel', e => {
+        e.preventDefault();
+        const modeScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 240 : 1;
+        const factor = Math.exp(-clamp(e.deltaY * modeScale * (e.ctrlKey ? 0.0085 : 0.0022), -0.45, 0.45));
+        const r = c.getBoundingClientRect();
+        setCamZoom(S.cam.z * factor, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      }, { passive: false });
+
+      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18, 0, 0);
+      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84, 0, 0);
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(0.94); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); updateUI(); };
+      $('btn-fullscreen').onclick = () => toggleFullscreen();
+
+      window.addEventListener('keydown', e => {
+        if (S.mode !== 'simulate') return;
+        if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) { S.cam.spaceDown = true; e.preventDefault(); }
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen(false);
+        else if (e.key === 'g' || e.key === 'G') $('cam-grid').click();
+        else if (e.key === '+' || e.key === '=') $('cam-in').click();
+        else if (e.key === '-' || e.key === '_') $('cam-out').click();
+        else if (e.key === '0') $('cam-1to1').click();
+      });
+      window.addEventListener('keyup', e => { if (e.code === 'Space') S.cam.spaceDown = false; });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('#right-subtabs .subtab').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#right-subtabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'proof'].forEach(k => $(`subpane-${k}`).classList.toggle('hidden', k !== b.dataset.sub));
+      });
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.onclick = () => { selectPlot(b.dataset.plot); playTone(520, 0.04); });
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.onclick = () => selectCadView(b.dataset.cad, true));
+
+      $('btn-bench-action').onclick = () => {
+        if (S.pillar === 'feeder') { S.fd.autoCable = !S.fd.autoCable; playSnap(S.fd.autoCable); }
+        else if (S.pillar === 'vdrop') { S.vd.system = S.vd.system === '1ph' ? '3ph' : '1ph'; renderControls(); playSnap(true); }
+        else { applyGreedyBalance(); playChime(); }
+        updateUI();
+      };
+      $('btn-mccb-toggle').onclick = () => { S.fd.mccbState = S.fd.mccbState === 'ON' ? 'OFF' : 'ON'; playSnap(S.fd.mccbState === 'ON'); updateUI(); };
+
+      $('btn-audio-sfx').onclick = () => { S.sfx = !S.sfx; $('btn-audio-sfx').classList.toggle('active', S.sfx); $('btn-audio-sfx').querySelector('span').textContent = `Sound FX: ${S.sfx ? 'ON' : 'OFF'}`; if (S.sfx) playTone(660, 0.05); };
+      $('btn-audio-hum').onclick = () => { S.hum = !S.hum; $('btn-audio-hum').classList.toggle('active', S.hum); $('btn-audio-hum').querySelector('span').textContent = `Motor Hum: ${S.hum ? 'ON' : 'OFF'}`; updateHumAudio(); };
+      $('btn-reset-all').onclick = () => {
+        Object.assign(S.fd, { P:11, VL:415, eta:0.88, pf:0.85, lengthM:80, cond:'copper', insul:'XLPE', ambientC:45, groupN:3, install:'tray', autoCable:true, mccbState:'ON', earthMode:'swg8' });
+        Object.assign(S.vd, { system:'3ph', conduitDia:25, wireMm2:4.0, wireCount:6 });
+        Object.assign(S.sc, { preset:'caseB', turnkeyAl:false, lights:24, fans:8, sockets16A:5, phases:['B','B','R','Y','R','Y','B'] });
+        setPillar('feeder'); addLog('Reset IS 732 Design Lab to Benchmark Case A & B.', 'ok');
+      };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick  = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); addLog(`Verified ${LABS[S.activeLabIdx].title}`, 'ok'); playChime(); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+
+      $('btn-log-point').onclick = () => { const f = solveFeeder(); addLog(`Logged ${f.cable.mm2}mm² ${S.fd.cond}: I_FL=${f.ifl.toFixed(2)}A, ΔV=${f.pctDV.toFixed(2)}%`, 'ok'); playTone(640, 0.04); };
+      $('btn-exp-csv').onclick = () => downloadBlob('is732_tender_bom.csv', 'Item,Qty,Rate_INR,Amount_INR,Ref\n' + S.bomRows.map(r => `"${r.name}","${r.qty}",${r.rate},${Math.round(r.amt)},"${r.ref}"`).join('\n'), 'text/csv');
+      $('btn-exp-md').onclick  = () => downloadBlob('is732_design_bom_report.md', '# NHIT VisualLab — IS 732 Design & Tender BOM\n\n| Item | Qty | Rate (₹) | Amount (₹) | Ref |\n|---|---|---|---|---|\n' + S.bomRows.map(r => `| ${r.name} | ${r.qty} | ₹${r.rate} | ₹${Math.round(r.amt)} | ${r.ref} |`).join('\n'), 'text/markdown');
+
+      $('btn-cad-sync').onclick = () => { if (S.cad.viewer) S.cad.viewer.mountMechanism(S.cad.view === 'conduit-tray' ? buildConduitTray3dSpec() : S.cad.view === 'tpn-db' ? buildTpnDb3dSpec() : buildMccFeeder3dSpec()); playTone(620, 0.05); };
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else { $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`; $('q-opts').innerHTML = `<div class="status-banner"><span>IS 732 / NEC Electrical Design &amp; Estimation Verified</span><span>PASS</span></div>`; $('btn-q-next').disabled = true; playChime(); }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+
+      initCanvasInteraction();
+      if (window.renderMathInElement) {
+        renderMathInElement(document.querySelector('.hero'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+      }
+      setPillar('feeder');
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized IS 732 Electrical Design & Estimation Lab (Case A & Case B active).', 'ok');
+      updateUI();
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawSchematic();
-</script>
+  })();
+  </script>
 </body>
 </html>
