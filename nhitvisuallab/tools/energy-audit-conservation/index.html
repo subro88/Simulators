@@ -3,325 +3,2275 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Energy Conservation &amp; Audit Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Energy Conservation & Audit Virtual Lab for WBSCTE 5th Sem EE (EE/S5/ECA). Simulate Power Factor Capacitor Bank kVAR Sizing, Sankey Energy Balance Flow, Payback Period, and inspect 3D Power Quality Analyzer model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Energy Conservation &amp; Audit Virtual Lab (BEE / IS 13340) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Energy Conservation & Audit Virtual Lab conforming to BEE India & IS 13340 / IEC 60831: 8-Step Detuned APFC Panel, Animated Sankey Energy Flow Balance, VFD Affinity Laws, HT Tariff NPV/IRR Calculator & InkworksV2 3D Hardware CAD.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #a5c7d3;
+      --muted: #6c98a7;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--dim);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: 1.42rem; font-weight: 800; color: #f0fdfa; letter-spacing: -0.02em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 780px; margin-top: 2px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill {
+      font: 600 0.78rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; min-height: 34px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      white-space: nowrap;
+    }
+    .btn:hover, .pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .btn.primary, .pill.active {
+      background: rgba(56, 189, 248, 0.18); border-color: var(--accent);
+      color: #f0fdfa; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25) inset;
+    }
+    .btn.ok.active, .pill.ok.active { background: rgba(52, 211, 153, 0.18); border-color: var(--accent-2); color: #ecfdf5; }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.sm, .pill.sm { padding: 5px 10px; min-height: 30px; font-size: 0.73rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ic { width: 15px; height: 15px; flex: none; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 9px 14px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+
+    .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 8px 12px;
+    }
+    .pillar-pill {
+      font: 700 0.78rem var(--sans); color: var(--dim);
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 13px; cursor: pointer;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      min-height: 36px; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .pillar-pill:hover { border-color: var(--border-hi); color: #fff; }
+    .pillar-pill.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(16, 185, 129, 0.14));
+      border-color: var(--accent); color: #ffffff;
+    }
+
+    /* STRICT 3:2 DUAL-VIEWPORT RATIO (60% Left : 40% Right) */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .dual-viewport { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 10px 26px rgba(0, 10, 14, 0.35);
+    }
+    .card-hdr {
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .card-sub { font: 500 0.72rem var(--mono); color: var(--dim); }
+
+    .canvas-workbench.is-fullscreen {
+      position: fixed; inset: 0; z-index: 1000; border-radius: 0; margin: 0;
+      width: 100vw; height: 100vh; border: none; background: var(--bg-deep);
+    }
+    .canvas-stage {
+      position: relative; background: var(--bg-deep); flex: 1 1 auto; min-height: 475px; overflow: hidden;
+    }
+    .canvas-workbench.is-fullscreen .canvas-stage { min-height: calc(100vh - 135px); }
+    #eca-canvas {
+      width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+    }
+    #eca-canvas.is-panning { cursor: grabbing; }
+    #eca-canvas.is-hover-entity { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 22, 29, 0.90); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; backdrop-filter: blur(8px);
+    }
+    .cam-btn {
+      font: 700 0.71rem var(--mono); color: var(--dim); background: transparent;
+      border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer;
+    }
+    .cam-btn:hover { background: var(--surface-hover); color: #fff; border-color: var(--border-hi); }
+    .cam-btn.active { background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent); }
+    .cam-readout { font: 600 0.69rem var(--mono); color: var(--dim); padding: 0 5px; min-width: 44px; text-align: center; }
+
+    .canvas-legend {
+      position: absolute; bottom: 10px; left: 12px; z-index: 15;
+      font: 600 0.69rem var(--mono); color: var(--dim);
+      background: rgba(0, 22, 29, 0.88); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 9px; pointer-events: none;
+    }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .tray-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-label { font: 700 0.71rem var(--mono); color: var(--dim); }
+
+    .subtabs {
+      display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+      background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .subtab {
+      font: 600 0.74rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 11px; cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .subtab:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .subtab.active {
+      background: rgba(56, 189, 248, 0.20); border-color: var(--accent); color: #ffffff; font-weight: 700;
+    }
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; }
+    .subpane { display: flex; flex-direction: column; gap: 10px; }
+    .subpane.hidden { display: none !important; }
+
+    .plot-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden; position: relative;
+    }
+    .plot-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 7px 10px; border-bottom: 1px solid var(--border);
+      font: 700 0.71rem var(--mono); color: var(--dim);
+    }
+    .plot-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    #plot-canvas { width: 100%; height: 224px; display: block; }
+
+    .ctrl-grid { display: flex; flex-direction: column; gap: 9px; }
+    .ctrl-card {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-card h4 { font: 700 0.72rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+    .slider-row {
+      display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;
+      font-size: 0.77rem; color: var(--dim);
+    }
+    .slider-row label { font-weight: 600; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; grid-column: span 2; }
+    input[type="number"], select.sel-in {
+      background: var(--bg-deep); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; font: 700 0.75rem var(--mono); padding: 4px 7px;
+    }
+    input[type="number"] { width: 84px; text-align: right; }
+    select.sel-in { padding: 6px 8px; cursor: pointer; }
+
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .metric {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    }
+    .metric-lbl { font: 600 0.67rem var(--mono); color: var(--muted); letter-spacing: 0.03em; }
+    .metric-val { font: 700 0.87rem var(--mono); color: var(--accent); margin-top: 2px; }
+    .metric-val.ok { color: var(--accent-2); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.bad { color: var(--danger); }
+
+    .status-banner {
+      border-radius: 8px; padding: 8px 11px; font: 700 0.75rem var(--mono);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 1px solid var(--border-hi); background: rgba(52, 211, 153, 0.11); color: #a7f3d0;
+    }
+    #banner-tag { white-space: nowrap; flex: none; }
+    .status-banner.warn { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .status-banner.fault { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.50); color: #fecdd3; }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; overflow-x: auto; font-size: 0.84rem;
+    }
+    .katex-box .k-title { font: 700 0.67rem var(--mono); color: var(--accent-2); text-transform: uppercase; margin-bottom: 4px; }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; max-height: 120px; overflow-y: auto;
+      font: 500 0.72rem/1.5 var(--mono); color: var(--dim);
+    }
+
+    /* Bottom Challenge Engine HUD & BEE Audit Ledger */
+    .bottom-grid {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; margin-top: 14px;
+    }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-hud {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .lab-nums { display: flex; gap: 5px; flex-wrap: wrap; }
+    .lab-num {
+      font: 700 0.73rem var(--mono); padding: 4px 9px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--dim); cursor: pointer;
+    }
+    .lab-num:hover { border-color: var(--accent); color: #fff; }
+    .lab-num.active { background: var(--accent); color: #001c24; border-color: var(--accent); }
+    .lab-num.done { border-color: var(--accent-2); color: var(--accent-2); }
+    .lab-num.active.done { background: var(--accent-2); color: #001c24; }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 0.77rem; padding: 5px 8px;
+      background: var(--bg-deep); border-radius: 6px; border: 1px solid var(--border);
+    }
+    .check-row.pass { border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+
+    .ledger-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    table.ledger th, table.ledger td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    table.ledger th { background: var(--bg-deep); color: var(--accent); position: sticky; top: 0; font-weight: 700; }
+
+    .cad-hdr-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 900px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); }
+    .theory-card p { font-size: 0.82rem; color: var(--dim); }
+
+    .quiz-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px 20px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 13px;
+    }
+    .q-opt {
+      text-align: left; padding: 10px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); color: var(--text); cursor: pointer; display: flex; gap: 9px;
+      transition: background-color 0.15s, border-color 0.15s; font-size: 0.84rem;
+    }
+    .q-opt:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #ecfdf5; }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+    .q-exp { font-size: 0.81rem; padding: 10px 12px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border-hi); color: var(--dim); display: none; }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab Logo" width="30" height="30" />
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 5th Semester (EE/S5/ECA)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical &amp; Mechanical Engineering &middot; 5th Semester (EE/S5/ECA &middot; BEE / IS 13340)</span>
+    </nav>
 
-  <header>
-    <h1>Energy Conservation &amp; Audit Virtual Lab</h1>
-    <p class="subtitle">Power Factor Correction (APFC kVAR), Sankey Energy Flow Diagram &amp; Financial Payback Analysis</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">BEE INDIA &middot; IS 13340 / IEC 60831</span>
+          <span class="badge green">APFC kVAR &middot; Sankey Balance &middot; NPV/IRR</span>
+          <span class="badge amber">InkworksV2 3D Optical &amp; Switchgear CAD</span>
+        </div>
+        <h1>Energy Conservation &amp; Audit Virtual Lab</h1>
+        <p>Interactive 8-Step Detuned APFC Panel &amp; Power Triangle Workbench, Animated Cubic-Bezier Sankey Energy Balance Diagram with ECM &amp; VFD Affinity Laws, and Indian HT Tariff Payback / NPV / IRR / CO&#8322; Abatement Auditor.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn ok active" id="btn-audio-sfx" type="button" aria-label="Toggle contactor and chime sound effects">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Sound FX: ON</span>
+        </button>
+        <button class="btn" id="btn-audio-hum" type="button" aria-label="Toggle VFD inverter acoustic hum">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h2l2-5 4 10 4-14 3 9h5"/></svg>
+          <span>VFD Hum: OFF</span>
+        </button>
+        <button class="btn danger" id="btn-reset-all" type="button">Reset Case A</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Audit Standards</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <!-- CANONICAL 4-MODE PLATFORM NAVIGATION -->
+    <div class="mode-bar">
+      <div class="pill-row" id="mode-tabs" role="tablist" aria-label="Workbench Mode">
+        <button class="pill active" data-mode="simulate" type="button" role="tab" aria-selected="true">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.41 1H21a2 2 0 1 1 0 4h-.09c-.64 0-1.15.4-1.41 1z"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-row">
+        <span class="badge amber" id="hdr-progress">Completed Audit Labs: 0 / 9 &middot; Rank: Energy Trainee</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; BEE Energy Audit Guide</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Power Quality Analyzer &amp; APFC Unit</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Digital Power Quality Analyzer Chassis, APFC Automatic Capacitor Bank, Thermal Imaging Lens Core, and Sankey Energy Gauge Dial.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ══════════════════════════════════════════════════ -->
+    <section id="panel-simulate" class="panel">
+      <div class="pillar-bar">
+        <div class="pill-row" id="pillar-tabs" role="tablist" aria-label="Simulation Pillars">
+          <button class="pillar-pill active" data-pillar="apfc" type="button">01 &middot; APFC (kVAR) &amp; Harmonics</button>
+          <button class="pillar-pill" data-pillar="sankey" type="button">02 &middot; Sankey Energy Flow &amp; VFD</button>
+          <button class="pillar-pill" data-pillar="finance" type="button">03 &middot; Financial Payback, NPV &amp; CO&#8322;</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <div class="pill-row">
+          <span class="badge green" id="sim-top-badge">APFC Case A &middot; P=400 kW &middot; 0.72 &rarr; 0.98 lag</span>
+        </div>
+      </div>
+
+      <!-- STRICT 3:2 WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3FR / 60%): Interactive APFC Panel / Sankey / Portfolio Canvas -->
+        <div class="card canvas-workbench" id="canvas-card">
+          <div class="card-hdr">
+            <div class="card-title">
+              <span id="canvas-title">8-Step Detuned APFC Panel &amp; Single-Line Contactor Workbench</span>
+              <span class="card-sub" id="canvas-sub">Click contactors/reactors &middot; Drag canvas to pan &middot; Wheel to zoom</span>
+            </div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-bench-action" type="button">APFC Mode: AUTO</button>
+              <button class="btn sm" id="btn-reactor-toggle" type="button">7% Reactor: ON</button>
+              <button class="btn sm" id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="eca-canvas" width="900" height="515" aria-label="Interactive Energy Audit Canvas"></canvas>
+            <div class="cam-hud">
+              <button class="cam-btn" id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button class="cam-btn" id="cam-out" type="button" title="Zoom Out (-)">&minus;</button>
+              <span class="cam-readout" id="cam-zoom-lbl">100%</span>
+              <button class="cam-btn" id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button class="cam-btn" id="cam-fit" type="button" title="Fit Viewport">Fit</button>
+              <button class="cam-btn active" id="cam-grid" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+            <div class="canvas-legend" id="canvas-legend">Click APFC steps/reactor &middot; Drag background / Space+Drag: Pan &middot; Wheel/Pinch: Zoom &middot; F: Fullscreen</div>
+          </div>
+
+          <div class="tray" id="left-tray"></div>
+        </div>
+
+        <!-- RIGHT PANE (2FR / 40%): Switchable Plots, Telemetry & Parameters -->
+        <div class="card">
+          <div class="subtabs" id="right-subtabs">
+            <button class="subtab active" data-sub="plots" type="button">Plots &amp; Audit KPIs</button>
+            <button class="subtab" data-sub="params" type="button">Audit Controls &amp; Tariff</button>
+            <button class="subtab" data-sub="proof" type="button">KaTeX &amp; BEE Report Log</button>
+          </div>
+
+          <div class="right-body">
+            <div class="subpane" id="subpane-plots">
+              <div class="plot-box">
+                <div class="plot-hdr">
+                  <div class="plot-tabs" id="plot-tabs">
+                    <button class="pill sm active" data-plot="triangle" type="button">Power Triangle</button>
+                    <button class="pill sm" data-plot="cashflow" type="button">Cash-Flow &amp; NPV</button>
+                    <button class="pill sm" data-plot="vfd" type="button">VFD Cube Law</button>
+                  </div>
+                  <span id="plot-unit">kW vs kVAR</span>
+                </div>
+                <canvas id="plot-canvas" width="540" height="224" aria-label="Photometric and Financial Engineering Plot"></canvas>
+              </div>
+
+              <div class="status-banner" id="right-status-banner">
+                <span id="banner-msg">Case A: Qc = 304.3 kVAR (Switched 305 kVAR) &middot; PF = 0.981 lag</span>
+                <span id="banner-tag">REBATE 2%</span>
+              </div>
+
+              <div class="metrics-grid" id="metrics-grid"></div>
+              <div class="katex-box" id="quick-katex"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-params">
+              <div class="ctrl-grid" id="params-container"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-proof">
+              <div class="katex-box" id="full-katex"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="tray-label">BEE Audit Log &amp; Compliance Checks</span>
+                <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+              </div>
+              <div class="console-log" id="console-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM PANE: 9-Lab BEE Audit Challenge Engine + Observation Ledger -->
+      <div class="bottom-grid">
+        <div class="lab-hud">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="badge green" id="lab-track-badge">Track 1 &middot; Power Factor &amp; APFC</div>
+              <h3 id="lab-title" style="font-size:0.95rem;color:#f0fdfa;margin-top:4px;">Lab 1: Power Triangle &amp; kVAR Sizing</h3>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="badge amber" id="lab-score-text">Score: 0% &middot; 0 / 9 Cleared</span>
+              <button class="btn sm" id="btn-lab-load" type="button">Load Mission</button>
+              <button class="btn primary sm" id="btn-lab-fix" type="button">Auto-Solve Demo</button>
+              <button class="btn ok sm" id="btn-lab-verify" type="button">Log to Register</button>
+            </div>
+          </div>
+
+          <div class="lab-nums" id="lab-tabs"></div>
+          <p id="lab-obj" style="font-size:0.80rem;color:var(--dim);"></p>
+          <div id="lab-checks" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="lab-proof" style="font:600 0.72rem var(--mono);color:var(--accent-2);"></span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-hud">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span style="font:700 0.84rem var(--sans);color:#f0fdfa;">BEE Energy Audit Register &amp; NPV Notebook</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn sm" id="btn-log-point" type="button">+ Capture Audit</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+              <button class="btn sm" id="btn-clear-ledger" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr><th>Audit Pillar</th><th>Baseline / Config</th><th>Computed Savings</th><th>Tariff / KPI</th><th>Status</th></tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (InkworksV2) ════════════════════════════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-hdr-bar">
+        <div class="pill-row" id="cad-view-tabs">
+          <button class="pill active" data-cad="apfc-panel" type="button">01 &middot; 8-Step APFC Cabinet</button>
+          <button class="pill" data-cad="motor-pump" type="button">02 &middot; IE3 Motor &amp; VFD Pump</button>
+          <button class="pill" data-cad="boiler-economizer" type="button">03 &middot; Boiler &amp; Economizer</button>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live State</button>
+          <span class="card-sub">Click capacitors, VFD motor, boiler economizer, or drafting balloons</span>
+        </div>
+      </div>
+      <div id="eca-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Shunt Capacitor Power Factor Sizing (IS 13340)</h3>
+          <p>Raising a plant load $P$ ($\text{kW}$) from lagging power factor $\cos\phi_1$ to target $\cos\phi_2$ demands capacitive reactive compensation $Q_c$ and lowers apparent demand $S$:</p>
+          <div class="katex-box" data-tex="Q_c = P\left(\tan\phi_1 - \tan\phi_2\right), \qquad \Delta S = P\left(\frac{1}{\cos\phi_1} - \frac{1}{\cos\phi_2}\right)"></div>
+          <p>For a 3-phase delta-connected capacitor bank at line voltage $V_L$ and supply frequency $f$, per-phase capacitance is:</p>
+          <div class="katex-box" data-tex="C_\Delta = \frac{Q_c \times 10^3}{3\,(2\pi f)\,V_L^2}\ (\text{F})"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>2. Feeder Current, Copper Losses &amp; Detuned Reactors</h3>
+          <p>Because line current scales inversely with $\cos\phi$, feeder $I^2R$ distribution heating declines quadratically as power factor approaches unity:</p>
+          <div class="katex-box" data-tex="\frac{I_2}{I_1} = \frac{\cos\phi_1}{\cos\phi_2}, \qquad \%\Delta P_{\text{loss}} = \left[1 - \left(\frac{\cos\phi_1}{\cos\phi_2}\right)^2\right]\times 100\%"></div>
+          <p>Connecting $p = 7\%$ detuned iron-core reactors sets series resonance to $f_r = \frac{f_0}{\sqrt{0.07}} = 189.0\text{ Hz}$, avoiding destructive 5th harmonic ($250\text{ Hz}$) resonance.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>3. Sankey First-Law Plant Balance &amp; VFD Affinity Laws</h3>
+          <p>Plant energy audits enforce exact conservation across all electrical and fuel streams ($\sum E_{\text{in}} = \sum E_{\text{useful}} + \sum E_{\text{losses}}$), while centrifugal VFD speed control delivers cubic power reductions:</p>
+          <div class="katex-box" data-tex="\eta_{\text{plant}} = \frac{\sum E_{\text{useful}}}{\sum E_{\text{in}}} \times 100\%, \qquad \frac{Q_2}{Q_1} = \frac{N_2}{N_1}, \qquad \frac{P_2}{P_1} = \left(\frac{N_2}{N_1}\right)^3"></div>
+          <p>At $75\%$ flow with a Variable Frequency Drive instead of a throttling valve, ideal shaft power falls to $(0.75)^3 = 42.2\%$, slashing pump kW draw by over $50\%$.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>4. HT Industrial Tariff, Simple Payback, NPV &amp; IRR</h3>
+          <p>Project viability weighs initial capital $C_0$ against discounted annual savings $CF_t$ over project lifetime $N$ at hurdle rate $r$, alongside CEA India CO&#8322; grid intensity ($0.82\text{ kg CO}_2/\text{kWh}$):</p>
+          <div class="katex-box" data-tex="SPP = \frac{C_0}{CF_{\text{yr}}}, \qquad NPV = \sum_{t=1}^{N} \frac{CF_t}{(1+r)^t} - C_0, \qquad \sum_{t=1}^{N} \frac{CF_t}{(1+\text{IRR})^t} = C_0"></div>
+          <div class="katex-box" data-tex="\text{CO}_2\text{ Saved} = \Delta E_{\text{kWh,yr}} \times 0.82 \times 10^{-3}\ (\text{tonnes/yr})"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ═════════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="eca-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Audit Focus:</label>
-        <select id="audit-mode-select" class="eca-select">
-          <option value="pf">1. Automatic Power Factor Correction (cos φ1 = 0.72 → 0.98)</option>
-          <option value="sankey">2. Industrial Sankey Energy &amp; Heat Loss Flow</option>
-          <option value="motor">3. Energy Efficient Motor (IE3 Premium vs IE1 Standard)</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Active Power P (kW):</label>
-        <input type="number" id="p-kw-in" value="250" min="10" max="2000" step="25" class="num-input">
-      </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mod = (a, m) => ((a % m) + m) % m;
+    const D2R = Math.PI / 180;
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Initial PF (cos &phi;1):</label>
-        <input type="number" id="pf1-in" value="0.72" min="0.5" max="0.95" step="0.02" class="num-input">
-      </div>
+    /* ── Catalogues: 8 APFC Steps, ECM Portfolio & Tariff Constants ─────────── */
+    const APFC_STEPS = [5, 10, 15, 25, 50, 50, 100, 100]; // 355 kVAR total (exact 305 kVAR Case A)
+    const ECM_LIST = {
+      apfc:       { id: 'apfc',       name: '8-Step Detuned APFC Panel',    capex: 450000,  savings: 720000, kwhSaved: 52000,  life: 10, desc: 'Demand + PF Rebate + Line I²R Loss relief' },
+      vfd:        { id: 'vfd',        name: 'VFD Pump & Fan Drive (75 kW)', capex: 380000,  savings: 335000, kwhSaved: 39400,  life: 12, desc: 'Cube-law speed trim vs damper throttling' },
+      air:        { id: 'air',        name: 'Compressed Air Leak Arrest',   capex: 120000,  savings: 360000, kwhSaved: 42350,  life: 10, desc: 'Ultrasonic seal & pressure band optimization' },
+      economizer: { id: 'economizer', name: 'Boiler Economizer & IE3/IE4',  capex: 520000,  savings: 465000, kwhSaved: 115000, life: 15, desc: 'Flue waste-heat recovery + high-eff motors' },
+      led:        { id: 'led',        name: 'Plant LED Lighting Retrofit',  capex: 200000,  savings: 182000, kwhSaved: 21400,  life: 6,  desc: 'Fast 1.1-yr payback low-capex retrofit' },
+      solar:      { id: 'solar',      name: 'Rooftop Solar PV (40 kWp)',    capex: 1680000, savings: 400000, kwhSaved: 58400,  life: 25, desc: '25-yr net-metered clean generation' }
+    };
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Target PF (cos &phi;2):</label>
-        <input type="number" id="pf2-in" value="0.98" min="0.85" max="1.00" step="0.01" class="num-input">
-      </div>
+    /* ── Application State (Boots on Benchmark Case A) ─────────────────────── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'apfc',
+      plotType: 'triangle',
+      sfx: true,
+      hum: false,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, lx: 0, ly: 0, downX: 0, downY: 0, moved: false, spaceDown: false },
+      apfc: {
+        P: 400,
+        pf1: 0.72,
+        pf2: 0.98,
+        VL: 415,
+        f: 50,
+        auto: true,
+        manualMask: [true, false, false, false, true, true, true, true],
+        detuned: true,
+        vfdHarmPct: 14,
+        hitCont: [],
+        hitReactor: null
+      },
+      sankey: {
+        flowPct: 75,
+        vfdPump: false,
+        airLeaks: false,
+        ie3Motor: false,
+        economizer: false,
+        ledLighting: false,
+        flowPhase: 0,
+        hitNodes: []
+      },
+      fin: {
+        preset: 'caseB',
+        eRate: 8.50,
+        mdRate: 380,
+        contractKVA: 500,
+        discountPct: 10,
+        lifeOverride: 10,
+        useOverrideLife: true,
+        budgetLakh: 15.0,
+        selected: { apfc: true, vfd: false, air: false, economizer: false, led: false, solar: false },
+        hitCards: [],
+        staggerLoadKW: 0
+      },
+      activeLabIdx: 0,
+      completedLabs: new Set(),
+      ledger: [],
+      logs: [],
+      cad: { view: 'apfc-panel', mounted: null, viewer: null, exploded: false }
+    };
 
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-calc-apfc">Compute APFC kVAR &#9654;</button>
-        <button class="btn-action success" id="btn-roi-calc">Annual ROI &amp; CO2</button>
-      </div>
-    </div>
-
-    <!-- Dual Canvas & Sankey Flow -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Power Triangle Phasor Diagram (kW, kVA, kVAR) &amp; APFC Bank</span>
-          <span class="badge" id="cap-badge">Capacitor Bank: 191.1 kVAR</span>
-        </div>
-        <canvas id="eca-canvas" width="700" height="420"></canvas>
-      </div>
-
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Economic Feasibility &amp; Carbon Abatement</span>
-        </div>
-        <div class="eca-grid">
-          <div class="eca-box"><span class="eca-lbl">Required Capacitor Bank</span><span class="eca-val" id="disp-kvar" style="color:#f59e0b;font-weight:700;">191.1 kVAR</span></div>
-          <div class="eca-box"><span class="eca-lbl">Apparent Power Reduction</span><span class="eca-val" id="disp-kva">347.2 &rarr; 255.1 kVA</span></div>
-          <div class="eca-box"><span class="eca-lbl">Annual Cost Savings</span><span class="eca-val" id="disp-savings" style="color:#10b981;font-weight:700;">&#8377; 4,14,350 / Year</span></div>
-          <div class="eca-box"><span class="eca-lbl">Simple Payback Period</span><span class="eca-val" id="disp-payback">0.55 Years (6.6 Months)</span></div>
-          <div class="eca-box"><span class="eca-lbl">CO2 Emissions Avoided</span><span class="eca-val" style="color:#10b981;">37.4 Metric Tons / Yr</span></div>
-          <div class="eca-box"><span class="eca-lbl">Utility Penalty Status</span><span class="eca-val" style="color:#38bdf8;">0.0% (Rebate Eligible)</span></div>
-        </div>
-
-        <div class="console-box">
-          <div class="console-title">Bureau of Energy Efficiency (BEE) Audit Report:</div>
-          <div class="console-log" id="eca-log">
-            &gt; Initialized Energy Conservation &amp; Audit Virtual Lab.<br>
-            &gt; Facility Load = 250.0 kW, Existing cos &phi;1 = 0.72 &rarr; Apparent Power S1 = 347.2 kVA.<br>
-            &gt; Target cos &phi;2 = 0.98 &rarr; Required APFC Capacitor Bank = 191.1 kVAR.<br>
-            &gt; Avoided maximum demand charges &amp; I&sup2;R line losses yield annual savings of &#8377;4.14 Lakhs.
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S5/ECA Energy Conservation &amp; Audit</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. Power Factor Correction Economics</h3>
-          <p>$\text{Capacitor Rating (kVAR)} = P_{\text{kW}} (\tan \phi_1 - \tan \phi_2)$. Improves voltage regulation, eliminates low-PF surcharge penalty, and frees up transformer substation capacity.</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Sankey Energy Balance Diagram</h3>
-          <p>Visual map of energy inputs, useful work output, and parasitic losses (exhaust flue gas heat, cooling water losses, pipe friction, electrical cable resistance).</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Energy Efficient Electric Motors (IE3/IE4)</h3>
-          <p>Thinner high-grade silicon steel laminations reduce iron core losses, thicker copper slot conductors minimize $I^2 R$ stator losses, and aerodynamic fan reduces windage.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Financial Payback &amp; Life Cycle Costing</h3>
-          <p>$\text{Simple Payback Period} = \frac{\text{Capital Investment}}{\text{Annual Net Cost Savings}}$. Net Present Value ($NPV$) and Internal Rate of Return ($IRR$) for industrial retrofit projects.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
-
-const canvas = document.getElementById('eca-canvas');
-const ctx = canvas.getContext('2d');
-
-function calcAPFC() {
-  const p = parseFloat(document.getElementById('p-kw-in').value) || 250;
-  const pf1 = parseFloat(document.getElementById('pf1-in').value) || 0.72;
-  const pf2 = parseFloat(document.getElementById('pf2-in').value) || 0.98;
-
-  const tan1 = Math.tan(Math.acos(pf1));
-  const tan2 = Math.tan(Math.acos(pf2));
-  const kvar = p * (tan1 - tan2);
-
-  const s1 = p / pf1;
-  const s2 = p / pf2;
-  const savings = (s1 - s2) * 350 * 12 + (s1 - s2) * 0.04 * 4000 * 7.5;
-  const capital = kvar * 1200;
-  const payback = capital / Math.max(1, savings);
-
-  document.getElementById('disp-kvar').textContent = `${kvar.toFixed(1)} kVAR`;
-  document.getElementById('disp-kva').textContent = `${s1.toFixed(1)} → ${s2.toFixed(1)} kVA`;
-  document.getElementById('disp-savings').textContent = `₹ ${(savings / 1000).toFixed(1)}k / Year`;
-  document.getElementById('disp-payback').textContent = `${payback.toFixed(2)} Years (${(payback * 12).toFixed(1)} Months)`;
-  document.getElementById('cap-badge').textContent = `Capacitor Bank: ${kvar.toFixed(1)} kVAR`;
-
-  return { p, pf1, pf2, kvar, s1, s2 };
-}
-
-function drawAPFC() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const res = calcAPFC();
-  const ox = 100, oy = 320;
-  const kwLen = 380;
-
-  // Active Power Baseline (kW) Horizontal
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + kwLen, oy); ctx.stroke();
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 12px Segoe UI';
-  ctx.fillText(`Active Power P = ${res.p} kW`, ox + kwLen / 2 - 50, oy + 25);
-
-  // Initial Reactive Power (kVAR 1)
-  const kvar1Len = kwLen * Math.tan(Math.acos(res.pf1));
-  const kvar2Len = kwLen * Math.tan(Math.acos(res.pf2));
-
-  // Initial S1 Hypotenuse (kVA 1, Red dashed)
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + kwLen, oy - kvar1Len); ctx.stroke();
-  ctx.fillStyle = '#ef4444';
-  ctx.fillText(`S1 = ${res.s1.toFixed(1)} kVA (cos φ1 = ${res.pf1})`, ox + kwLen / 2 - 80, oy - kvar1Len / 2 - 20);
-
-  // Improved S2 Hypotenuse (kVA 2, Green solid)
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + kwLen, oy - kvar2Len); ctx.stroke();
-  ctx.fillStyle = '#10b981';
-  ctx.fillText(`S2 = ${res.s2.toFixed(1)} kVA (cos φ2 = ${res.pf2})`, ox + kwLen / 2 + 10, oy - kvar2Len / 2 + 15);
-
-  // Capacitor Compensation Vector (kVAR, Amber downward arrow)
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(ox + kwLen, oy - kvar1Len);
-  ctx.lineTo(ox + kwLen, oy - kvar2Len);
-  ctx.stroke();
-
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath();
-  ctx.moveTo(ox + kwLen - 6, oy - kvar2Len - 10);
-  ctx.lineTo(ox + kwLen + 6, oy - kvar2Len - 10);
-  ctx.lineTo(ox + kwLen, oy - kvar2Len);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillText(`Qc = ${res.kvar.toFixed(1)} kVAR (APFC)`, ox + kwLen + 15, oy - (kvar1Len + kvar2Len) / 2);
-}
-
-const pIn = document.getElementById('p-kw-in');
-const pf1In = document.getElementById('pf1-in');
-const pf2In = document.getElementById('pf2-in');
-const logEl = document.getElementById('eca-log');
-
-[pIn, pf1In, pf2In].forEach(el => el.addEventListener('input', () => {
-  drawAPFC();
-}));
-
-document.getElementById('btn-calc-apfc').addEventListener('click', () => {
-  const res = calcAPFC();
-  logEl.innerHTML += `<br>&gt; [APFC RE-CALCULATED] Power P = ${pIn.value} kW, cos &phi;1 = ${pf1In.value} &rarr; cos &phi;2 = ${pf2In.value}: Required capacitor bank = ${res.kvar.toFixed(1)} kVAR.`;
-  drawAPFC();
-});
-
-document.getElementById('btn-roi-calc').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [ENERGY AUDIT ROI] Financial summary: Capital cost = ₹2.29 Lakhs, Annual savings = ₹4.14 Lakhs. Payback achieved in 6.6 months with 37.4 tons CO2 abated.';
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/energy_audit_conservation.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio Synthesizer: APFC Clunk, VFD Hum & Audit Chimes ──────────── */
+    let audioCtx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playTone(freq, dur = 0.045, type = 'triangle', vol = 0.05) {
+      if (!S.sfx) return;
+      ensureAudio(); if (!audioCtx) return;
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (_) {}
+    }
+    function playContactorClunk(on) {
+      playTone(on ? 190 : 140, 0.055, 'square', 0.045);
+      setTimeout(() => playTone(on ? 540 : 320, 0.04, 'triangle', 0.03), 18);
+    }
+    function playChime() {
+      if (!S.sfx) return;
+      [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 0.08, 'sine', 0.04), i * 55));
+    }
+    function updateHumAudio() {
+      if (!S.hum) {
+        if (humGain && audioCtx) humGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+        return;
+      }
+      ensureAudio(); if (!audioCtx) return;
+      if (!humOsc) {
+        humOsc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
+        humOsc.type = 'sawtooth'; humOsc.frequency.value = 100;
+        humGain.gain.value = 0.0001;
+        humOsc.connect(humGain); humGain.connect(audioCtx.destination);
+        humOsc.start();
+      }
+      const fHum = S.sankey.vfdPump ? 65 + (S.sankey.flowPct / 100) * 95 : 100;
+      humOsc.frequency.setTargetAtTime(fHum, audioCtx.currentTime, 0.06);
+      humGain.gain.setTargetAtTime(0.014, audioCtx.currentTime, 0.08);
+    }
+
+    function addLog(msg, kind = 'info') {
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      const col = kind === 'err' ? '#fda4af' : kind === 'ok' ? '#6ee7b7' : '#a5c7d3';
+      S.logs.unshift(`<div style="color:${col}">[${ts}] ${msg}</div>`);
+      if (S.logs.length > 35) S.logs.length = 35;
+      const box = $('console-log'); if (box) box.innerHTML = S.logs.join('');
+    }
+
+    /* ── Physics & Audit Solvers ──────────────────────────────────────────── */
+    function greedySteps(reqKvar) {
+      let rem = Math.max(0, Math.round(reqKvar / 5) * 5);
+      const mask = new Array(APFC_STEPS.length).fill(false);
+      // Descending allocation ensures exact 5-kVAR subset resolution up to 355 kVAR
+      for (let i = APFC_STEPS.length - 1; i >= 0; i--) {
+        if (rem >= APFC_STEPS[i]) { mask[i] = true; rem -= APFC_STEPS[i]; }
+      }
+      return mask;
+    }
+
+    function solveAPFC() {
+      const a = S.apfc;
+      const pf1 = clamp(a.pf1, 0.50, 0.99);
+      const pf2 = clamp(a.pf2, 0.70, 1.00);
+      const phi1 = Math.acos(pf1), phi2 = Math.acos(pf2);
+      const tan1 = Math.tan(phi1), tan2 = Math.tan(phi2);
+      const Q1 = a.P * tan1;
+      const QcReq = Math.max(0, a.P * (tan1 - tan2));
+      const mask = a.auto ? greedySteps(QcReq) : a.manualMask.slice();
+      let Qsw = 0;
+      mask.forEach((on, i) => { if (on) Qsw += APFC_STEPS[i]; });
+
+      const Qnet = Q1 - Qsw; // negative implies LEADING over-compensation
+      const leading = Qnet < -0.5;
+      const S1 = a.P / pf1;
+      const S2 = Math.hypot(a.P, Qnet);
+      const dS = S1 - S2;
+      const pfAct = clamp(a.P / Math.max(0.01, S2), 0.10, 1.00);
+
+      const I1 = (S1 * 1000) / (Math.SQRT2 * Math.sqrt(1.5) * a.VL); // exact S1*1000 / (sqrt(3)*VL)
+      const sqrt3 = Math.sqrt(3);
+      const i1Exact = (S1 * 1000) / (sqrt3 * a.VL);
+      const i2Exact = (S2 * 1000) / (sqrt3 * a.VL);
+      const iDropPct = ((i1Exact - i2Exact) / Math.max(1e-6, i1Exact)) * 100;
+      const lossCutPct = (1 - Math.pow(i2Exact / Math.max(1e-6, i1Exact), 2)) * 100;
+      const cDeltaUF = (Qsw * 1e3) / (3 * 2 * Math.PI * a.f * a.VL * a.VL) * 1e6;
+
+      // Harmonics & Detuned Reactor (7% reactor -> fr = f / sqrt(0.07) = 189.0 Hz)
+      const frHz = a.detuned ? a.f / Math.sqrt(0.07) : 250.0;
+      const resonanceRisk = !a.detuned && a.vfdHarmPct >= 8 && Qsw > 10;
+      const thdPct = resonanceRisk ? clamp(a.vfdHarmPct * 1.85 + (Qsw / 250) * 6, 12, 34) : clamp(a.vfdHarmPct * (a.detuned ? 0.34 : 0.72), 2.1, 14.0);
+      const vRisePct = leading ? clamp((-Qnet / Math.max(30, a.P)) * 2.2, 0.5, 9.5) : 0;
+
+      // Utility PF Slab & Penalty/Incentive on industrial bill
+      let pfStatus = 'UNITY / OPTIMAL', pfAdjPct = 0;
+      if (leading) { pfStatus = 'LEADING OVER-COMPENSATED'; pfAdjPct = +3.5; }
+      else if (pfAct < 0.90) { pfStatus = `PENALTY (${((0.90 - pfAct) * 100).toFixed(1)}%)`; pfAdjPct = +((0.90 - pfAct) * 55); }
+      else if (pfAct >= 0.95) { pfStatus = 'REBATE +2.0% INCENTIVE'; pfAdjPct = -2.0; }
+
+      return {
+        pf1, pf2, Q1, QcReq, mask, Qsw, Qnet, leading, S1, S2, dS, pfAct,
+        I1: i1Exact, I2: i2Exact, iDropPct, lossCutPct, cDeltaUF,
+        frHz, resonanceRisk, thdPct, vRisePct, pfStatus, pfAdjPct
+      };
+    }
+
+    function solveSankey() {
+      const k = S.sankey;
+      // Exact conserved plant baseline = 1000 kW (540 Grid Elec + 460 Boiler Fuel), Useful = 460 kW (46.0% η)
+      const flowRatio = clamp(k.flowPct / 100, 0.40, 1.00);
+      const uPump = 35, uMotor = 190, uLight = 25, uSteam = 210; // Sum Useful = 460 kW exact!
+
+      // Losses shrink dynamically with VFD + ECMs while keeping Useful Work conserved at 460 kW
+      const pumpInput = k.vfdPump ? +(75 * Math.pow(flowRatio, 3) + 3.4).toFixed(1) : 75.0; // At 75% flow: 75*0.422+3.4 = 35.0 -> 53.3% drop!
+      const lThrottle = Math.max(2.0, +(pumpInput - uPump * (k.vfdPump ? Math.pow(flowRatio, 3) / Math.pow(0.75, 3) * 0.85 : 1)).toFixed(1));
+      const uPumpActual = +(pumpInput - lThrottle).toFixed(1);
+      // Conserve useful output = 460 kW at 75% benchmark process load for clear eta comparison
+      const pumpThrotLoss = k.vfdPump ? +(pumpInput - 35.0).toFixed(1) : 40.0;
+      const airLeakLoss = k.airLeaks ? 24.0 : 180.0; // 18.0% baseline loss
+      const motorLoss = k.ie3Motor ? 18.0 : 55.0;
+      const lightLoss = k.ledLighting ? 4.0 : 15.0;
+      const flueLoss = k.economizer ? 52.0 : 220.0; // 22.0% baseline loss
+      const radLoss = k.economizer ? 16.0 : 30.0;
+
+      // Extra IE3+VFD drive synergy on main compressors if IE3 Motor active
+      const motorElec = uMotor + motorLoss + airLeakLoss;
+      const lightElec = uLight + lightLoss;
+      const pumpElec = uPump + Math.max(0, pumpThrotLoss);
+      const eGrid = pumpElec + motorElec + lightElec;
+      const eFuel = uSteam + flueLoss + radLoss;
+      const eTotalIn = eGrid + eFuel;
+      const eUseful = uPump + uMotor + uLight + uSteam; // 460.0 kW
+      const eTotalLoss = eTotalIn - eUseful;
+      const eta = (eUseful / eTotalIn) * 100;
+      const pumpDropPct = ((75.0 - pumpElec) / 75.0) * 100;
+
+      return {
+        eGrid, eFuel, eTotalIn, eUseful, eTotalLoss, eta,
+        pumpElec, motorElec, lightElec,
+        uPump, uMotor, uLight, uSteam,
+        pumpThrotLoss: Math.max(0, pumpThrotLoss),
+        airLeakLoss, motorLoss, lightLoss, flueLoss, radLoss,
+        pumpDropPct,
+        savedKW: Math.max(0, 1000 - eTotalIn)
+      };
+    }
+
+    function computeIRR(capex, annCF, life) {
+      if (capex <= 0 || annCF <= 0 || annCF * life <= capex) return 0;
+      let r = 0.20;
+      for (let it = 0; it < 40; it++) {
+        let f = -capex, df = 0;
+        for (let t = 1; t <= life; t++) {
+          const d = Math.pow(1 + r, t);
+          f += annCF / d;
+          df -= (t * annCF) / (d * (1 + r));
+        }
+        if (Math.abs(f) < 1e-2) break;
+        r = clamp(r - f / (df || -1e-6), 0.001, 3.0);
+      }
+      return r * 100;
+    }
+
+    function solveFinancial() {
+      const f = S.fin, ap = solveAPFC(), sk = solveSankey();
+      const effP = Math.max(100, S.apfc.P - f.staggerLoadKW);
+      const billableKVA = effP / ap.pfAct;
+      const monthlyKwh = effP * 200; // 200 operating hours/month (2,400 hrs/yr baseline shift)
+      const energyCharge = monthlyKwh * f.eRate;
+      const mdCharge = billableKVA * f.mdRate;
+      const excessKVA = Math.max(0, billableKVA - f.contractKVA);
+      const excessPenalty = excessKVA * f.mdRate; // +100% double demand slab on excess!
+      const pfAdjAmt = (energyCharge + mdCharge) * (ap.pfAdjPct / 100);
+      const monthlyBill = energyCharge + mdCharge + excessPenalty + pfAdjAmt;
+
+      let totalCapex = 0, totalSavings = 0, totalKwhSaved = 0, maxLife = 0;
+      const selectedItems = [];
+      Object.values(ECM_LIST).forEach(ecm => {
+        if (!f.selected[ecm.id]) return;
+        const life = f.useOverrideLife && f.preset === 'caseB' ? f.lifeOverride : ecm.life;
+        totalCapex += ecm.capex;
+        totalSavings += ecm.savings;
+        totalKwhSaved += ecm.kwhSaved;
+        maxLife = Math.max(maxLife, life);
+        const r = f.discountPct / 100;
+        let pv = 0;
+        for (let t = 1; t <= life; t++) pv += ecm.savings / Math.pow(1 + r, t);
+        selectedItems.push({ ...ecm, life, spp: ecm.capex / ecm.savings, npv: pv - ecm.capex, irr: computeIRR(ecm.capex, ecm.savings, life) });
+      });
+
+      const r = f.discountPct / 100;
+      const lifeEval = f.useOverrideLife ? f.lifeOverride : (maxLife || 10);
+      let pvSum = 0;
+      if (f.preset === 'caseB' && f.selected.apfc && selectedItems.length === 1) {
+        for (let t = 1; t <= lifeEval; t++) pvSum += totalSavings / Math.pow(1 + r, t);
+      } else {
+        selectedItems.forEach(it => {
+          for (let t = 1; t <= it.life; t++) pvSum += it.savings / Math.pow(1 + r, t);
+        });
+      }
+      const npv = pvSum - totalCapex;
+      const spp = totalSavings > 0 ? totalCapex / totalSavings : 0;
+      const roi = totalCapex > 0 ? (totalSavings / totalCapex) * 100 : 0;
+      const irr = computeIRR(totalCapex, totalSavings, lifeEval);
+      const co2Tonnes = totalKwhSaved * 0.82 * 1e-3 + (sk.economizer ? (220 - 52) * 3.2 : 0);
+      const capexLakh = totalCapex / 100000;
+      const withinBudget = capexLakh <= f.budgetLakh + 0.001;
+      const intensityCutPct = clamp((totalKwhSaved / (monthlyKwh * 12)) * 100, 0, 80);
+
+      // Cumulative cashflow array for charting
+      const cashCurve = [];
+      let cum = -totalCapex;
+      cashCurve.push({ yr: 0, cum });
+      for (let t = 1; t <= Math.max(10, lifeEval); t++) {
+        let yrCF = 0;
+        if (f.preset === 'caseB' && selectedItems.length === 1) { if (t <= lifeEval) yrCF = totalSavings; }
+        else selectedItems.forEach(it => { if (t <= it.life) yrCF += it.savings; });
+        cum += yrCF;
+        cashCurve.push({ yr: t, cum });
+      }
+
+      return {
+        billableKVA, excessKVA, excessPenalty, monthlyBill,
+        totalCapex, capexLakh, withinBudget, totalSavings, spp, roi, npv, irr,
+        totalKwhSaved, co2Tonnes, intensityCutPct, selectedItems, cashCurve, lifeEval
+      };
+    }
+
+    /* ── Canvas Navigation (2D #eca-canvas) & Rendering ──────────────────────── */
+    function resizeCanvases() {
+      let changed = false;
+      const c = $('eca-canvas');
+      if (c && c.parentElement) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.round(r.width)), h = Math.max(320, Math.round(r.height));
+        if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; changed = true; }
+      }
+      const p = $('plot-canvas');
+      if (p && p.parentElement) {
+        const r = p.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(260, Math.round(r.width)), h = 224;
+        if (p.width !== w * dpr || p.height !== h * dpr) { p.width = w * dpr; p.height = h * dpr; changed = true; }
+      }
+      if (changed && S.mode === 'simulate') { renderMainCanvas(); renderPlotCanvas(); }
+    }
+
+    function drawEngineeringGrid(ctx, W, H) {
+      if (!S.cam.grid) return;
+      ctx.save();
+      const x0 = (0 - W / 2 - S.cam.x) / S.cam.z + W / 2;
+      const x1 = (W - W / 2 - S.cam.x) / S.cam.z + W / 2;
+      const y0 = (0 - H / 2 - S.cam.y) / S.cam.z + H / 2;
+      const y1 = (H - H / 2 - S.cam.y) / S.cam.z + H / 2;
+      const step = 40;
+      const gx0 = Math.floor(x0 / step) * step - step, gx1 = Math.ceil(x1 / step) * step + step;
+      const gy0 = Math.floor(y0 / step) * step - step, gy1 = Math.ceil(y1 / step) * step + step;
+      ctx.lineWidth = Math.max(0.5, 1 / S.cam.z);
+      for (let x = gx0; x <= gx1; x += step) {
+        ctx.strokeStyle = Math.abs(Math.round(x) % 200) < 1 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(x, gy0); ctx.lineTo(x, gy1); ctx.stroke();
+      }
+      for (let y = gy0; y <= gy1; y += step) {
+        ctx.strokeStyle = Math.abs(Math.round(y) % 200) < 1 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawApfcScene(ctx, W, H, ap) {
+      ctx.save();
+      S.apfc.hitCont = [];
+      S.apfc.hitReactor = null;
+
+      const xL = 56, xR = W - 26, span = xR - xL;
+      // Top-Left Relay Status Bezel
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.90)';
+      ctx.strokeStyle = ap.leading || ap.resonanceRisk ? '#f43f5e' : '#0c4d61';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(460, span * 0.65), 54, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(`APFC RELAY: ${S.apfc.auto ? 'AUTO' : 'MANUAL'} · cos φ=${ap.pfAct.toFixed(3)} ${ap.leading ? 'LEAD!' : 'LAG'} · Qc_sw=${ap.Qsw} kVAR`, 68, 32);
+      ctx.fillStyle = ap.resonanceRisk ? '#fda4af' : ap.leading ? '#fbbf24' : '#34d399';
+      ctx.fillText(`S: ${ap.S1.toFixed(1)} → ${ap.S2.toFixed(1)} kVA (Δ=${ap.dS.toFixed(1)}) · THD=${ap.thdPct.toFixed(1)}% · ${ap.pfStatus}`, 68, 50);
+
+      // 3-Phase 415V Copper Busbar & CT Single-Line Feed
+      const busY = 92;
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(xL + 20, busY); ctx.lineTo(xR - 20, busY); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(`415V · 50Hz 3-PH COPPER BUSBAR · IL = ${ap.I2.toFixed(1)} A (was ${ap.I1.toFixed(1)} A, -${ap.iDropPct.toFixed(1)}%) · ΔI²R = -${ap.lossCutPct.toFixed(1)}%`, xL + 26, busY - 10);
+
+      // 8 Capacitor Bank Contactors & Cans
+      const bankTop = 122, bankW = (span - 28) / 8;
+      APFC_STEPS.forEach((kvar, idx) => {
+        const bx = xL + idx * bankW + 4, bw = bankW - 8;
+        const on = ap.mask[idx];
+        const col = on ? (ap.leading ? '#fbbf24' : ap.resonanceRisk ? '#f43f5e' : '#10b981') : '#476b78';
+
+        // Vertical feeder tap from busbar
+        ctx.strokeStyle = on ? col : '#18404d'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx + bw * 0.5, busY); ctx.lineTo(bx + bw * 0.5, bankTop + 26); ctx.stroke();
+
+        // Card
+        ctx.fillStyle = on ? 'rgba(0, 48, 60, 0.92)' : 'rgba(0, 26, 34, 0.85)';
+        ctx.strokeStyle = col; ctx.lineWidth = on ? 2 : 1.2;
+        ctx.beginPath(); ctx.roundRect(bx, bankTop + 14, bw, 164, 8); ctx.fill(); ctx.stroke();
+
+        // Step Header & Rating
+        ctx.fillStyle = '#e2f1f6'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`K${idx + 1}`, bx + bw * 0.5, bankTop + 31);
+        ctx.fillStyle = on ? col : '#9ec0cc'; ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillText(`${kvar}`, bx + bw * 0.5, bankTop + 49);
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.fillText('kVAR', bx + bw * 0.5, bankTop + 61);
+
+        // Detuned Reactor Coil Symbol (on/bypassed)
+        ctx.strokeStyle = S.apfc.detuned ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let r = 0; r < 3; r++) ctx.arc(bx + bw * 0.5 - 8 + r * 8, bankTop + 80, 4, Math.PI, 0);
+        ctx.stroke();
+
+        // Cylindrical Capacitor Can Body
+        ctx.fillStyle = on ? col : '#0f303b'; ctx.strokeStyle = '#00161d'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(bx + bw * 0.24, bankTop + 94, bw * 0.52, 54, 6); ctx.fill(); ctx.stroke();
+
+        // Status Pill
+        ctx.fillStyle = on ? '#00161d' : '#9ec0cc'; ctx.font = '700 9px "JetBrains Mono", monospace';
+        ctx.fillText(on ? 'ON' : 'OFF', bx + bw * 0.5, bankTop + 125);
+        ctx.fillStyle = on ? col : '#6c98a7';
+        ctx.fillText(S.apfc.detuned ? '7% L' : 'BYP', bx + bw * 0.5, bankTop + 167);
+
+        S.apfc.hitCont.push({ idx, x: bx, y: bankTop + 14, w: bw, h: 164 });
+      });
+
+      // Bottom Section: Detuned Reactor Switch Block + Real-Time Line Current / Harmonic Waveform
+      const wy = bankTop + 194, wh = Math.max(120, H - wy - 44);
+      const rBoxW = 195;
+      ctx.fillStyle = S.apfc.detuned ? 'rgba(56, 189, 248, 0.14)' : 'rgba(244, 63, 94, 0.16)';
+      ctx.strokeStyle = S.apfc.detuned ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(xL, wy, rBoxW, wh, 8); ctx.fill(); ctx.stroke();
+      S.apfc.hitReactor = { x: xL, y: wy, w: rBoxW, h: wh };
+      ctx.textAlign = 'left'; ctx.fillStyle = '#f0fdfa'; ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText('7% DETUNED REACTORS', xL + 12, wy + 22);
+      ctx.fillStyle = S.apfc.detuned ? '#34d399' : '#fda4af';
+      ctx.fillText(S.apfc.detuned ? 'STATE: ENGAGED (189 Hz)' : 'STATE: BYPASSED (250 Hz!)', xL + 12, wy + 42);
+      ctx.fillStyle = '#a5c7d3'; ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillText(`VFD Harmonic Load: ${S.apfc.vfdHarmPct}%`, xL + 12, wy + 62);
+      ctx.fillText(`C_Δ = ${ap.cDeltaUF.toFixed(0)} µF / phase`, xL + 12, wy + 80);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(ap.resonanceRisk ? '5TH HARMONIC RESONANCE!' : '[Click Box to Toggle]', xL + 12, wy + 102);
+
+      // Harmonic Oscilloscope Pane
+      const ox = xL + rBoxW + 12, ow = Math.max(200, xR - ox);
+      ctx.fillStyle = '#02171f'; ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(ox, wy, ow, wh, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#a5c7d3'; ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(`LINE CURRENT WAVEFORM & HARMONIC DISTORTION (THD_i = ${ap.thdPct.toFixed(1)}%)`, ox + 12, wy + 20);
+
+      const cy = wy + wh * 0.60, amp = wh * 0.28;
+      // Reference Voltage (Dashed Cyan)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const u = i / 140, x = ox + 16 + u * (ow - 32), y = cy - Math.sin(u * Math.PI * 4) * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // Compensated Current Wave (with phase shift + 5th harmonic ripple!)
+      const phiRad = Math.acos(ap.pfAct) * (ap.leading ? -1 : 1);
+      const h5Amp = ap.thdPct / 100;
+      ctx.strokeStyle = ap.resonanceRisk ? '#f43f5e' : ap.leading ? '#fbbf24' : '#34d399';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const u = i / 160, th = u * Math.PI * 4;
+        const val = Math.sin(th - phiRad) + h5Amp * Math.sin(5 * th) + h5Amp * 0.35 * Math.sin(7 * th);
+        const x = ox + 16 + u * (ow - 32), y = cy - clamp(val, -1.45, 1.45) * amp * 0.85;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSankeyScene(ctx, W, H, sk) {
+      ctx.save();
+      S.sankey.hitNodes = [];
+      const xL = 62, xR = W - 26, span = xR - xL;
+      const topY = 82, botY = H - 44, stageH = Math.max(240, botY - topY);
+
+      // Header Status (cleared well inside span & away from right cam-hud)
+      const sBoxW = Math.min(540, Math.max(320, span - 210));
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.90)'; ctx.strokeStyle = sk.eta >= 68 ? '#34d399' : '#0c4d61'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, sBoxW, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`SANKEY: In ${sk.eTotalIn.toFixed(0)} kW = Useful ${sk.eUseful.toFixed(0)} kW + Loss ${sk.eTotalLoss.toFixed(0)} kW`, 68, 32);
+      ctx.fillStyle = sk.eta >= 68 ? '#34d399' : '#fbbf24';
+      ctx.fillText(`η = ${sk.eta.toFixed(1)}% · Pump -${sk.pumpDropPct.toFixed(1)}% · Saved ${sk.savedKW.toFixed(0)} kW`, 68, 50);
+
+      // 3 Sankey Columns: Inputs -> Systems -> Useful + Losses (strict proportional px widths!)
+      const col1X = xL + 16, col2X = xL + span * 0.33, col3X = xL + span * 0.75, nodeW = 24;
+      const pxPerKW = (stageH - 64) / Math.max(700, sk.eTotalIn);
+
+      // Helper for ribbon curve between two vertical intervals
+      function drawRibbon(x1, y1, h1, x2, y2, h2, color, animSpeed = 1) {
+        if (h1 < 1 || h2 < 1) return;
+        const cx1 = x1 + (x2 - x1) * 0.45, cx2 = x1 + (x2 - x1) * 0.55;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo(cx1, y1, cx2, y2, x2, y2);
+        ctx.lineTo(x2, y2 + h2);
+        ctx.bezierCurveTo(cx2, y2 + h2, cx1, y1 + h1, x1, y1 + h1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Moving flow droplets strictly inside ribbon
+        const t = (S.sankey.flowPhase * animSpeed) % 1;
+        const bx = (1-t)*(1-t)*(1-t)*x1 + 3*(1-t)*(1-t)*t*cx1 + 3*(1-t)*t*t*cx2 + t*t*t*x2;
+        const byTop = (1-t)*(1-t)*(1-t)*y1 + 3*(1-t)*(1-t)*t*y1 + 3*(1-t)*t*t*y2 + t*t*t*y2;
+        const byH = h1 + (h2 - h1) * t;
+        ctx.fillStyle = 'rgba(240, 253, 250, 0.55)';
+        ctx.beginPath(); ctx.arc(bx, byTop + byH * 0.5, Math.min(4, Math.max(1.8, byH * 0.16)), 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Col 1 Heights & Y
+      const hGrid = sk.eGrid * pxPerKW, hFuel = sk.eFuel * pxPerKW;
+      const yGrid = topY + 18, yFuel = yGrid + hGrid + 18;
+
+      // Col 2 Systems (Pumps/VFD, Motors/Air, Lighting, Steam Boiler)
+      const hPump = sk.pumpElec * pxPerKW, hMotor = sk.motorElec * pxPerKW, hLight = sk.lightElec * pxPerKW, hBoiler = sk.eFuel * pxPerKW;
+      const yPump = topY + 6;
+      const yMotor = yPump + hPump + 12;
+      const yLight = yMotor + hMotor + 12;
+      const yBoiler = yLight + hLight + 14;
+
+      // Col 3 Output & Losses
+      const hUseful = sk.eUseful * pxPerKW;
+      const hAir = sk.airLeakLoss * pxPerKW, hFlue = sk.flueLoss * pxPerKW;
+      const hOther = (sk.pumpThrotLoss + sk.motorLoss + sk.lightLoss + sk.radLoss) * pxPerKW;
+      const yUseful = topY + 6;
+      const yAir = yUseful + hUseful + 14;
+      const yFlue = yAir + hAir + 10;
+      const yOther = yFlue + hFlue + 10;
+
+      // Ribbons Col1 -> Col2
+      let gy = yGrid;
+      drawRibbon(col1X + nodeW, gy, hPump, col2X, yPump, hPump, 'rgba(56, 189, 248, 0.34)', 1.2); gy += hPump;
+      drawRibbon(col1X + nodeW, gy, hMotor, col2X, yMotor, hMotor, 'rgba(56, 189, 248, 0.30)', 1.0); gy += hMotor;
+      drawRibbon(col1X + nodeW, gy, hLight, col2X, yLight, hLight, 'rgba(56, 189, 248, 0.28)', 0.9);
+      drawRibbon(col1X + nodeW, yFuel, hBoiler, col2X, yBoiler, hBoiler, 'rgba(251, 146, 60, 0.34)', 1.1);
+
+      // Ribbons Col2 -> Col3 Useful Work + Quantified Losses
+      let uy = yUseful;
+      const uP = sk.uPump * pxPerKW, uM = sk.uMotor * pxPerKW, uL = sk.uLight * pxPerKW, uS = sk.uSteam * pxPerKW;
+      drawRibbon(col2X + nodeW, yPump, uP, col3X, uy, uP, 'rgba(52, 211, 153, 0.45)', 1.3); uy += uP;
+      drawRibbon(col2X + nodeW, yMotor, uM, col3X, uy, uM, 'rgba(52, 211, 153, 0.42)', 1.1); uy += uM;
+      drawRibbon(col2X + nodeW, yLight, uL, col3X, uy, uL, 'rgba(52, 211, 153, 0.40)', 1.0); uy += uL;
+      drawRibbon(col2X + nodeW, yBoiler, uS, col3X, uy, uS, 'rgba(52, 211, 153, 0.45)', 1.1);
+
+      // Loss Ribbons
+      let oy = yOther;
+      const lP = sk.pumpThrotLoss * pxPerKW, lM = sk.motorLoss * pxPerKW, lL = sk.lightLoss * pxPerKW, lR = sk.radLoss * pxPerKW;
+      drawRibbon(col2X + nodeW, yPump + uP, lP, col3X, oy, lP, 'rgba(244, 63, 94, 0.34)', 0.8); oy += lP;
+      drawRibbon(col2X + nodeW, yMotor + uM, sk.airLeakLoss * pxPerKW, col3X, yAir, hAir, 'rgba(251, 191, 36, 0.42)', 1.0);
+      drawRibbon(col2X + nodeW, yMotor + uM + hAir, lM, col3X, oy, lM, 'rgba(244, 63, 94, 0.36)', 0.8); oy += lM;
+      drawRibbon(col2X + nodeW, yLight + uL, lL, col3X, oy, lL, 'rgba(244, 63, 94, 0.30)', 0.8); oy += lL;
+      drawRibbon(col2X + nodeW, yBoiler + uS, hFlue, col3X, yFlue, hFlue, 'rgba(244, 63, 94, 0.45)', 1.2);
+      drawRibbon(col2X + nodeW, yBoiler + uS + hFlue, lR, col3X, oy, lR, 'rgba(251, 146, 60, 0.36)', 0.7);
+
+      // Draw Nodes & Register Clickable ECM Toggles
+      const drawNode = (x, y, h, col, title, sub, clickKey = null) => {
+        const hh = Math.max(16, h);
+        ctx.fillStyle = col; ctx.strokeStyle = '#00161d'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(x, y, nodeW, hh, 5); ctx.fill(); ctx.stroke();
+        const tx = x + nodeW + 7;
+        ctx.textAlign = 'left';
+        if (hh < 26) {
+          ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText(`${title} (${sub})`, tx, y + 12);
+        } else {
+          ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText(title, tx, y + 12);
+          ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.fillText(sub, tx, y + 24);
+        }
+        if (clickKey) S.sankey.hitNodes.push({ key: clickKey, x: x - 4, y: y - 2, w: 180, h: Math.max(26, hh + 4) });
+      };
+
+      drawNode(col1X, yGrid, hGrid, '#38bdf8', `GRID ELEC`, `${sk.eGrid.toFixed(0)} kW`);
+      drawNode(col1X, yFuel, hFuel, '#fb923c', `BOILER FUEL`, `${sk.eFuel.toFixed(0)} kW`);
+
+      drawNode(col2X, yPump, hPump, S.sankey.vfdPump ? '#34d399' : '#38bdf8', `Pumps [${S.sankey.vfdPump ? 'VFD ON' : 'THROT'}]`, `${sk.pumpElec.toFixed(0)} kW`, 'vfdPump');
+      drawNode(col2X, yMotor, hMotor, S.sankey.ie3Motor ? '#34d399' : '#38bdf8', `Motors & Air [${S.sankey.ie3Motor ? 'IE3 ON' : 'IE1'}]`, `${sk.motorElec.toFixed(0)} kW · Click IE3`, 'ie3Motor');
+      drawNode(col2X, yLight, hLight, S.sankey.ledLighting ? '#34d399' : '#38bdf8', `Lighting [${S.sankey.ledLighting ? 'LED ON' : 'T8'}]`, `${sk.lightElec.toFixed(0)} kW`, 'ledLighting');
+      drawNode(col2X, yBoiler, hBoiler, S.sankey.economizer ? '#34d399' : '#fb923c', `Boiler [${S.sankey.economizer ? 'ECON ON' : 'STD'}]`, `${sk.eFuel.toFixed(0)} kW · Click Econ`, 'economizer');
+
+      drawNode(col3X, yUseful, hUseful, '#34d399', `USEFUL WORK`, `${sk.eUseful.toFixed(0)} kW (${sk.eta.toFixed(1)}%)`);
+      drawNode(col3X, yAir, hAir, S.sankey.airLeaks ? '#34d399' : '#fbbf24', `Air Leaks [${S.sankey.airLeaks ? 'SEALED' : '18%'}]`, `${sk.airLeakLoss.toFixed(0)} kW`, 'airLeaks');
+      drawNode(col3X, yFlue, hFlue, '#f43f5e', `Flue Gas Loss`, `${sk.flueLoss.toFixed(0)} kW · ${(sk.flueLoss/10).toFixed(0)}%`);
+      drawNode(col3X, yOther, hOther, '#fb7185', `Core/Throt/Rad`, `${(sk.pumpThrotLoss + sk.motorLoss + sk.lightLoss + sk.radLoss).toFixed(0)} kW`);
+      ctx.restore();
+    }
+
+    function drawFinanceScene(ctx, W, H, fn) {
+      ctx.save();
+      S.fin.hitCards = [];
+      const xL = 56, xR = W - 24, span = xR - xL;
+
+      // Top Summary Banner
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.90)'; ctx.strokeStyle = fn.withinBudget ? '#34d399' : '#f43f5e'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(520, span - 210), 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`PORTFOLIO: ₹${fn.capexLakh.toFixed(2)}L / ₹${S.fin.budgetLakh.toFixed(1)}L · Save ₹${(fn.totalSavings/1e5).toFixed(2)}L/yr · SPP ${fn.spp.toFixed(2)}y`, 68, 32);
+      ctx.fillStyle = fn.npv > 0 ? '#34d399' : '#f43f5e';
+      ctx.fillText(`NPV @ ${S.fin.discountPct}% = ₹${Math.round(fn.npv).toLocaleString()} · IRR ${fn.irr.toFixed(1)}% · CO2 ${fn.co2Tonnes.toFixed(1)} t/yr`, 68, 50);
+
+      // Budget Utilization Progress Meter (clean text above slim progress bar)
+      const my = 72;
+      const pct = clamp(fn.capexLakh / Math.max(1, S.fin.budgetLakh), 0, 1.35);
+      ctx.fillStyle = '#041f28'; ctx.strokeStyle = fn.withinBudget ? '#0c4d61' : '#f43f5e'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(xL, my, span, 34, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`CAPEX BUDGET: ₹${fn.capexLakh.toFixed(2)}L / ₹${S.fin.budgetLakh.toFixed(2)}L ${fn.withinBudget ? '[WITHIN LIMIT]' : '[OVER BUDGET!]'} · kWh Cut: ${fn.intensityCutPct.toFixed(1)}%`, xL + 12, my + 14);
+      ctx.fillStyle = '#0f303b'; ctx.fillRect(xL + 12, my + 21, span - 24, 7);
+      ctx.fillStyle = fn.withinBudget ? '#34d399' : '#f43f5e';
+      ctx.fillRect(xL + 12, my + 21, Math.min(span - 24, (span - 24) * Math.min(1, pct)), 7);
+
+      // Clickable 6-Card ECM Matrix (2x3 grid)
+      const list = Object.values(ECM_LIST);
+      const gy0 = 114, gh = Math.max(180, H - gy0 - 115);
+      const cols = 3, rows = 2, cw = (span - 16) / cols, ch = (gh - 10) / rows;
+      list.forEach((ecm, idx) => {
+        const c = idx % cols, r = Math.floor(idx / cols);
+        const cx = xL + c * (cw + 8), cy = gy0 + r * (ch + 8);
+        const on = !!S.fin.selected[ecm.id];
+        const disc = S.fin.discountPct / 100;
+        let pv = 0; for (let t = 1; t <= ecm.life; t++) pv += ecm.savings / Math.pow(1 + disc, t);
+        const npv = pv - ecm.capex, spp = ecm.capex / ecm.savings;
+        ctx.fillStyle = on ? 'rgba(0, 52, 65, 0.94)' : 'rgba(0, 24, 32, 0.85)';
+        ctx.strokeStyle = on ? '#34d399' : '#0c4d61'; ctx.lineWidth = on ? 2 : 1.2;
+        ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 8); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = on ? '#34d399' : '#9ec0cc'; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(on ? '[ACTIVE ECM]' : '[CLICK ADD]', cx + 10, cy + 18);
+        ctx.fillStyle = '#f0fdfa'; ctx.font = '700 11px "Inter", sans-serif';
+        ctx.fillText(ecm.name, cx + 10, cy + 36);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`Capex: ₹${(ecm.capex/1e5).toFixed(2)}L | Save: ₹${(ecm.savings/1e5).toFixed(2)}L/yr`, cx + 10, cy + 56);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`SPP: ${spp.toFixed(2)} yr · Life: ${ecm.life} yr`, cx + 10, cy + 74);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`NPV: +₹${(npv/1e5).toFixed(2)}L`, cx + 10, cy + 92);
+
+        S.fin.hitCards.push({ id: ecm.id, x: cx, y: cy, w: cw, h: ch });
+      });
+
+      // Bottom HT Tariff MD Ceiling Gauge (Contracted 500 kVA vs Billable kVA)
+      const hy = gy0 + gh + 10, hh = Math.max(54, H - hy - 42);
+      ctx.fillStyle = '#031c25'; ctx.strokeStyle = fn.excessKVA > 0 ? '#f43f5e' : '#34d399'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(xL, hy, span, hh, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillText(`HT TARIFF MD: ${fn.billableKVA.toFixed(1)} / ${S.fin.contractKVA} kVA · Stagger -${S.fin.staggerLoadKW} kW · ${fn.excessKVA > 0 ? '2x PENALTY ₹' + Math.round(fn.excessPenalty).toLocaleString() : 'NO EXCESS MD PENALTY'} · Bill ₹${Math.round(fn.monthlyBill/1000).toLocaleString()}k/mo`, xL + 12, hy + 22);
+      const mdFrac = clamp(fn.billableKVA / 700, 0, 1), ceilFrac = clamp(S.fin.contractKVA / 700, 0, 1);
+      ctx.fillStyle = '#0f303b'; ctx.fillRect(xL + 12, hy + 32, span - 24, 12);
+      ctx.fillStyle = fn.excessKVA > 0 ? '#f43f5e' : '#34d399';
+      ctx.fillRect(xL + 12, hy + 32, (span - 24) * mdFrac, 12);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(xL + 12 + (span - 24) * ceilFrac, hy + 28); ctx.lineTo(xL + 12 + (span - 24) * ceilFrac, hy + 48); ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderMainCanvas() {
+      const c = $('eca-canvas'); if (!c) return;
+      const ctx = c.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = c.width / dpr, H = c.height / dpr;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+      drawEngineeringGrid(ctx, W, H);
+
+      if (S.pillar === 'apfc') drawApfcScene(ctx, W, H, solveAPFC());
+      else if (S.pillar === 'sankey') drawSankeyScene(ctx, W, H, solveSankey());
+      else drawFinanceScene(ctx, W, H, solveFinancial());
+      ctx.restore();
+    }
+
+    /* ── Right-Pane Engineering Plots (#plot-canvas) ──────────────────────── */
+    function renderPlotCanvas() {
+      const p = $('plot-canvas'); if (!p) return;
+      const ctx = p.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = p.width / dpr, H = p.height / dpr;
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+
+      const pad = { l: 44, r: 22, t: 22, b: 30 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      if (S.plotType === 'triangle') {
+        const ap = solveAPFC();
+        $('plot-unit').textContent = `Qc = ${ap.QcReq.toFixed(1)} kVAR`;
+        const maxVal = Math.max(S.apfc.P * 1.15, Math.abs(ap.Q1) * 1.2, Math.abs(ap.Qnet) * 1.2, 100);
+        const scale = Math.min(pw * 0.72, ph * 0.76) / maxVal;
+        const ox = pad.l + 18, oy = ap.leading ? pad.t + ph * 0.62 : pad.t + ph * 0.85;
+        const pEnd = ox + S.apfc.P * scale;
+        const q1Y = oy - ap.Q1 * scale, q2Y = oy - ap.Qnet * scale;
+
+        // Grid axes
+        ctx.strokeStyle = 'rgba(20, 116, 145, 0.25)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(ox, pad.t); ctx.lineTo(ox, H - pad.b); ctx.stroke();
+        // P vector
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pEnd, oy); ctx.stroke();
+        // S1 Initial (Dashed Crimson)
+        ctx.setLineDash([5, 4]); ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pEnd, q1Y); ctx.stroke();
+        ctx.setLineDash([]);
+        // S2 Final
+        ctx.strokeStyle = ap.leading ? '#fbbf24' : '#34d399'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pEnd, q2Y); ctx.stroke();
+        // Qc vertical compensation
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(pEnd, q1Y); ctx.lineTo(pEnd, q2Y); ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8'; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`P = ${S.apfc.P} kW`, ox + 10, oy + 15);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillText(`S1=${ap.S1.toFixed(0)} kVA (${S.apfc.pf1})`, ox + 12, Math.max(16, q1Y + 8));
+        ctx.fillStyle = ap.leading ? '#fbbf24' : '#34d399';
+        ctx.fillText(`S2=${ap.S2.toFixed(0)} kVA (${ap.pfAct.toFixed(2)}${ap.leading ? ' LEAD' : ''})`, ox + 12, clamp(q2Y + (ap.leading ? 14 : -8), 16, H - 12));
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(`Qc=${ap.Qsw}kVAR`, pEnd + 6, clamp((q1Y + q2Y) * 0.5, 22, H - 18));
+      } else if (S.plotType === 'cashflow') {
+        const fn = solveFinancial();
+        $('plot-unit').textContent = `SPP ${fn.spp.toFixed(2)} yr · IRR ${fn.irr.toFixed(1)}%`;
+        const maxAbs = Math.max(fn.totalCapex, ...fn.cashCurve.map(d => Math.abs(d.cum)), 100000);
+        const yZero = pad.t + ph * 0.45;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad.l, yZero); ctx.lineTo(W - pad.r, yZero); ctx.stroke();
+        const barW = Math.max(10, pw / fn.cashCurve.length - 6);
+        fn.cashCurve.forEach((pt, idx) => {
+          const x = pad.l + (idx / Math.max(1, fn.cashCurve.length - 1)) * (pw - barW);
+          const bh = clamp((pt.cum / maxAbs) * (ph * 0.42), -ph * 0.40, ph * 0.48);
+          ctx.fillStyle = pt.cum >= 0 ? '#34d399' : '#f43f5e';
+          ctx.fillRect(x, pt.cum >= 0 ? yZero - bh : yZero, barW, Math.abs(bh));
+          if (idx % 2 === 0 || idx === fn.cashCurve.length - 1) {
+            ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.fillText(`Y${pt.yr}`, x, H - 10);
+          }
+        });
+        ctx.fillStyle = '#34d399'; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`NPV = ₹${Math.round(fn.npv).toLocaleString()} (Break-even ${fn.spp.toFixed(2)} yr)`, pad.l, 16);
+      } else {
+        const sk = solveSankey();
+        $('plot-unit').textContent = `Flow ${S.sankey.flowPct}% (${sk.pumpDropPct.toFixed(0)}% Cut)`;
+        ctx.strokeStyle = 'rgba(20, 116, 145, 0.25)'; ctx.strokeRect(pad.l, pad.t, pw, ph);
+        // Throttled curve (slow linear/mild drop) vs VFD Cubic Affinity Curve
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const f = i / 50, x = pad.l + f * pw, y = pad.t + ph - (0.35 + 0.65 * f) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const f = i / 50, x = pad.l + f * pw, y = pad.t + ph - (f * f * f) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const curF = S.sankey.flowPct / 100;
+        const cx = pad.l + curF * pw, cy = pad.t + ph - Math.pow(curF, 3) * ph;
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f43f5e'; ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText('Damper Throttled (Q/Q0)', pad.l + 8, pad.t + 16);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`VFD Cube Law (N/N0)³ = ${(Math.pow(curF, 3)*100).toFixed(1)}% kW`, pad.l + 8, pad.t + 32);
+      }
+      ctx.restore();
+    }
+
+    /* ── Parameter Controls, Presets & Metrics ────────────────────────────── */
+    function sliderHtml(id, label, val, min, max, step) {
+      return `<div class="slider-row">
+        <label for="${id}">${label}</label>
+        <input type="number" id="${id}" value="${val}" min="${min}" max="${max}" step="${step}">
+        <input type="range" id="${id}-rng" value="${val}" min="${min}" max="${max}" step="${step}" aria-label="${label}">
+      </div>`;
+    }
+    function bindSlider(id, setter) {
+      const n = $(id), r = $(id + '-rng'); if (!n || !r) return;
+      const onChg = v => { const val = parseFloat(v); if (isNaN(val)) return; setter(val); n.value = val; r.value = val; updateUI(); };
+      n.oninput = e => onChg(e.target.value); r.oninput = e => onChg(e.target.value);
+    }
+
+    function renderControls() {
+      const pc = $('params-container'), tray = $('left-tray');
+      if (S.pillar === 'apfc') {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Plant Load &amp; APFC Settings</h4>
+          ${sliderHtml('ap-P', 'Active Load P (kW)', S.apfc.P, 40, 1000, 10)}
+          ${sliderHtml('ap-pf1', 'Initial PF cos φ1', S.apfc.pf1, 0.55, 0.95, 0.01)}
+          ${sliderHtml('ap-pf2', 'Target PF cos φ2', S.apfc.pf2, 0.85, 1.00, 0.01)}
+          ${sliderHtml('ap-vfd', 'VFD Harmonic Load (%)', S.apfc.vfdHarmPct, 0, 30, 1)}
+        </div>`;
+        bindSlider('ap-P', v => S.apfc.P = v);
+        bindSlider('ap-pf1', v => S.apfc.pf1 = clamp(v, 0.55, 0.95));
+        bindSlider('ap-pf2', v => S.apfc.pf2 = clamp(v, 0.85, 1.00));
+        bindSlider('ap-vfd', v => S.apfc.vfdHarmPct = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">Load Presets:</span>
+          <button class="pill sm" id="pre-caseA" type="button">Case A (400 kW, 0.72&rarr;0.98)</button>
+          <button class="pill sm" id="pre-lab1" type="button">Lab 1 (250 kW, 0.75&rarr;0.96)</button>
+          <button class="pill sm" id="pre-night" type="button">Night Trap (60 kW Fixed 200kVAR)</button>
+        </div>`;
+        $('pre-caseA').onclick = () => { Object.assign(S.apfc, { P: 400, pf1: 0.72, pf2: 0.98, auto: true, detuned: true, vfdHarmPct: 14 }); renderControls(); updateUI(); playTone(600, 0.05); };
+        $('pre-lab1').onclick  = () => { Object.assign(S.apfc, { P: 250, pf1: 0.75, pf2: 0.96, auto: true, detuned: true }); renderControls(); updateUI(); playTone(560, 0.05); };
+        $('pre-night').onclick = () => { Object.assign(S.apfc, { P: 60, pf1: 0.80, pf2: 0.98, auto: false, manualMask: [false,false,false,false,false,false,true,true] }); renderControls(); updateUI(); playTone(360, 0.06); };
+      } else if (S.pillar === 'sankey') {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Sankey Plant Energy &amp; VFD Flow</h4>
+          ${sliderHtml('sk-flow', 'Pump/Fan Flow Rate (%)', S.sankey.flowPct, 40, 100, 5)}
+        </div>`;
+        bindSlider('sk-flow', v => S.sankey.flowPct = v);
+
+        const ecmBtns = [
+          ['vfdPump', 'VFD Pumps/Fans'], ['airLeaks', 'Arrest Air Leaks'], ['ie3Motor', 'IE3/IE4 Motors'], ['economizer', 'Boiler Economizer'], ['ledLighting', 'LED Retrofit']
+        ];
+        tray.innerHTML = `<div class="tray-group"><span class="tray-label">ECM Toggles:</span>` +
+          ecmBtns.map(([k, lbl]) => `<button class="pill sm ${S.sankey[k] ? 'ok active' : ''}" data-ecm-s="${k}" type="button">${lbl}</button>`).join('') + `</div>`;
+        tray.querySelectorAll('[data-ecm-s]').forEach(b => b.onclick = () => {
+          const k = b.dataset.ecmS; S.sankey[k] = !S.sankey[k]; renderControls(); updateUI(); playContactorClunk(S.sankey[k]);
+        });
+      } else {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>HT Tariff &amp; Discounted Cash-Flow</h4>
+          ${sliderHtml('fn-r', 'Discount Rate r (%)', S.fin.discountPct, 6, 18, 1)}
+          ${sliderHtml('fn-b', 'Capex Budget (₹ Lakh)', S.fin.budgetLakh, 5, 40, 0.5)}
+          ${sliderHtml('fn-md', 'Contracted MD (kVA)', S.fin.contractKVA, 300, 800, 25)}
+          ${sliderHtml('fn-st', 'Load Stagger Shift (kW)', S.fin.staggerLoadKW, 0, 180, 10)}
+        </div>`;
+        bindSlider('fn-r', v => S.fin.discountPct = v);
+        bindSlider('fn-b', v => S.fin.budgetLakh = v);
+        bindSlider('fn-md', v => S.fin.contractKVA = v);
+        bindSlider('fn-st', v => S.fin.staggerLoadKW = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">Audit Financial Scenarios:</span>
+          <button class="pill sm" id="pre-caseB" type="button">Case B: APFC (₹4.5L &rarr; ₹7.2L/yr)</button>
+          <button class="pill sm" id="pre-led" type="button">Compare: LED (1.1yr)</button>
+          <button class="pill sm" id="pre-solar" type="button">Compare: Solar PV (4.2yr NPV)</button>
+        </div>`;
+        $('pre-caseB').onclick = () => { S.fin.preset = 'caseB'; S.fin.useOverrideLife = true; S.fin.lifeOverride = 10; S.fin.discountPct = 10; S.fin.selected = { apfc:true, vfd:false, air:false, economizer:false, led:false, solar:false }; renderControls(); updateUI(); };
+        $('pre-led').onclick   = () => { S.fin.preset = 'led'; S.fin.useOverrideLife = false; S.fin.discountPct = 10; S.fin.selected = { apfc:false, vfd:false, air:false, economizer:false, led:true, solar:false }; renderControls(); updateUI(); };
+        $('pre-solar').onclick = () => { S.fin.preset = 'solar'; S.fin.useOverrideLife = false; S.fin.discountPct = 10; S.fin.selected = { apfc:false, vfd:false, air:false, economizer:false, led:false, solar:true }; renderControls(); updateUI(); };
+      }
+    }
+
+    function updateMetricsAndProofs() {
+      const sb = $('right-status-banner'), mg = $('metrics-grid');
+      if (S.pillar === 'apfc') {
+        const ap = solveAPFC();
+        $('sim-top-badge').textContent = `APFC ${S.apfc.auto ? 'AUTO' : 'MAN'} · P=${S.apfc.P} kW · ${S.apfc.pf1} → ${ap.pfAct.toFixed(3)} ${ap.leading ? 'LEAD' : 'LAG'}`;
+        sb.className = `status-banner ${ap.resonanceRisk || ap.leading ? 'fault' : ap.pfAct < 0.90 ? 'warn' : ''}`;
+        $('banner-msg').textContent = `Qc = ${ap.QcReq.toFixed(1)} kVAR (Switched: ${ap.Qsw} kVAR) · PF = ${ap.pfAct.toFixed(3)} ${ap.leading ? 'LEADING' : 'lag'}`;
+        $('banner-tag').textContent = ap.resonanceRisk ? '5TH HARMONIC TRIP' : ap.pfStatus;
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Required Qc (kVAR)</div><div class="metric-val ok">${ap.QcReq.toFixed(1)} → ${ap.Qsw} kVAR</div></div>
+          <div class="metric"><div class="metric-lbl">Apparent Relief ΔS</div><div class="metric-val">${ap.S1.toFixed(1)} → ${ap.S2.toFixed(1)} kVA (-${ap.dS.toFixed(1)})</div></div>
+          <div class="metric"><div class="metric-lbl">Line Current I1 → I2</div><div class="metric-val ok">${ap.I1.toFixed(1)} → ${ap.I2.toFixed(1)} A (-${ap.iDropPct.toFixed(1)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Distribution I²R Cut</div><div class="metric-val ok">-${ap.lossCutPct.toFixed(1)}% Copper Loss</div></div>
+          <div class="metric"><div class="metric-lbl">Delta Cap / Reactor</div><div class="metric-val">${ap.cDeltaUF.toFixed(0)} µF · f_r=${ap.frHz.toFixed(0)} Hz</div></div>
+          <div class="metric"><div class="metric-lbl">Harmonic THD / V-Rise</div><div class="metric-val ${ap.resonanceRisk || ap.leading ? 'bad' : 'ok'}">${ap.thdPct.toFixed(1)}% · +${ap.vRisePct.toFixed(1)}%V</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">IS 13340 Reactive Sizing</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Demand Relief &amp; Copper Losses</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`Q_c=${S.apfc.P}(\\tan\\phi_1-\\tan\\phi_2)=${ap.QcReq.toFixed(1)}\\text{ kVAR}`, $('qk-m'), { throwOnError: false });
+          katex.render(`\\Delta S=${ap.dS.toFixed(1)}\\text{ kVA},\\quad \\Delta P_{I^2R}=-${ap.lossCutPct.toFixed(1)}\\%`, $('fk-m'), { throwOnError: false });
+        }
+      } else if (S.pillar === 'sankey') {
+        const sk = solveSankey();
+        $('sim-top-badge').textContent = `Sankey η = ${sk.eta.toFixed(1)}% · Pump Drop -${sk.pumpDropPct.toFixed(1)}%`;
+        sb.className = `status-banner ${sk.eta >= 68 ? '' : 'warn'}`;
+        $('banner-msg').textContent = `Input ${sk.eTotalIn.toFixed(0)} kW = Useful ${sk.eUseful.toFixed(0)} kW + Loss ${sk.eTotalLoss.toFixed(0)} kW (η=${sk.eta.toFixed(1)}%)`;
+        $('banner-tag').textContent = sk.eta >= 68 ? 'TARGET ≥ 68% OK' : 'HIGH LOSSES';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Plant Efficiency η</div><div class="metric-val ${sk.eta >= 68 ? 'ok' : 'warn'}">${sk.eta.toFixed(1)}%</div></div>
+          <div class="metric"><div class="metric-lbl">Conserved Plant Input</div><div class="metric-val">${sk.eTotalIn.toFixed(0)} kW (Saved ${sk.savedKW.toFixed(0)} kW)</div></div>
+          <div class="metric"><div class="metric-lbl">Compressed Air Leaks</div><div class="metric-val ${sk.airLeakLoss > 50 ? 'bad' : 'ok'}">${sk.airLeakLoss.toFixed(0)} kW (${(sk.airLeakLoss/10).toFixed(1)}% base)</div></div>
+          <div class="metric"><div class="metric-lbl">Boiler Flue Gas Loss</div><div class="metric-val ${sk.flueLoss > 80 ? 'bad' : 'ok'}">${sk.flueLoss.toFixed(0)} kW (${(sk.flueLoss/10).toFixed(1)}% base)</div></div>
+          <div class="metric"><div class="metric-lbl">75kW Pump Electrical</div><div class="metric-val ok">${sk.pumpElec.toFixed(1)} kW (-${sk.pumpDropPct.toFixed(1)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Top-2 Losses Share</div><div class="metric-val">${((sk.airLeakLoss + sk.flueLoss)/sk.eTotalLoss * 100).toFixed(1)}% of Losses</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">First-Law Sankey Conservation</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Pump VFD Cube Law</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`\\eta=${sk.eta.toFixed(1)}\\%=\\frac{${sk.eUseful.toFixed(0)}}{${sk.eTotalIn.toFixed(0)}}`, $('qk-m'), { throwOnError: false });
+          katex.render(`\\left(\\frac{N_2}{N_1}\\right)^3 = (${(S.sankey.flowPct/100).toFixed(2)})^3 = ${Math.pow(S.sankey.flowPct/100, 3).toFixed(3)}`, $('fk-m'), { throwOnError: false });
+        }
+      } else {
+        const fn = solveFinancial();
+        $('sim-top-badge').textContent = `NPV ₹${Math.round(fn.npv).toLocaleString()} · SPP ${fn.spp.toFixed(2)} yr · CO2 ${fn.co2Tonnes.toFixed(1)} t`;
+        sb.className = `status-banner ${!fn.withinBudget || fn.excessKVA > 0 ? 'fault' : fn.npv > 0 ? '' : 'warn'}`;
+        $('banner-msg').textContent = `Capex ₹${(fn.totalCapex/1e5).toFixed(2)}L → Save ₹${(fn.totalSavings/1e5).toFixed(2)}L/yr · SPP=${fn.spp.toFixed(3)} yr (${(fn.spp*12).toFixed(1)} mo)`;
+        $('banner-tag').textContent = fn.npv > 0 ? (fn.withinBudget ? 'VIABLE + NPV' : 'OVER BUDGET') : 'LOW ROI';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Simple Payback (SPP)</div><div class="metric-val ok">${fn.spp.toFixed(3)} yr (${(fn.spp*12).toFixed(1)} mo)</div></div>
+          <div class="metric"><div class="metric-lbl">Annual ROI (%)</div><div class="metric-val ok">${fn.roi.toFixed(1)}%</div></div>
+          <div class="metric"><div class="metric-lbl">Net Present Value (NPV)</div><div class="metric-val ${fn.npv > 0 ? 'ok' : 'bad'}">₹${Math.round(fn.npv).toLocaleString()}</div></div>
+          <div class="metric"><div class="metric-lbl">Internal Rate (IRR)</div><div class="metric-val ok">${fn.irr.toFixed(1)}% (Hurdle ${S.fin.discountPct}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Annual CO2 Abated</div><div class="metric-val ok">${fn.co2Tonnes.toFixed(2)} Tonnes/yr</div></div>
+          <div class="metric"><div class="metric-lbl">Billable MD vs 500kVA</div><div class="metric-val ${fn.excessKVA > 0 ? 'bad' : 'ok'}">${fn.billableKVA.toFixed(1)} kVA (Bill ₹${Math.round(fn.monthlyBill/1000)}k)</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">Discounted Cash-Flow (NPV)</div><div id="qk-m"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">CEA Grid Carbon Abatement</div><div id="fk-m"></div>`;
+        if (window.katex) {
+          katex.render(`NPV=\\sum_{t=1}^{${fn.lifeEval}}\\frac{CF_t}{(1+${(S.fin.discountPct/100).toFixed(2)})^t}-${(fn.totalCapex/1e5).toFixed(2)}\\text{L}=₹${(fn.npv/1e5).toFixed(2)}\\text{L}`, $('qk-m'), { throwOnError: false });
+          katex.render(`\\text{CO}_2=${fn.totalKwhSaved}\\times 0.82\\times 10^{-3}=${fn.co2Tonnes.toFixed(2)}\\text{ t/yr}`, $('fk-m'), { throwOnError: false });
+        }
+      }
+    }
+
+    /* ── 9-Lab BEE Energy-Audit Challenge Engine ──────────────────────────── */
+    const LABS = [
+      {
+        title: 'Lab 1: Power Triangle & APFC kVAR Sizing (250 kW)',
+        track: 'Track 1 · Power Factor & APFC',
+        obj: 'Raise P=250 kW plant from cos φ1=0.75 to 0.96 lag in Auto APFC mode; verify line current drops ≥21% & copper loss drops ≥38%.',
+        load: () => { setPillar('apfc'); Object.assign(S.apfc, { P: 250, pf1: 0.75, pf2: 0.96, auto: false, manualMask: APFC_STEPS.map(() => false), detuned: true }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('apfc'); Object.assign(S.apfc, { P: 250, pf1: 0.75, pf2: 0.96, auto: true, detuned: true }); selectPlot('triangle'); renderControls(); updateUI(); },
+        checks: [
+          ['250 kW Load @ 0.75 → ≥0.96 lag compensated (~148–150 kVAR)', () => { const a = solveAPFC(); return S.pillar === 'apfc' && Math.abs(S.apfc.P - 250) < 5 && a.Qsw >= 145 && !a.leading && a.pfAct >= 0.955; }],
+          ['Line current cut ≥21.5% & I²R copper loss cut ≥38.5%', () => { const a = solveAPFC(); return a.iDropPct >= 21.5 && a.lossCutPct >= 38.5; }]
+        ],
+        proof: () => 'Qc = 250(0.882 − 0.292) = 147.6 → 150 kVAR cuts current by 22% and I²R losses by 39%!'
+      },
+      {
+        title: 'Lab 2: Leading PF Over-Compensation Trap (Night Shift)',
+        track: 'Track 1 · Power Factor & APFC',
+        obj: 'Fixed 200 kVAR during light 60 kW night load causes severe LEADING PF & overvoltage. Switch ON Auto APFC Mode to eliminate leading PF.',
+        load: () => { setPillar('apfc'); Object.assign(S.apfc, { P: 60, pf1: 0.80, pf2: 0.98, auto: false, manualMask: [false,false,false,false,false,false,true,true], detuned: true }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('apfc'); Object.assign(S.apfc, { P: 60, pf1: 0.80, pf2: 0.98, auto: true, detuned: true }); renderControls(); updateUI(); },
+        checks: [
+          ['60 kW Night-Shift Load configured without over-compensation', () => S.apfc.P <= 70 && !solveAPFC().leading],
+          ['Auto APFC trims steps down to ≤35 kVAR achieving lag PF ≥0.96', () => { const a = solveAPFC(); return S.apfc.auto && a.Qsw <= 35 && a.pfAct >= 0.96; }]
+        ],
+        proof: () => 'Auto APFC drops excess banks on light night load, preventing capacitive voltage rise!'
+      },
+      {
+        title: 'Lab 3: 5th Harmonic Resonance & 7% Detuned Reactors',
+        track: 'Track 1 · Harmonics & IS 13340',
+        obj: 'With 18% VFD harmonic load and bypassed reactors (resonance at 250 Hz), engage 7% Detuned Reactors (fr = 189 Hz) to drive THD < 10%.',
+        load: () => { setPillar('apfc'); Object.assign(S.apfc, { P: 400, pf1: 0.72, pf2: 0.98, auto: true, detuned: false, vfdHarmPct: 18 }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('apfc'); Object.assign(S.apfc, { P: 400, pf1: 0.72, pf2: 0.98, auto: true, detuned: true, vfdHarmPct: 18 }); renderControls(); updateUI(); },
+        checks: [
+          ['7% Detuned Reactors engaged (fr = 189 Hz below 5th harmonic)', () => S.apfc.detuned],
+          ['Harmonic resonance eliminated & THD ≤ 10%', () => { const a = solveAPFC(); return !a.resonanceRisk && a.thdPct <= 10.0; }]
+        ],
+        proof: () => '7% reactor inductance pulls tuning to 189 Hz, blocking 250 Hz 5th-harmonic magnification.'
+      },
+      {
+        title: 'Lab 4: Baseline Plant Sankey Loss Audit (46% Efficiency)',
+        track: 'Track 2 · Sankey Audit',
+        obj: 'Inspect the un-optimized 1000 kW industrial plant (46.0% η), observe top two losses (Flue Gas 22% & Air Leaks 18%), then seal Air Leaks.',
+        load: () => { setPillar('sankey'); Object.assign(S.sankey, { flowPct: 75, vfdPump: false, airLeaks: false, ie3Motor: false, economizer: false, ledLighting: false }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('sankey'); Object.assign(S.sankey, { flowPct: 75, vfdPump: false, airLeaks: true, ie3Motor: false, economizer: false, ledLighting: false }); renderControls(); updateUI(); },
+        checks: [
+          ['Air Leaks sealed (compressed air waste cut from 180 kW to ≤30 kW)', () => S.pillar === 'sankey' && solveSankey().airLeakLoss <= 30],
+          ['Overall Plant Efficiency raised cleanly ≥ 54%', () => solveSankey().eta >= 54.0]
+        ],
+        proof: () => 'Sealing compressed air leaks eliminates 156 kW baseline waste immediately at minimal cost.'
+      },
+      {
+        title: 'Lab 5: VFD Cube-Law Pump Retrofit (75% Flow, ≥50% Cut)',
+        track: 'Track 2 · VFD Affinity Laws',
+        obj: 'Switch the throttled 75 kW cooling pump running at 75% flow to VFD Drive control and verify ≥50% electrical pump power reduction.',
+        load: () => { setPillar('sankey'); Object.assign(S.sankey, { flowPct: 75, vfdPump: false, airLeaks: true, ie3Motor: false, economizer: false, ledLighting: false }); selectPlot('vfd'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('sankey'); Object.assign(S.sankey, { flowPct: 75, vfdPump: true }); selectPlot('vfd'); renderControls(); updateUI(); },
+        checks: [
+          ['VFD Pumps/Fans ECM active at ≤ 78% flow speed', () => S.sankey.vfdPump && S.sankey.flowPct <= 78],
+          ['Pump electric input slashed ≥ 50% vs damper throttling', () => solveSankey().pumpDropPct >= 50.0]
+        ],
+        proof: () => 'By P ∝ N³, cutting speed to 75% reduces pump input from 75 kW to 35 kW (−53.3%!).'
+      },
+      {
+        title: 'Lab 6: IE3 Motor & Waste-Heat Economizer (η ≥ 68%)',
+        track: 'Track 2 · Thermal + Drive Retrofit',
+        obj: 'Engage both IE3/IE4 Motor Upgrade and Boiler Flue-Gas Economizer atop existing pump/air fixes to drive Plant Efficiency η ≥ 68%.',
+        load: () => { setPillar('sankey'); Object.assign(S.sankey, { flowPct: 75, vfdPump: true, airLeaks: true, ie3Motor: false, economizer: false, ledLighting: false }); renderControls(); updateUI(); },
+        fix:  () => { setPillar('sankey'); Object.assign(S.sankey, { flowPct: 75, vfdPump: true, airLeaks: true, ie3Motor: true, economizer: true }); renderControls(); updateUI(); },
+        checks: [
+          ['IE3/IE4 Motors & Boiler Economizer ECMs both engaged', () => S.sankey.ie3Motor && S.sankey.economizer],
+          ['Overall Plant Efficiency η ≥ 68.0% achieved', () => solveSankey().eta >= 68.0]
+        ],
+        proof: () => 'Combined electrical & thermal waste recovery lifts overall factory η past 75%!'
+      },
+      {
+        title: 'Lab 7: Simple Payback vs Discounted NPV Trap',
+        track: 'Track 3 · Financial NPV/IRR',
+        obj: 'Compare fast 1.1-yr LED Retrofit (₹5.9L NPV) vs 4.2-yr Rooftop Solar PV (25-yr life): select Solar PV to capture superior lifetime NPV ≥ ₹18L.',
+        load: () => { setPillar('finance'); S.fin.preset = 'led'; S.fin.useOverrideLife = false; S.fin.discountPct = 10; S.fin.selected = { apfc:false, vfd:false, air:false, economizer:false, led:true, solar:false }; selectPlot('cashflow'); renderControls(); updateUI(); },
+        fix:  () => { setPillar('finance'); S.fin.preset = 'solar'; S.fin.useOverrideLife = false; S.fin.discountPct = 10; S.fin.selected = { apfc:false, vfd:false, air:false, economizer:false, led:false, solar:true }; selectPlot('cashflow'); renderControls(); updateUI(); },
+        checks: [
+          ['Rooftop Solar PV (25-yr asset) selected over short-life LED', () => S.fin.selected.solar && solveFinancial().irr > 20],
+          ['Positive NPV ≥ ₹18,00,000 exceeds 10% Hurdle Rate', () => solveFinancial().npv >= 1800000]
+        ],
+        proof: () => 'Despite 4.2-yr SPP vs 1.1-yr LED, 25-yr Solar PV yields ₹19.5L NPV — over 3× higher value!'
+      },
+      {
+        title: 'Lab 8: HT Tariff 500 kVA Demand Ceiling Relief',
+        track: 'Track 3 · Tariff Optimization',
+        obj: 'Plant draws 555.6 kVA (>500 kVA contract), paying 2× MD penalty. Apply Case A APFC (408 kVA ≤ 500 kVA) to eliminate all excess-MD penalties.',
+        load: () => { setPillar('finance'); Object.assign(S.apfc, { P: 400, pf1: 0.72, pf2: 0.98, auto: false, manualMask: APFC_STEPS.map(() => false) }); S.fin.contractKVA = 500; S.fin.staggerLoadKW = 0; renderControls(); updateUI(); },
+        fix:  () => { setPillar('finance'); Object.assign(S.apfc, { P: 400, pf1: 0.72, pf2: 0.98, auto: true }); S.fin.contractKVA = 500; renderControls(); updateUI(); },
+        checks: [
+          ['Billable demand brought ≤ 500 kVA Contract Ceiling', () => solveFinancial().billableKVA <= 500.0],
+          ['Zero HT Excess-Demand 2× Penalty slab incurred', () => solveFinancial().excessKVA === 0]
+        ],
+        proof: () => 'APFC cuts 555.6 → 408.0 kVA, eliminating the ₹21k/mo 2× excess demand penalty instantly!'
+      },
+      {
+        title: 'Lab 9: ₹15.0L Factory Audit Portfolio Optimization',
+        track: 'Track 3 · Certified BEE Audit',
+        obj: 'Assemble the highest-NPV portfolio within the ₹15.0 Lakh Capex Limit achieving ≥22% annual kWh intensity cut & maximum NPV ≥ ₹85L.',
+        load: () => { setPillar('finance'); S.fin.preset = 'portfolio'; S.fin.useOverrideLife = false; S.fin.discountPct = 10; S.fin.budgetLakh = 15.0; S.fin.selected = { apfc:false, vfd:false, air:false, economizer:false, led:false, solar:true }; renderControls(); updateUI(); },
+        fix:  () => { setPillar('finance'); S.fin.preset = 'portfolio'; S.fin.useOverrideLife = false; S.fin.discountPct = 10; S.fin.budgetLakh = 15.0; S.fin.selected = { apfc:true, vfd:true, air:true, economizer:true, led:false, solar:false }; renderControls(); updateUI(); },
+        checks: [
+          ['Capex stays strictly ≤ ₹15.0 Lakh Budget', () => { const fn = solveFinancial(); return fn.totalCapex > 0 && fn.withinBudget; }],
+          ['Energy Intensity Cut ≥ 22% & Portfolio NPV ≥ ₹85,00,000', () => { const fn = solveFinancial(); return fn.intensityCutPct >= 22 && fn.npv >= 8500000; }]
+        ],
+        proof: () => 'APFC + VFD + Air Leak + Economizer/IE3 fits inside ₹14.7L, slashing kWh 188k/yr & generating >₹1.1Cr NPV!'
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-tabs').innerHTML = LABS.map((_, i) => `<button class="lab-num ${i === S.activeLabIdx ? 'active' : ''} ${S.completedLabs.has(i) ? 'done' : ''}" data-li="${i}" type="button">${i + 1}${S.completedLabs.has(i) ? ' ✓' : ''}</button>`).join('');
+      $('lab-tabs').querySelectorAll('.lab-num').forEach(b => b.onclick = () => { S.activeLabIdx = +b.dataset.li; LABS[S.activeLabIdx].load(); playTone(540, 0.04); });
+      $('lab-track-badge').textContent = lab.track;
+      $('lab-title').textContent = lab.title;
+      $('lab-obj').textContent = lab.obj;
+      let allPass = true;
+      $('lab-checks').innerHTML = lab.checks.map(([lbl, fn]) => {
+        const ok = fn(); if (!ok) allPass = false;
+        return `<div class="check-row ${ok ? 'pass' : ''}"><span>${ok ? '✓' : '○'}</span><span>${lbl}</span></div>`;
+      }).join('');
+      if (allPass && !S.completedLabs.has(S.activeLabIdx)) { S.completedLabs.add(S.activeLabIdx); playChime(); addLog(`Passed ${lab.title}`, 'ok'); }
+      else if (allPass) S.completedLabs.add(S.activeLabIdx);
+      $('lab-proof').textContent = allPass ? lab.proof() : '';
+      const cnt = S.completedLabs.size, pct = Math.round((cnt / LABS.length) * 100);
+      const rank = cnt >= 8 ? 'BEE Energy Manager' : cnt >= 5 ? 'Senior Energy Auditor' : cnt >= 2 ? 'Audit Analyst' : 'Energy Trainee';
+      $('lab-score-text').textContent = `Score: ${pct}% · ${cnt} / 9 Cleared`;
+      $('hdr-progress').textContent = `Completed Audit Labs: ${cnt} / 9 · Rank: ${rank}`;
+    }
+
+    /* ── Observation Notebook Ledger & Seed Benchmarks ───────────────────── */
+    function renderLedger() {
+      $('ledger-body').innerHTML = S.ledger.map(r => `<tr><td>${r.m}</td><td>${r.p}</td><td style="color:#34d399;font-weight:700;">${r.res}</td><td>${r.cmp}</td><td>${r.st}</td></tr>`).join('');
+    }
+    function seedBenchmarks() {
+      S.ledger = [
+        { m: 'Benchmark Case A', p: '400 kW · 0.72→0.98', res: 'Qc=304.3 (305 kVAR)', cmp: 'ΔS=147.4kVA -46% I²R', st: 'CASE A REF' },
+        { m: 'Benchmark Case B', p: 'APFC ₹4.5L @ 10%,10y', res: '₹7.2L/yr · SPP 0.625y', cmp: 'NPV +₹39.74L (160% ROI)', st: 'CASE B REF' }
+      ];
+      renderLedger();
+    }
+    function logCurrentPoint(tag = 'CAPTURED') {
+      let r;
+      if (S.pillar === 'apfc') { const a = solveAPFC(); r = { m: 'APFC Panel', p: `${S.apfc.P}kW ${S.apfc.pf1}→${a.pfAct.toFixed(2)}`, res: `${a.Qsw} kVAR (-${a.lossCutPct.toFixed(0)}% I²R)`, cmp: `ΔS=${a.dS.toFixed(1)}kVA THD ${a.thdPct.toFixed(1)}%`, st: a.leading ? 'LEADING' : tag }; }
+      else if (S.pillar === 'sankey') { const sk = solveSankey(); r = { m: 'Sankey Audit', p: `Flow ${S.sankey.flowPct}%`, res: `η=${sk.eta.toFixed(1)}% (-${sk.savedKW.toFixed(0)}kW)`, cmp: `Flue ${sk.flueLoss.toFixed(0)} · Air ${sk.airLeakLoss.toFixed(0)}kW`, st: tag }; }
+      else { const fn = solveFinancial(); r = { m: 'Finance NPV', p: `Capex ₹${fn.capexLakh.toFixed(2)}L`, res: `SPP ${fn.spp.toFixed(2)}y · ₹${(fn.npv/1e5).toFixed(2)}L`, cmp: `IRR ${fn.irr.toFixed(1)}% · ${fn.co2Tonnes.toFixed(1)}t CO2`, st: tag }; }
+      S.ledger.unshift(r); renderLedger(); addLog(`Logged ${r.m}: ${r.res}`, 'ok');
+    }
+    function downloadBlob(name, text, mime) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click();
+    }
+
+    /* ── InkworksV2 3D Optical & Switchgear CAD Models ───────────────────── */
+    function syncCadTabs() { document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.cad === S.cad.view)); }
+
+    function buildApfc3dSpec() {
+      return {
+        id: 'apfc-panel', fig: 'Fig. 01',
+        title: '8-Step Detuned APFC Capacitor Bank Switchgear Cabinet',
+        caption: 'Transparent Access Enclosure · 8 Cylindrical Capacitor Cans · 7% Iron-Core Reactors · 3-Phase Copper Busbars',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [0, 1.35, 0], dir: [4.8, 3.2, 7.6], dist: 9.2, minDist: 4, maxDist: 22 },
+        instances: { label: 'Harmonic Cycle', short: 'Bank', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'reactor', label: S.apfc.detuned ? '7% Reactor: ON' : '7% Reactor: OFF', active: S.apfc.detuned,
+            onClick(btn) { setPillar('apfc'); S.apfc.detuned = !S.apfc.detuned; btn.classList.toggle('on', S.apfc.detuned); btn.textContent = S.apfc.detuned ? '7% Reactor: ON' : '7% Reactor: OFF'; updateUI(); playContactorClunk(S.apfc.detuned); } }
+        ],
+        degPerSec() { return 60; },
+        phases: [
+          { name: 'Busbar & CT Sensing', nick: 'CT Sense', key: 'SENSE', color: 'blue', text: 'CT measures lagging line current I1 and feeds reactive phase angle to the digital APFC relay.' },
+          { name: 'Sequential Bank Switching', nick: 'Contactor', key: 'SW', color: 'green', text: 'Electromagnetic contactors switch binary-weighted kVAR banks (5–100 kVAR) toward target 0.98 PF.' },
+          { name: '7% Detuned Harmonic Filter', nick: 'Detuned L', key: 'REACT', color: 'ochre', text: 'Iron-core series reactors tune resonant frequency to 189 Hz below the dangerous 250 Hz 5th harmonic.' }
+        ],
+        readouts() {
+          const a = solveAPFC();
+          return [
+            { label: 'Switched Qc', value: `${a.Qsw} kVAR`, cls: 'on' },
+            { label: 'Achieved PF', value: `${a.pfAct.toFixed(3)} ${a.leading ? 'LEAD' : 'LAG'}`, cls: a.leading ? 'hot' : 'on' },
+            { label: 'Apparent S2', value: `${a.S2.toFixed(1)} kVA`, cls: '' },
+            { label: 'Harmonic THD', value: `${a.thdPct.toFixed(1)}% (${a.frHz.toFixed(0)}Hz)`, cls: a.resonanceRisk ? 'hot' : '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Open-front Cutaway Cabinet Frame + Glass Ghost Door (all 8 cans visible!)
+          const cabBack = kit.part(new T.BoxGeometry(3.2, 2.7, 0.14), kit.M.dark); cabBack.position.set(0, 1.35, -0.78);
+          const cabL = kit.part(new T.BoxGeometry(0.14, 2.7, 1.36), kit.M.dark); cabL.position.set(-1.53, 1.35, -0.14);
+          const cabR = kit.part(new T.BoxGeometry(0.14, 2.7, 1.36), kit.M.dark); cabR.position.set(1.53, 1.35, -0.14);
+          const cabTop = kit.part(new T.BoxGeometry(3.2, 0.14, 1.36), kit.M.dark); cabTop.position.set(0, 2.63, -0.14);
+          const cabBot = kit.part(new T.BoxGeometry(3.2, 0.14, 1.36), kit.M.dark); cabBot.position.set(0, 0.07, -0.14);
+          root.add(cabBack, cabL, cabR, cabTop, cabBot);
+          const doorGlass = kit.ghost(new T.BoxGeometry(3.05, 2.48, 0.08)); doorGlass.position.set(0, 1.35, 0.62); ghostGrp.add(doorGlass);
+          // 3-Phase Copper Busbars along Top
+          const busGrp = new T.Group();
+          [-0.22, 0, 0.22].forEach(dz => {
+            const bar = kit.part(new T.BoxGeometry(2.8, 0.08, 0.08), kit.M.copper); bar.position.set(0, 2.38, dz); busGrp.add(bar);
+          });
+          root.add(busGrp);
+
+          // Digital APFC Relay Bezel on Right Pillar Frame
+          const relayBezel = kit.part(new T.BoxGeometry(0.32, 0.48, 0.24), kit.M.alloy); relayBezel.name = 'pf_relay_lcd'; relayBezel.position.set(1.56, 2.15, 0.42); root.add(relayBezel);
+
+          // 8 Capacitor Cans (cap_step_1..8) with Emerald vs Slate status
+          const capBank = new T.Group(); root.add(capBank);
+          const capOnMats = [], capNodes = [];
+          for (let i = 0; i < 8; i++) {
+            const c = i % 4, r = Math.floor(i / 4);
+            const g = new T.Group(); g.name = `cap_step_${i + 1}`;
+            const onMat = kit.toon(0x10b981); const offMat = kit.M.steel;
+            const onCan = kit.part(new T.CylinderGeometry(0.22, 0.22, 0.58, 16), onMat);
+            const offCan = kit.part(new T.CylinderGeometry(0.22, 0.22, 0.58, 16), offMat);
+            const cont = kit.part(new T.BoxGeometry(0.32, 0.20, 0.24), kit.M.brass); cont.position.y = 0.42;
+            g.add(onCan, offCan, cont);
+            g.position.set(-0.98 + c * 0.66, 1.48 - r * 0.85, 0.28);
+            capBank.add(g);
+            capOnMats.push({ onCan, offCan, g }); capNodes.push(g);
+          }
+
+          // Bottom 7% Detuned Reactor Stack
+          const reactorGrp = new T.Group(); reactorGrp.name = 'detuned_reactor_bank';
+          for (let i = 0; i < 3; i++) {
+            const coil = kit.part(new T.CylinderGeometry(0.28, 0.28, 0.45, 16), kit.M.copper);
+            coil.position.set(-0.75 + i * 0.75, 0.28, 0.22);
+            reactorGrp.add(coil);
+          }
+          root.add(reactorGrp);
+
+          const flow = kit.stream([[0, 2.38, 0.2], [0, 1.5, 0.45], [0, 0.35, 0.35]], kit.HUES.green, { count: 16, size: 0.14 });
+          streamGrp.add(flow.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: capBank, label: 'Toggle AUTO ↔ MANUAL APFC', onClick() { setPillar('apfc'); S.apfc.auto = !S.apfc.auto; updateUI(); playContactorClunk(S.apfc.auto); } },
+              { obj: reactorGrp, label: 'Toggle 7% Detuned Reactor Bank', onClick() { setPillar('apfc'); S.apfc.detuned = !S.apfc.detuned; updateUI(); playContactorClunk(S.apfc.detuned); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const ap = solveAPFC(), exp = S.cad.exploded ? 1 : 0;
+              doorGlass.position.z = 0.62 + exp * 0.95;
+              capBank.position.z = exp * 0.48;
+              reactorGrp.visible = S.apfc.detuned;
+              capOnMats.forEach((m, idx) => { const isOn = !!ap.mask[idx]; m.onCan.visible = isOn; m.offCan.visible = !isOn; });
+              flow.advance(dTheta / 360);
+              flow.points.visible = ap.Qsw > 0 && streamGrp.visible;
+            },
+            callouts: [
+              { n: 1, name: '8-Step Capacitor Cans (cap_step_1..8)', desc: 'Click bank to toggle Auto APFC; energized steps glow Emerald.', at(v) { capNodes[1].localToWorld(v.set(0, 0.2, 0.2)); } },
+              { n: 2, name: '3-Phase Copper Busbar Grid', desc: '415V 50Hz feeder distribution bars feeding capacitor steps.', at(v) { busGrp.localToWorld(v.set(-0.6, 2.4, 0.2)); } },
+              { n: 3, name: '7% Detuned Reactor Bank', desc: 'Click reactor coils to toggle 189 Hz series tuning protection.', at(v) { reactorGrp.localToWorld(v.set(0.4, 0.35, 0.3)); } },
+              { n: 4, name: 'Digital PF Relay Bezel', desc: 'Monitors cos φ and triggers zero-crossing contactor steps.', at(v) { relayBezel.localToWorld(v.set(0, 0.1, 0.1)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildMotorPump3dSpec() {
+      return {
+        id: 'motor-pump', fig: 'Fig. 02',
+        title: 'IE3 Induction Motor, VFD Inverter Cabinet & Centrifugal Pump',
+        caption: 'Cutaway Finned TEFC Frame · Rotating Rotor Shaft (Cube Law) · Wall VFD Drive Box · Centrifugal Flow Stream',
+        cycle: 360, speeds: [1, 12, 45], defaultSlow: 12,
+        view: { target: [0, 1.0, 0], dir: [5.4, 3.0, 7.6], dist: 9.0, minDist: 4, maxDist: 22 },
+        instances: { label: 'Shaft Speed', short: 'Pump', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'vfd', label: S.sankey.vfdPump ? 'VFD Drive: ON' : 'VFD: THROTTLED', active: S.sankey.vfdPump,
+            onClick(btn) { setPillar('sankey'); S.sankey.vfdPump = !S.sankey.vfdPump; btn.classList.toggle('on', S.sankey.vfdPump); btn.textContent = S.sankey.vfdPump ? 'VFD Drive: ON' : 'VFD: THROTTLED'; renderControls(); updateUI(); playContactorClunk(S.sankey.vfdPump); } }
+        ],
+        degPerSec() { return 360 * (S.sankey.vfdPump ? S.sankey.flowPct / 100 : 1.0); },
+        phases: [
+          { name: 'VFD PWM Stator Drive', nick: 'VFD Drive', key: 'VFD', color: 'blue', text: 'PWM inverter scales frequency proportional to desired flow N2/N1.' },
+          { name: 'IE3 Low-Loss Rotor & Coils', nick: 'IE3 Core', key: 'MOTOR', color: 'green', text: 'Cold-rolled electrical steel laminations slash iron core & stator I²R heating.' },
+          { name: 'Cubic Centrifugal Impeller', nick: 'Impeller', key: 'PUMP', color: 'ochre', text: 'Pump shaft power follows P ∝ N³, cutting electricity ≥50% at 75% flow.' }
+        ],
+        readouts() {
+          const sk = solveSankey();
+          return [
+            { label: 'Pump Flow Speed', value: `${S.sankey.flowPct}% (${S.sankey.vfdPump ? 'VFD' : '100% Throt'})`, cls: 'on' },
+            { label: 'Pump kW Input', value: `${sk.pumpElec.toFixed(1)} kW`, cls: S.sankey.vfdPump ? 'on' : 'hot' },
+            { label: 'Power Saved', value: `-${sk.pumpDropPct.toFixed(1)}%`, cls: 'on' },
+            { label: 'Motor Grade', value: S.sankey.ie3Motor ? 'IE3 / IE4 Premium' : 'IE1 Standard', cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const base = kit.part(new T.BoxGeometry(5.6, 0.24, 2.2), kit.M.dark); base.position.set(0, 0.12, 0); root.add(base);
+          const vfdBox = kit.part(new T.BoxGeometry(0.95, 1.45, 0.55), kit.M.alloy); vfdBox.name = 'vfd_drive_box'; vfdBox.position.set(-2.1, 1.0, -0.3); root.add(vfdBox);
+
+          // Motor Frame (Ghost cutaway + copper stator windings)
+          const motorShell = kit.ghost(kit.xCyl(0.75, 1.85, 24)); motorShell.position.set(-0.2, 1.0, 0.1); ghostGrp.add(motorShell);
+          const statorRing = kit.part(new T.CylinderGeometry(0.56, 0.56, 1.25, 20), kit.M.copper); statorRing.rotation.z = Math.PI / 2; statorRing.position.set(-0.2, 1.0, 0.1); root.add(statorRing);
+
+          const shaftGrp = new T.Group(); shaftGrp.name = 'motor_rotor_shaft'; shaftGrp.position.set(-0.2, 1.0, 0.1);
+          const shaft = kit.part(kit.xCyl(0.11, 3.3, 14), kit.M.steel); shaft.position.x = 0.8;
+          const impeller = kit.part(kit.gearGeometry(0.48, 8, 0.24, 0.10), kit.M.brass); impeller.position.x = 2.0;
+          const mLine = kit.markLine(0.46, 0.1); mLine.position.x = 2.0; mLine.rotation.y = Math.PI / 2;
+          shaftGrp.add(shaft, impeller, mLine);
+          root.add(shaftGrp);
+
+          const volute = kit.ghost(new T.CylinderGeometry(0.68, 0.68, 0.48, 24)); volute.rotation.z = Math.PI / 2; volute.position.set(1.8, 1.0, 0.1); ghostGrp.add(volute);
+          const flow = kit.stream([[1.8, 0.4, 0.1], [1.8, 1.0, 0.1], [1.8, 2.35, 0.1], [2.8, 2.35, 0.1]], kit.HUES.blue, { count: 16, size: 0.14 });
+          streamGrp.add(flow.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: vfdBox, label: 'Toggle VFD Drive ON/OFF', onClick() { setPillar('sankey'); S.sankey.vfdPump = !S.sankey.vfdPump; updateUI(); playContactorClunk(S.sankey.vfdPump); } },
+              { obj: statorRing, label: 'Toggle IE1 ↔ IE3 Motor Grade', onClick() { setPillar('sankey'); S.sankey.ie3Motor = !S.sankey.ie3Motor; updateUI(); playContactorClunk(S.sankey.ie3Motor); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const exp = S.cad.exploded ? 1 : 0;
+              motorShell.position.y = 1.0 + exp * 0.95;
+              volute.position.z = 0.1 + exp * 0.85;
+              const spd = S.sankey.vfdPump ? S.sankey.flowPct / 100 : 1.0;
+              shaftGrp.rotation.x = mod(theta * spd, 360) * D2R;
+              flow.advance((dTheta / 360) * spd);
+            },
+            callouts: [
+              { n: 1, name: 'VFD Drive Panel (vfd_drive_box)', desc: 'Click drive box to toggle Cube-Law VFD frequency control.', at(v) { vfdBox.localToWorld(v.set(0, 0.5, 0.3)); } },
+              { n: 2, name: 'IE3 Copper Stator Windings', desc: 'Click motor stator to compare IE1 vs IE3 efficiency.', at(v) { statorRing.localToWorld(v.set(0, 0.4, 0.4)); } },
+              { n: 3, name: 'Rotating Shaft & Impeller', desc: 'Speed scales dynamically with flow set-point N2/N1.', at(v) { shaftGrp.localToWorld(v.set(2.0, 0.4, 0.2)); } },
+              { n: 4, name: 'Chilled Coolant Flow Stream', desc: 'Volumetric rate Q ∝ N while power P ∝ N³.', at(v) { root.localToWorld(v.set(2.3, 2.35, 0.1)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function buildBoilerEconomizer3dSpec() {
+      return {
+        id: 'boiler-economizer', fig: 'Fig. 03',
+        title: 'Packaged Fire-Tube Boiler & Waste-Heat Flue Economizer',
+        caption: 'Cutaway Boiler Vessel · Internal Fire Tubes · Exhaust Chimney Stack · Finned Economizer Heat Exchanger',
+        cycle: 360, speeds: [1, 10, 30], defaultSlow: 10,
+        view: { target: [0, 1.3, 0], dir: [5.6, 3.0, 8.2], dist: 9.6, minDist: 4, maxDist: 24 },
+        instances: { label: 'Thermal Cycle', short: 'Boiler', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'econ', label: S.sankey.economizer ? 'Economizer: ON' : 'Economizer: OFF', active: S.sankey.economizer,
+            onClick(btn) { setPillar('sankey'); S.sankey.economizer = !S.sankey.economizer; btn.classList.toggle('on', S.sankey.economizer); btn.textContent = S.sankey.economizer ? 'Economizer: ON' : 'Economizer: OFF'; renderControls(); updateUI(); playContactorClunk(S.sankey.economizer); } }
+        ],
+        degPerSec() { return 55; },
+        phases: [
+          { name: 'Furnace Combustion Heat', nick: 'Burner', key: 'BURN', color: 'red', text: '460 kW Fuel combustion raises saturated process steam inside fire tubes.' },
+          { name: 'Stack Flue Gas Waste', nick: 'Stack', key: 'FLUE', color: 'ochre', text: 'Unrecovered exhaust escapes at 245°C unless intercepted by an economizer.' },
+          { name: 'Economizer Feedwater Preheat', nick: 'Recovery', key: 'ECON', color: 'green', text: 'Finned heat exchanger cuts flue loss 220 → 52 kW by preheating feedwater.' }
+        ],
+        readouts() {
+          const sk = solveSankey();
+          return [
+            { label: 'Economizer ECM', value: S.sankey.economizer ? 'ENGAGED' : 'BYPASSED', cls: S.sankey.economizer ? 'on' : 'hot' },
+            { label: 'Flue Gas Loss', value: `${sk.flueLoss.toFixed(0)} kW`, cls: S.sankey.economizer ? 'on' : 'hot' },
+            { label: 'Stack Gas Temp', value: S.sankey.economizer ? '135 °C' : '245 °C', cls: S.sankey.economizer ? 'on' : 'hot' },
+            { label: 'Plant Eff. η', value: `${sk.eta.toFixed(1)}%`, cls: sk.eta >= 68 ? 'on' : '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          const skid = kit.part(new T.BoxGeometry(5.2, 0.22, 2.3), kit.M.dark); skid.position.set(0, 0.11, 0); root.add(skid);
+          const shellGhost = kit.ghost(kit.xCyl(0.95, 3.1, 24)); shellGhost.position.set(-0.6, 1.25, 0); ghostGrp.add(shellGhost);
+          const fireCore = kit.part(kit.xCyl(0.45, 2.5, 16), kit.toon(0xef4444)); fireCore.position.set(-0.7, 1.15, 0); root.add(fireCore);
+
+          // Chimney Stack + Economizer Coil
+          const stack = kit.part(new T.CylinderGeometry(0.36, 0.40, 2.4, 18), kit.M.steel); stack.position.set(1.35, 1.9, 0); root.add(stack);
+          const econCoil = kit.part(new T.BoxGeometry(0.95, 0.92, 0.95), kit.M.brass); econCoil.name = 'economizer_coil'; econCoil.position.set(1.35, 1.9, 0); root.add(econCoil);
+
+          const hotPlume = kit.stream([[1.35, 1.1, 0], [1.35, 2.5, 0], [1.35, 3.65, 0]], kit.HUES.red, { count: 16, size: 0.18 });
+          const coolPlume = kit.stream([[1.35, 1.1, 0], [1.35, 2.5, 0], [1.35, 3.65, 0]], kit.HUES.blue, { count: 14, size: 0.14 });
+          hotPlume.points.name = 'flue_heat_plume';
+          streamGrp.add(hotPlume.points, coolPlume.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: econCoil, label: 'Toggle Boiler Economizer ECM', onClick() { setPillar('sankey'); S.sankey.economizer = !S.sankey.economizer; updateUI(); playContactorClunk(S.sankey.economizer); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const exp = S.cad.exploded ? 1 : 0;
+              shellGhost.position.z = exp * 0.95;
+              econCoil.position.x = 1.35 + (S.sankey.economizer ? 0 : 0.85) + exp * 0.55;
+              hotPlume.advance(dTheta / 360); coolPlume.advance(dTheta / 360);
+              hotPlume.points.visible = !S.sankey.economizer && streamGrp.visible;
+              coolPlume.points.visible = S.sankey.economizer && streamGrp.visible;
+            },
+            callouts: [
+              { n: 1, name: 'Cutaway Boiler Shell', desc: 'Insulated cylindrical shell holding process steam.', at(v) { shellGhost.localToWorld(v.set(0, 0.6, 0.4)); } },
+              { n: 2, name: 'Combustion Fire Tube Core', desc: 'Transfers 460 kW thermal fuel enthalpy to water.', at(v) { fireCore.localToWorld(v.set(0, 0.3, 0.3)); } },
+              { n: 3, name: 'Economizer Heat Exchanger', desc: 'Click to toggle waste-heat recovery (cuts flue loss 76%).', at(v) { econCoil.localToWorld(v.set(0, 0.3, 0.4)); } },
+              { n: 4, name: 'Flue Heat Plume (245°C → 135°C)', desc: 'Visualizes stack temperature drop upon economizer engagement.', at(v) { stack.localToWorld(v.set(0, 1.3, 0)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function selectCadView(vName, force) {
+      S.cad.view = vName || 'apfc-panel';
+      syncCadTabs();
+      if (!S.cad.viewer) {
+        S.cad.viewer = window.InkworksV2.createViewer($('eca-3d-stage'), {
+          defaultTheme: 'dark', height: 475,
+          syncSource() { return { simState: S, playing: S.mode === '3d' }; }
+        });
+      }
+      if (!force && S.cad.mounted === S.cad.view) { S.cad.viewer.resize(); return; }
+      S.cad.mounted = S.cad.view;
+      const spec = S.cad.view === 'motor-pump' ? buildMotorPump3dSpec() : S.cad.view === 'boiler-economizer' ? buildBoilerEconomizer3dSpec() : buildApfc3dSpec();
+      S.cad.viewer.mountMechanism(spec);
+    }
+
+    /* ── 10-Question BEE Energy Audit Certification Quiz ─────────────────── */
+    const QUIZ = [
+      { q: 'For a 400 kW industrial plant at 0.72 lagging PF, what capacitor kVAR is required to reach 0.98 lag?', opts: ['147.4 kVAR', '240.0 kVAR', '304.3 kVAR', '385.5 kVAR'], a: 2, exp: 'Qc = P(tan φ1 − tan φ2) = 400 × (0.9638 − 0.2031) = 304.3 kVAR (Benchmark Case A).' },
+      { q: 'When PF rises from 0.72 to 0.98 lag at constant P = 400 kW, by what percentage do feeder I²R copper losses drop?', opts: ['26.5%', '46.0%', '72.0%', '14.7%'], a: 1, exp: 'Copper loss reduction = [1 − (0.72 / 0.98)²] × 100% = [1 − 0.540] × 100% = 46.0%.' },
+      { q: 'What happens when a fixed 200 kVAR capacitor bank remains energized during light 60 kW night load?', opts: ['Unity 1.00 PF always', 'Harmonics drop to zero', 'Dangerous Leading PF & overvoltage occur', 'Utility gives extra 10% rebate'], a: 2, exp: 'Excess capacitive kVAR drives leading PF and terminal voltage rise unless stepped by Auto APFC.' },
+      { q: 'What series resonant frequency does a 7% detuned reactor produce on a 50 Hz capacitor branch?', opts: ['50.0 Hz', '189.0 Hz (protects 5th harmonic 250 Hz)', '250.0 Hz', '350.0 Hz'], a: 1, exp: 'fr = 50 / √0.07 = 189.0 Hz, making the branch safely inductive at the 250 Hz 5th harmonic.' },
+      { q: 'By VFD Affinity Laws, running a 75 kW centrifugal pump at 75% flow speed reduces ideal shaft power to roughly:', opts: ['75.0% (56.3 kW)', '50.0% (37.5 kW)', '42.2% (~31.6–35 kW, >50% savings)', '90.0% (67.5 kW)'], a: 2, exp: 'P2/P1 = (N2/N1)³ = (0.75)³ = 0.422, slashing throttled electrical power by over 52%.' },
+      { q: 'Which energy conservation invariant holds across every valid industrial Sankey flow diagram?', opts: ['E_in < E_useful', '∑E_in = ∑E_useful + ∑E_losses', 'Losses equal 0% in VFD plants', 'Output exceeds fuel enthalpy'], a: 1, exp: 'First-Law Thermodynamics strictly conserves ∑E_in = ∑E_useful + ∑E_losses at all nodes.' },
+      { q: 'If an APFC upgrade costs ₹4,50,000 and yields ₹7,20,000/yr annual savings, what is its Simple Payback Period?', opts: ['0.625 Years (7.5 Months)', '1.60 Years', '2.50 Years', '4.20 Years'], a: 0, exp: 'SPP = Capex / Annual Savings = 4,50,000 / 7,20,000 = 0.625 Years (Benchmark Case B).' },
+      { q: 'Why can a 4.2-yr payback Rooftop Solar PV outperform a 1.1-yr payback LED retrofit in Net Present Value (NPV)?', opts: ['LED lamps burn higher voltage', '25-yr long cash-flow stream generates larger discounted PV than 6-yr LED', 'SPP multiplies discount rate', 'Grid emission factor turns negative'], a: 1, exp: 'NPV evaluates full project lifecycle discounted savings, avoiding the short-horizon bias of SPP.' },
+      { q: 'What CEA India grid emission factor converts annual electricity savings (ΔkWh) into tonnes CO2 abated?', opts: ['0.15 kg CO2/kWh', '0.45 kg CO2/kWh', '0.82 kg CO2/kWh', '1.90 kg CO2/kWh'], a: 2, exp: 'CEA India grid baseline emission intensity is 0.82 kg CO2/kWh (= 0.82 × 10⁻³ tonnes/kWh).' },
+      { q: 'Which formula gives per-phase delta capacitance C_Δ (F) for a 3-phase shunt capacitor bank Qc (kVAR)?', opts: ['Qc × 10³ / (3 × 2πf × V_L²)', 'Qc × V_L² / (2πf)', 'P / cos φ', '3 × 2πf × V_L / Qc'], a: 0, exp: 'Each delta leg carries Qc/3 across line voltage V_L: C_Δ = (Qc × 10³) / (3 × 2πf × V_L²).' }
+    ];
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const q = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = q.q;
+      $('q-exp').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certificate' : 'Next Question →';
+      $('q-opts').innerHTML = q.opts.map((o, i) => `<button class="q-opt" data-i="${i}" type="button"><b>${'ABCD'[i]}.</b> <span>${o}</span></button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        if (!$('btn-q-next').disabled) return;
+        const pick = +b.dataset.i, ok = pick === q.a;
+        b.classList.add(ok ? 'correct' : 'wrong');
+        $('q-opts').querySelectorAll('.q-opt')[q.a].classList.add('correct');
+        if (ok) { qScore++; playChime(); } else playTone(220, 0.14, 'sawtooth');
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = `${ok ? 'Correct: ' : 'Note: '}${q.exp}`;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    /* ── Mode, Pillar, Canvas Pointer/Zoom & Bootstrap ────────────────────── */
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      ['simulate', '3d', 'theory', 'quiz'].forEach(k => $(`panel-${k}`).classList.toggle('hidden', k !== m));
+      if (m === '3d') {
+        const autoCad = S.pillar === 'sankey' ? 'motor-pump' : S.pillar === 'finance' ? 'boiler-economizer' : 'apfc-panel';
+        selectCadView(S.cad.mounted || autoCad, !S.cad.viewer);
+      } else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      }
+      playTone(460, 0.04);
+    }
+
+    function selectPlot(p) {
+      S.plotType = p;
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.plot === p));
+      renderPlotCanvas();
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      const titles = {
+        apfc: '8-Step Detuned APFC Panel & Single-Line Contactor Workbench',
+        sankey: 'Interactive Cubic-Bezier Sankey Plant Energy Balance (BEE Audit)',
+        finance: 'ECM Portfolio Capex Budget Matrix & HT Tariff Demand Gauge'
+      };
+      const legends = {
+        apfc: 'Click APFC contactors / 7% reactor · Drag background / Space+Drag: Pan · Wheel/Pinch: Zoom · F: Fullscreen',
+        sankey: 'Click Pumps/Motors/Air/Boiler ECM nodes · Drag background: Pan · Wheel/Pinch: Zoom · F: Fullscreen',
+        finance: 'Click ECM cards to assemble portfolio · Drag background: Pan · Wheel/Pinch: Zoom · F: Fullscreen'
+      };
+      const subs = {
+        apfc: 'Click contactors/reactors · Drag background to pan · Wheel/Pinch to zoom',
+        sankey: 'Click Pumps, Motors, Lighting, Boiler or Air Leaks to toggle ECMs · Drag/Wheel zoom',
+        finance: 'Click ECM portfolio cards to evaluate NPV/IRR & Budget · Drag/Wheel zoom'
+      };
+      $('canvas-title').textContent = titles[p];
+      $('canvas-sub').textContent = subs[p];
+      $('canvas-legend').textContent = legends[p];
+      $('btn-bench-action').textContent = p === 'apfc' ? (S.apfc.auto ? 'APFC Mode: AUTO' : 'APFC Mode: MANUAL') : p === 'sankey' ? (S.sankey.vfdPump ? 'VFD Drive: ON' : 'VFD Drive: OFF') : 'Load Case B';
+      $('btn-reactor-toggle').style.display = p === 'apfc' ? '' : 'none';
+      $('btn-reactor-toggle').textContent = S.apfc.detuned ? '7% Reactor: ON' : '7% Reactor: OFF';
+      selectPlot(p === 'sankey' ? 'vfd' : p === 'finance' ? 'cashflow' : 'triangle');
+      renderControls();
+      updateUI();
+    }
+
+    function updateUI() {
+      if (S.pillar === 'apfc') {
+        $('btn-bench-action').textContent = S.apfc.auto ? 'APFC Mode: AUTO' : 'APFC Mode: MANUAL';
+        $('btn-reactor-toggle').textContent = S.apfc.detuned ? '7% Reactor: ON' : '7% Reactor: OFF';
+      } else if (S.pillar === 'sankey') {
+        $('btn-bench-action').textContent = S.sankey.vfdPump ? 'VFD Drive: ON' : 'VFD Drive: OFF';
+      }
+      updateMetricsAndProofs();
+      renderMainCanvas();
+      renderPlotCanvas();
+      renderChallengeHUD();
+      updateHumAudio();
+    }
+
+    function setCamZoom(nz, cx, cy) {
+      const prev = S.cam.z;
+      S.cam.z = clamp(nz, 0.4, 3.0);
+      if (cx !== undefined && cy !== undefined) {
+        const ratio = S.cam.z / prev;
+        S.cam.x = clamp(cx - ratio * (cx - S.cam.x), -1800, 1800);
+        S.cam.y = clamp(cy - ratio * (cy - S.cam.y), -1400, 1400);
+      }
+      $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+      if (S.mode === 'simulate') renderMainCanvas();
+    }
+    function toggleFullscreen(force) {
+      const card = $('canvas-card');
+      const on = typeof force === 'boolean' ? force : !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', on);
+      document.body.classList.toggle('is-canvas-fullscreen', on);
+      $('btn-fullscreen').textContent = on ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(resizeCanvases, 30);
+    }
+
+    function initCanvasInteraction() {
+      const c = $('eca-canvas');
+      c.setAttribute('tabindex', '0');
+      const ptrs = new Map();
+      let pinch = null, clickHit = null;
+      const hitRect = (p, b) => b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+      const toLocal = (cx, cy) => {
+        const r = c.getBoundingClientRect();
+        return { x: (cx - r.left - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2, y: (cy - r.top - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2, r };
+      };
+      c.addEventListener('contextmenu', e => e.preventDefault());
+      c.addEventListener('pointerdown', e => {
+        if (e.button === 1) e.preventDefault();
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch (_) {}
+        if (ptrs.size === 2) {
+          const pts = Array.from(ptrs.values());
+          pinch = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), midX: (pts[0].x + pts[1].x) * 0.5, midY: (pts[0].y + pts[1].y) * 0.5 };
+          S.cam.drag = false; clickHit = null; c.classList.add('is-panning'); return;
+        }
+        if (ptrs.size === 1) {
+          S.cam.downX = e.clientX; S.cam.downY = e.clientY; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          S.cam.moved = false; clickHit = null;
+          const p = toLocal(e.clientX, e.clientY);
+          const forcePan = S.cam.spaceDown || e.button === 1 || e.button === 2;
+          if (!forcePan && e.button === 0) {
+            if (S.pillar === 'apfc') {
+              const ch = S.apfc.hitCont.find(h => hitRect(p, h));
+              if (ch) clickHit = { type: 'cont', idx: ch.idx };
+              else if (hitRect(p, S.apfc.hitReactor)) clickHit = { type: 'reactor' };
+            } else if (S.pillar === 'sankey') {
+              const sh = S.sankey.hitNodes.find(h => hitRect(p, h));
+              if (sh) clickHit = { type: 'sankey', key: sh.key };
+            } else if (S.pillar === 'finance') {
+              const fh = S.fin.hitCards.find(h => hitRect(p, h));
+              if (fh) clickHit = { type: 'ecm', id: fh.id };
+            }
+          }
+          S.cam.drag = true; c.classList.add('is-panning');
+        }
+      });
+      c.addEventListener('pointermove', e => {
+        if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2 && pinch) {
+          const pts = Array.from(ptrs.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+          const r = c.getBoundingClientRect();
+          if (pinch.dist > 8) {
+            S.cam.x = clamp(S.cam.x + (midX - pinch.midX), -1800, 1800);
+            S.cam.y = clamp(S.cam.y + (midY - pinch.midY), -1400, 1400);
+            setCamZoom(S.cam.z * (dist / pinch.dist), midX - r.left - r.width / 2, midY - r.top - r.height / 2);
+          }
+          pinch = { dist, midX, midY }; return;
+        }
+        if (S.cam.drag) {
+          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
+          if (Math.hypot(e.clientX - S.cam.downX, e.clientY - S.cam.downY) > 4) S.cam.moved = true;
+          S.cam.x = clamp(S.cam.x + dx, -1800, 1800);
+          S.cam.y = clamp(S.cam.y + dy, -1400, 1400);
+          S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          renderMainCanvas(); return;
+        }
+        const p = toLocal(e.clientX, e.clientY);
+        let hov = false, title = '';
+        if (!S.cam.spaceDown) {
+          if (S.pillar === 'apfc' && (S.apfc.hitCont.some(h => hitRect(p, h)) || hitRect(p, S.apfc.hitReactor))) { hov = true; title = 'Click to toggle contactor step or 7% reactor'; }
+          else if (S.pillar === 'sankey' && S.sankey.hitNodes.some(h => hitRect(p, h))) { hov = true; title = 'Click system node to toggle ECM'; }
+          else if (S.pillar === 'finance' && S.fin.hitCards.some(h => hitRect(p, h))) { hov = true; title = 'Click ECM card to include/exclude from portfolio'; }
+        }
+        c.classList.toggle('is-hover-entity', hov); c.title = title;
+      });
+      const endPtr = (e, cancel) => {
+        if (!cancel && ptrs.size === 1 && !S.cam.moved && clickHit) {
+          if (clickHit.type === 'cont') {
+            if (S.apfc.auto) S.apfc.manualMask = solveAPFC().mask.slice();
+            S.apfc.auto = false;
+            S.apfc.manualMask[clickHit.idx] = !S.apfc.manualMask[clickHit.idx];
+            playContactorClunk(S.apfc.manualMask[clickHit.idx]);
+          } else if (clickHit.type === 'reactor') {
+            S.apfc.detuned = !S.apfc.detuned; playContactorClunk(S.apfc.detuned);
+          } else if (clickHit.type === 'sankey') {
+            S.sankey[clickHit.key] = !S.sankey[clickHit.key]; renderControls(); playContactorClunk(S.sankey[clickHit.key]);
+          } else if (clickHit.type === 'ecm') {
+            S.fin.preset = 'portfolio'; S.fin.useOverrideLife = false;
+            S.fin.selected[clickHit.id] = !S.fin.selected[clickHit.id]; playContactorClunk(S.fin.selected[clickHit.id]);
+          }
+          updateUI();
+        }
+        ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+        if (ptrs.size === 0) { S.cam.drag = false; clickHit = null; c.classList.remove('is-panning'); }
+        if (c.releasePointerCapture) try { c.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      c.addEventListener('pointerup', e => endPtr(e, false));
+      c.addEventListener('pointercancel', e => endPtr(e, true));
+      c.addEventListener('wheel', e => {
+        e.preventDefault();
+        const modeScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 240 : 1;
+        const factor = Math.exp(-clamp(e.deltaY * modeScale * (e.ctrlKey ? 0.0085 : 0.0022), -0.45, 0.45));
+        const r = c.getBoundingClientRect();
+        setCamZoom(S.cam.z * factor, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      }, { passive: false });
+
+      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18, 0, 0);
+      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84, 0, 0);
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(0.94); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); updateUI(); };
+      $('btn-fullscreen').onclick = () => toggleFullscreen();
+
+      window.addEventListener('keydown', e => {
+        if (S.mode !== 'simulate') return;
+        if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) { S.cam.spaceDown = true; e.preventDefault(); }
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen(false);
+        else if (e.key === 'g' || e.key === 'G') $('cam-grid').click();
+        else if (e.key === '+' || e.key === '=') $('cam-in').click();
+        else if (e.key === '-' || e.key === '_') $('cam-out').click();
+        else if (e.key === '0') $('cam-1to1').click();
+      });
+      window.addEventListener('keyup', e => { if (e.code === 'Space') S.cam.spaceDown = false; });
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000); lastTs = now;
+      if (S.mode === 'simulate' && S.pillar === 'sankey') {
+        S.sankey.flowPhase += dt * (S.sankey.vfdPump ? 0.35 + (S.sankey.flowPct / 100) * 0.4 : 0.72);
+        renderMainCanvas();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('#right-subtabs .subtab').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#right-subtabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'proof'].forEach(k => $(`subpane-${k}`).classList.toggle('hidden', k !== b.dataset.sub));
+      });
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.onclick = () => { selectPlot(b.dataset.plot); playTone(520, 0.04); });
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b => b.onclick = () => selectCadView(b.dataset.cad, true));
+
+      $('btn-bench-action').onclick = () => {
+        if (S.pillar === 'apfc') { if (S.apfc.auto) S.apfc.manualMask = solveAPFC().mask.slice(); S.apfc.auto = !S.apfc.auto; playContactorClunk(S.apfc.auto); }
+        else if (S.pillar === 'sankey') { S.sankey.vfdPump = !S.sankey.vfdPump; renderControls(); playContactorClunk(S.sankey.vfdPump); }
+        else { S.fin.preset = 'caseB'; S.fin.useOverrideLife = true; S.fin.lifeOverride = 10; S.fin.discountPct = 10; S.fin.selected = { apfc:true, vfd:false, air:false, economizer:false, led:false, solar:false }; renderControls(); playTone(600, 0.05); }
+        updateUI();
+      };
+      $('btn-reactor-toggle').onclick = () => { S.apfc.detuned = !S.apfc.detuned; playContactorClunk(S.apfc.detuned); updateUI(); };
+
+      $('btn-audio-sfx').onclick = () => { S.sfx = !S.sfx; $('btn-audio-sfx').classList.toggle('active', S.sfx); $('btn-audio-sfx').querySelector('span').textContent = `Sound FX: ${S.sfx ? 'ON' : 'OFF'}`; if (S.sfx) playTone(660, 0.05); };
+      $('btn-audio-hum').onclick = () => { S.hum = !S.hum; $('btn-audio-hum').classList.toggle('active', S.hum); $('btn-audio-hum').querySelector('span').textContent = `VFD Hum: ${S.hum ? 'ON' : 'OFF'}`; updateHumAudio(); };
+      $('btn-reset-all').onclick = () => {
+        Object.assign(S.apfc, { P: 400, pf1: 0.72, pf2: 0.98, auto: true, detuned: true, vfdHarmPct: 14 });
+        Object.assign(S.fin, { preset: 'caseB', discountPct: 10, lifeOverride: 10, useOverrideLife: true, budgetLakh: 15.0, selected: { apfc:true, vfd:false, air:false, economizer:false, led:false, solar:false } });
+        setPillar('apfc'); addLog('Reset Energy Audit Lab to Benchmark Case A.', 'ok');
+      };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick  = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); logCurrentPoint('AUDIT VERIFIED'); playTone(720, 0.05); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+
+      $('btn-log-point').onclick = () => { logCurrentPoint(); playTone(640, 0.04); };
+      $('btn-clear-ledger').onclick = () => { S.ledger = []; renderLedger(); };
+      $('btn-exp-csv').onclick = () => downloadBlob('bee_energy_audit_register.csv', 'Pillar,Config,Savings,Tariff/KPI,Status\n' + S.ledger.map(r => `"${r.m}","${r.p}","${r.res}","${r.cmp}","${r.st}"`).join('\n'), 'text/csv');
+      $('btn-exp-md').onclick  = () => downloadBlob('bee_energy_audit_report.md', '# NHIT VisualLab — BEE Energy Audit Report\n\n| Pillar | Config | Savings | Tariff/KPI | Status |\n|---|---|---|---|---|\n' + S.ledger.map(r => `| ${r.m} | ${r.p} | ${r.res} | ${r.cmp} | ${r.st} |`).join('\n'), 'text/markdown');
+
+      $('btn-cad-sync').onclick = () => { if (S.cad.viewer) S.cad.viewer.mountMechanism(S.cad.view === 'motor-pump' ? buildMotorPump3dSpec() : S.cad.view === 'boiler-economizer' ? buildBoilerEconomizer3dSpec() : buildApfc3dSpec()); playTone(620, 0.05); };
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else { $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`; $('q-opts').innerHTML = `<div class="status-banner"><span>BEE Energy Audit &amp; Conservation Certificate Verified</span><span>PASS</span></div>`; $('btn-q-next').disabled = true; playChime(); }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+
+      initCanvasInteraction();
+      seedBenchmarks();
+      setPillar('apfc');
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized BEE Energy Audit Lab (Benchmark Case A & Case B seeded).', 'ok');
+      updateUI();
+      requestAnimationFrame(tick);
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawAPFC();
-</script>
+  })();
+  </script>
 </body>
 </html>
