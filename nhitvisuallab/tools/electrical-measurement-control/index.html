@@ -6,7 +6,7 @@
   <title>Electrical Measurement &amp; Control Systems Virtual Lab | NHIT VisualLab</title>
   <meta name="description" content="Physics-driven LVDT transducer, PID closed-loop control and 4-channel DSO virtual laboratory with RK4 plant solver, phase-sensitive demodulation and s-plane telemetry.">
   <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     :root{
@@ -429,17 +429,18 @@
     </section>
 
     <section id="section-3d" class="view-section" aria-label="3D hardware twin">
-      <div id="model3d-wrapper" data-v2-inline="1">
-        <div class="sim3d-section" id="sim3d-section">
-          <h2>3D Hardware Twin — <span id="sim3d-title">LVDT &amp; PID Control Rig</span></h2>
-          <p class="sim3d-blurb">Inspect the transducer barrel, movable core, signal-conditioning PCB and process actuator. Select a component, then drag to rotate · scroll to zoom · right-drag to pan.</p>
-          <div class="sim3d-layout">
-            <div class="sim3d-wrap"><canvas id="sim3d-canvas" class="sim3d-canvas"></canvas><div class="sim3d-hint">Drag to rotate · Scroll to zoom</div></div>
-            <aside id="sim3d-components" class="sim3d-components" aria-label="3D components"></aside>
-          </div>
-          <div class="sim3d-resize" id="sim3d-resize"></div>
+      <div class="card" style="padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div class="pill-row" id="cad-view-tabs" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="pill active" data-cad="pid-servo" type="button">01 &middot; Closed-Loop PID Servo Rig</button>
+          <button class="pill" data-cad="lvdt-sensor" type="button">02 &middot; LVDT Linear Displacement Cutaway</button>
+          <button class="pill" data-cad="dso-bench" type="button">03 &middot; 4-Channel DSO &amp; s-Plane Bench</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="btn-cad-sync" type="button">Sync Live State</button>
+          <span class="card-sub">Click any 3D actuator, core, or drafting balloon</span>
         </div>
       </div>
+      <div id="emc-3d-stage"></div>
     </section>
 
     <section id="section-theory" class="view-section" aria-label="Theory and formulae">
@@ -509,14 +510,9 @@
     <div class="modal-box"><div class="modal-head"><h3>Step-by-step calculation</h3><button class="modal-close" id="btn-close-modal" aria-label="Close">×</button></div><div id="modal-steps"></div></div>
   </div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
-  <script>window.$=window.$||function(id){return document.getElementById(id)};window.V2_TOOL_ID="electrical-measurement-control";window.V2_MODEL="electrical_measurement_control";window.V2_COMPONENTS_URL="/models/electrical_measurement_control_components.json";window.V2_COMPONENTS=[{label:"Measurement & Control Rig",url:"/models/electrical_measurement_control.glb"}];</script>
-  <script src="/js/v2_model_embed.js"></script>
+  <script defer src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
 
   <script>
   (function(){
@@ -757,7 +753,7 @@
       const p=S.p.pid,st=S.sim,m=st.metrics;
       const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0d1117');bg.addColorStop(1,'#0a1a20');c.fillStyle=bg;c.fillRect(0,0,w,h);
       roundRect(c,24,26,w-48,470,10,'#12303a','#2a5b68');
-      haloText(c,'CLOSED-LOOP PID · '+p.plant.toUpperCase()+' · RK4 @ 1 kHz',w/2,56,COL.accent,13,'center');
+      haloText(c,'CLOSED-LOOP PID · '+String(p.plant||'servo').toUpperCase()+' · RK4 @ 1 kHz',w/2,56,COL.accent,13,'center');
       const y=200,block=(x,bw,label,sub,col)=>{roundRect(c,x,y-34,bw,68,8,'#0a1a22',col);txt(c,label,x+bw/2,y-6,col,12,'center');txt(c,sub,x+bw/2,y+14,COL.dim,10,'center');};
       block(60,110,'SETPOINT','r = '+fmt(p.r,2),COL.ch1);
       c.strokeStyle=COL.gold;c.lineWidth=2;c.beginPath();c.arc(210,y,20,0,7);c.stroke();
@@ -937,7 +933,8 @@
         {k:'fft',l:'FFT spectrum view',type:'switch'}
       ]
     };
-    function ctrlValue(def,v){if(def.map)return def.map[v];
+    function ctrlValue(def,v){
+      if(def.map){const i=typeof v==='number'?v:def.map.indexOf(v);const o=def.opts[i>=0?i:0];return o?o[1]:String(v);}
       if(def.opts){const o=def.opts.find(x=>Array.isArray(x)?x[0]===v:x===v);return Array.isArray(o)?o[1]:String(v);}
       return fmt(v,def.step<1?(def.step<.05?2:1):0)+(def.u?' '+def.u:'');}
     function buildControls(){
@@ -948,12 +945,18 @@
           el.innerHTML='<div class="switch-row"><span>'+def.l+'</span><label class="switch"><input type="checkbox" id="ctl-'+def.k+'" '+(v?'checked':'')+'><span class="slider"></span></label></div>';
           grid.appendChild(el);el.querySelector('input').addEventListener('change',e=>{p[def.k]=e.target.checked;onParam(def.k,e.target.checked);});
         }else if(def.type==='select'){
+          const curIdx=def.map?Math.max(0,def.map.indexOf(v)):v;
           el.innerHTML='<div class="param-top"><label for="ctl-'+def.k+'">'+def.l+'</label><span class="param-val" id="val-'+def.k+'">'+ctrlValue(def,v)+'</span></div>';
           const sel=document.createElement('select');sel.className='full';sel.id='ctl-'+def.k;
           def.opts.forEach(o=>{const val=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:String(o);
-            const op=document.createElement('option');op.value=val;op.textContent=t;if(val===v)op.selected=true;sel.appendChild(op);});
+            const op=document.createElement('option');op.value=val;op.textContent=t;if(val===curIdx)op.selected=true;sel.appendChild(op);});
           el.appendChild(sel);grid.appendChild(el);
-          sel.addEventListener('change',e=>{p[def.k]=parseFloat(e.target.value);$('val-'+def.k).textContent=ctrlValue(def,p[def.k]);onParam(def.k,p[def.k]);});
+          sel.addEventListener('change',e=>{
+            p[def.k]=def.map?def.map[parseInt(e.target.value,10)]:parseFloat(e.target.value);
+            if(def.k==='plant'){const pr={servo:[.25,.30],thermal:[.55,.85],mass:[.35,.22]}[p.plant];if(pr){p.tau=pr[0];p.zeta=pr[1];buildControls();}}
+            $('val-'+def.k)&&($('val-'+def.k).textContent=ctrlValue(def,p[def.k]));
+            onParam(def.k,p[def.k]);
+          });
         }else{
           el.innerHTML='<div class="param-top"><label for="ctl-'+def.k+'">'+def.l+'</label><span class="param-val" id="val-'+def.k+'">'+ctrlValue(def,v)+'</span></div>'+
             '<div class="param-row"><button class="stepper" data-d="-1">−</button><input type="range" id="ctl-'+def.k+'" min="'+def.min+'" max="'+def.max+'" step="'+def.step+'" value="'+v+'"><button class="stepper" data-d="1">+</button></div>';
@@ -988,7 +991,7 @@
         cycle+=readout('Carrier',fmt(p.lvdt.fc/1000,1),'kHz',fmt(p.lvdt.Vp,1)+' V rms');
         $('state-line').textContent=L.state;$('cycle-subtitle').textContent='RMS secondary pair';
       }else if(S.module==='pid'){const q=S.p.pid;
-        live+=readout('Plant output y',fmt(S.sim.y,3),'',p.plant.toUpperCase(),COL.green?'good':'');
+        live+=readout('Plant output y',fmt(S.sim.y,3),'',String(q.plant||'servo').toUpperCase(),COL.green?'good':'');
         live+=readout('Error e',fmt(S.sim.e,3),'','r − y');
         live+=readout('Control effort u',fmt(S.sim.u,2),'V','rails ±10 V',Math.abs(S.sim.u)>=10?'warn':'good');
         live+=readout('Integral state',fmt(S.sim.i,3),'',q.antiWind?'anti-windup ON':'free integration',q.antiWind?'good':'');
@@ -1273,11 +1276,233 @@
     }
 
     /* ───────────────────── navigation & events ───────────────────── */
+    const cad={view:'pid-servo',mounted:null,viewer:null,exploded:false};
+    function buildPidServo3dSpec(){
+      return{
+        id:'pid-servo',fig:'Fig. 01',
+        title:'Closed-Loop PID Servo Actuator, Ballscrew Load & Error Summing Junction',
+        caption:'DC Servo Motor Drive · Coupled Load Flywheel · Optical Encoder Feedback Loop · Anti-Windup DAC Module',
+        cycle:360,speeds:[1,12,45],defaultSlow:12,
+        view:{target:[0,1.0,0],dir:[5.4,3.2,8.0],dist:9.2,minDist:4,maxDist:22},
+        instances:{label:'Step Cycle',short:'PID',offsets:[0]},
+        actions:[
+          {key:'explode',label:cad.exploded?'Assemble':'Explode',active:cad.exploded,
+            onClick(btn){cad.exploded=!cad.exploded;btn.classList.toggle('on',cad.exploded);btn.textContent=cad.exploded?'Assemble':'Explode';Sound.click();}},
+          {key:'step',label:'Trigger Step',active:false,
+            onClick(){setModule('pid',true);runStepTest();S.playhead=0;refreshPanels();drawAll();Sound.chord();}}
+        ],
+        degPerSec(){return 85;},
+        phases:[
+          {name:'Error Summing e = r − y',nick:'Summing',key:'ERR',color:'blue',text:'Digital comparator subtracts sensor feedback y from setpoint r.'},
+          {name:'PID Control Effort u(t)',nick:'Drive',key:'PID',color:'green',text:'Parallel Kp + Ki∫e dt + Kd de/dt clamped to ±10V anti-windup rails.'},
+          {name:'Plant Settling & LHP Check',nick:'Settle',key:'SET',color:'ochre',text:'Servo inertia settles within ±2% band as closed-loop poles remain in LHP.'}
+        ],
+        readouts(){
+          const m=S.sim.metrics||{};
+          return[
+            {label:'Gains Kp/Ki/Kd',value:fmt(S.p.pid.Kp,1)+'/'+fmt(S.p.pid.Ki,1)+'/'+fmt(S.p.pid.Kd,2),cls:'on'},
+            {label:'Plant Output y',value:fmt(S.sim.y,3),cls:'on'},
+            {label:'Overshoot %OS',value:fmt(m.os||0,2)+'%',cls:(m.os||0)<5?'on':'hot'},
+            {label:'Loop Stability',value:S.sim.stable?'STABLE · LHP':'UNSTABLE · RHP',cls:S.sim.stable?'on':'hot'}
+          ];
+        },
+        build(kit){
+          const T=kit.THREE,root=new T.Group(),ghostGrp=new T.Group(),streamGrp=new T.Group();
+          root.add(ghostGrp,streamGrp);
+          const bed=kit.part(new T.BoxGeometry(5.6,0.22,2.2),kit.M.dark);bed.position.set(0,0.11,0);root.add(bed);
+          const ctrlBox=kit.part(new T.BoxGeometry(1.15,1.25,0.95),kit.M.alloy);ctrlBox.position.set(-1.95,0.85,0);root.add(ctrlBox);
+          const housing=kit.ghost(kit.xCyl(0.72,1.65,24));housing.position.set(-0.25,1.0,0);ghostGrp.add(housing);
+          const stator=kit.part(kit.xCyl(0.54,1.25,20),kit.M.copper);stator.position.set(-0.25,1.0,0);root.add(stator);
+          const rotorGrp=new T.Group();rotorGrp.position.set(-0.25,1.0,0);
+          const shaft=kit.part(kit.xCyl(0.11,3.25,14),kit.M.steel);shaft.position.x=0.8;
+          const fly=kit.part(kit.gearGeometry(0.56,12,0.24,0.12),kit.M.brass);fly.position.x=1.6;
+          const mLine=kit.markLine(0.52,0.12);mLine.position.x=1.6;mLine.rotation.y=Math.PI/2;
+          rotorGrp.add(shaft,fly,mLine);root.add(rotorGrp);
+          const encDisc=kit.part(kit.xCyl(0.42,0.18,18),kit.toon(0x38bdf8));encDisc.position.set(2.35,1.0,0);root.add(encDisc);
+          const flowFwd=kit.stream([[-1.4,1.2,0.3],[0,1.2,0.3],[1.8,1.2,0.3]],kit.HUES.blue,{count:14,size:0.13});
+          const flowFb=kit.stream([[2.35,0.6,-0.35],[0.4,0.6,-0.35],[-1.4,0.6,-0.35]],kit.HUES.green,{count:14,size:0.13});
+          streamGrp.add(flowFwd.points,flowFb.points);
+          return{
+            root,
+            clickables:[
+              {obj:ctrlBox,label:'Run Closed-Loop Step Test',onClick(){setModule('pid',true);runStepTest();S.playhead=0;refreshPanels();drawAll();Sound.chord();}},
+              {obj:fly,label:'Toggle Anti-Windup Clamping',onClick(){setModule('pid',true);S.p.pid.antiWind=!S.p.pid.antiWind;buildControls();runStepTest();refreshPanels();drawAll();Sound.click();}}
+            ],
+            setGhost(s){ghostGrp.visible=!!s;},
+            setStreams(s){streamGrp.visible=!!s;},
+            pose(theta,dTheta){
+              const exp=cad.exploded?1:0;
+              housing.position.y=1.0+exp*0.95;ctrlBox.position.x=-1.95-exp*0.45;
+              const ang=kit.mod(theta+(S.sim.y||0)*120,360)*kit.D2R;
+              rotorGrp.rotation.x=ang;encDisc.rotation.x=ang;
+              flowFwd.advance(dTheta/360);flowFb.advance(dTheta/360);
+            },
+            callouts:[
+              {n:1,name:'PID Summing & Anti-Windup Rack',desc:'Click to trigger live RK4 step test.',at(v){ctrlBox.localToWorld(v.set(0,0.45,0.4));}},
+              {n:2,name:'DC Servo Copper Stator',desc:'Converts clamped PID control voltage u(t) into torque.',at(v){stator.localToWorld(v.set(0,0.4,0.4));}},
+              {n:3,name:'Inertial Plant Rotor & Flywheel',desc:'Click flywheel to toggle anti-windup clamping.',at(v){rotorGrp.localToWorld(v.set(1.6,0.45,0.2));}},
+              {n:4,name:'Optical Feedback Encoder',desc:'Closes unity feedback loop y(t) back to summing node.',at(v){encDisc.localToWorld(v.set(0,0.35,0));}}
+            ]
+          };
+        }
+      };
+    }
+    function buildLvdt3dSpec(){
+      return{
+        id:'lvdt-sensor',fig:'Fig. 02',
+        title:'LVDT Differential Transformer Transducer & Ferrite Core',
+        caption:'Primary Excitation Coil · Differential Opposed Secondaries (S1, S2) · Moving High-Permeability Ferrite Armature',
+        cycle:360,speeds:[1,15,45],defaultSlow:15,
+        view:{target:[0,0.9,0],dir:[5.0,2.8,7.4],dist:8.6,minDist:3.5,maxDist:20},
+        instances:{label:'Carrier Cycle',short:'LVDT',offsets:[0]},
+        actions:[
+          {key:'explode',label:cad.exploded?'Assemble':'Explode',active:cad.exploded,
+            onClick(btn){cad.exploded=!cad.exploded;btn.classList.toggle('on',cad.exploded);btn.textContent=cad.exploded?'Assemble':'Explode';Sound.click();}},
+          {key:'psd',label:S.p.lvdt.mode==='psd'?'PSD Mode: ON':'Mode: RAW RMS',active:S.p.lvdt.mode==='psd',
+            onClick(btn){setModule('lvdt',true);S.p.lvdt.mode=S.p.lvdt.mode==='psd'?'raw':'psd';btn.classList.toggle('on',S.p.lvdt.mode==='psd');btn.textContent=S.p.lvdt.mode==='psd'?'PSD Mode: ON':'Mode: RAW RMS';buildControls();solveAll();refreshPanels();drawAll();Sound.click();}}
+        ],
+        degPerSec(){return 70;},
+        phases:[
+          {name:'Primary Carrier Excitation',nick:'Primary',key:'PRI',color:'blue',text:'Primary coil receives sinusoidal carrier Vp at fc (1–10 kHz).'},
+          {name:'Differential Secondary Opposition',nick:'S1 − S2',key:'DIFF',color:'ochre',text:'Opposed secondaries induce (Vs1 − Vs2), cancelling to ~0 mV at core null.'},
+          {name:'Phase-Sensitive Demodulation',nick:'PSD Sign',key:'PSD',color:'green',text:'Phase comparator detects 0° vs 180° carrier inversion for signed ±mm displacement.'}
+        ],
+        readouts(){
+          const L=S.results.lvdt||{};
+          return[
+            {label:'Core Stroke x',value:fmt(S.p.lvdt.x,2)+' mm',cls:'on'},
+            {label:'Diff Voltage |V|',value:fmt(L.rawMv||0,1)+' mV',cls:''},
+            {label:'Carrier Phase',value:(L.phase||0)+'°',cls:'on'},
+            {label:'PSD DC Output',value:fmt(L.vout||0,3)+' V',cls:'on'}
+          ];
+        },
+        build(kit){
+          const T=kit.THREE,root=new T.Group(),ghostGrp=new T.Group(),streamGrp=new T.Group();
+          root.add(ghostGrp,streamGrp);
+          const base=kit.part(new T.BoxGeometry(5.2,0.2,2.0),kit.M.dark);base.position.set(0,0.1,0);root.add(base);
+          const outer=kit.ghost(kit.xCyl(0.75,3.2,24));outer.position.set(0,1.0,0);ghostGrp.add(outer);
+          const s1=kit.part(kit.xCyl(0.55,0.72,18),kit.M.brass);s1.position.set(-0.95,1.0,0);
+          const pri=kit.part(kit.xCyl(0.60,0.78,18),kit.M.copper);pri.position.set(0,1.0,0);
+          const s2=kit.part(kit.xCyl(0.55,0.72,18),kit.M.brass);s2.position.set(0.95,1.0,0);
+          root.add(s1,pri,s2);
+          const coreGrp=new T.Group();coreGrp.position.set(0,1.0,0);
+          const rod=kit.part(kit.xCyl(0.08,3.9,12),kit.M.steel);
+          const slug=kit.part(kit.xCyl(0.24,1.25,16),kit.toon(0x38bdf8));
+          coreGrp.add(rod,slug);root.add(coreGrp);
+          const flux=kit.stream([[-1.1,1.35,0.45],[0,1.45,0.45],[1.1,1.35,0.45]],kit.HUES.ochre,{count:14,size:0.13});
+          streamGrp.add(flux.points);
+          return{
+            root,
+            clickables:[
+              {obj:slug,label:'Step Core +5 mm Stroke',onClick(){setModule('lvdt',true);S.p.lvdt.x=S.p.lvdt.x>=10?-10:+(S.p.lvdt.x+5).toFixed(1);buildControls();solveAll();refreshPanels();drawAll();Sound.ratchet();}},
+              {obj:pri,label:'Toggle PSD ↔ Raw RMS',onClick(){setModule('lvdt',true);S.p.lvdt.mode=S.p.lvdt.mode==='psd'?'raw':'psd';buildControls();solveAll();refreshPanels();drawAll();Sound.click();}}
+            ],
+            setGhost(s){ghostGrp.visible=!!s;},
+            setStreams(s){streamGrp.visible=!!s;},
+            pose(theta,dTheta){
+              const exp=cad.exploded?1:0;
+              outer.position.y=1.0+exp*0.9;s1.position.x=-0.95-exp*0.35;s2.position.x=0.95+exp*0.35;
+              coreGrp.position.x=clamp(S.p.lvdt.x,-15,15)/15*0.65;
+              flux.advance(dTheta/360);
+            },
+            callouts:[
+              {n:1,name:'Primary Coil (fc Exciter)',desc:'Click primary winding to switch PSD / Raw RMS.',at(v){pri.localToWorld(v.set(0,0.45,0.3));}},
+              {n:2,name:'Opposed Secondaries S1 & S2',desc:'Series-opposed windings produce differential AC output.',at(v){s2.localToWorld(v.set(0,0.45,0.3));}},
+              {n:3,name:'Movable Ferrite Armature Core',desc:'Click core slug to sweep ±15 mm stroke.',at(v){coreGrp.localToWorld(v.set(0.35,0.2,0.2));}},
+              {n:4,name:'Cutaway Shielded Barrel',desc:'Mu-metal sleeve enclosing differential windings.',at(v){outer.localToWorld(v.set(-0.6,0.6,0.3));}}
+            ]
+          };
+        }
+      };
+    }
+    function buildDsoBench3dSpec(){
+      return{
+        id:'dso-bench',fig:'Fig. 03',
+        title:'4-Channel Digital Storage Oscilloscope (DSO) & Signal Acquisition Unit',
+        caption:'Front BNC Probes (CH1–CH4) · FFT DSP Core Board · Real-Time Capture Screen & Rotary Knobs',
+        cycle:360,speeds:[1,15,60],defaultSlow:15,
+        view:{target:[0,1.0,0],dir:[4.8,3.0,7.2],dist:8.4,minDist:3.5,maxDist:20},
+        instances:{label:'Timebase Sweep',short:'DSO',offsets:[0]},
+        actions:[
+          {key:'explode',label:cad.exploded?'Assemble':'Explode',active:cad.exploded,
+            onClick(btn){cad.exploded=!cad.exploded;btn.classList.toggle('on',cad.exploded);btn.textContent=cad.exploded?'Assemble':'Explode';Sound.click();}},
+          {key:'fft',label:S.p.dso.fft?'FFT View: ON':'FFT View: OFF',active:S.p.dso.fft,
+            onClick(btn){setModule('dso',true);S.p.dso.fft=!S.p.dso.fft;btn.classList.toggle('on',S.p.dso.fft);btn.textContent=S.p.dso.fft?'FFT View: ON':'FFT View: OFF';buildControls();drawAll();Sound.click();}}
+        ],
+        degPerSec(){return 90;},
+        phases:[
+          {name:'High-Speed ADC Acquisition',nick:'Sample',key:'ADC',color:'blue',text:'4 parallel 1024-sample channels capture setpoint, plant output, u(t) and error.'},
+          {name:'Caliper Δt / ΔV Cursors',nick:'Caliper',key:'CAL',color:'green',text:'Dual interactive cursors measure Ziegler–Nichols ultimate oscillation period Tu.'},
+          {name:'24-Bin FFT Harmonic Analysis',nick:'FFT',key:'FFT',color:'ochre',text:'Discrete Fourier Transform resolves 5th/7th harmonics and derivative noise kick.'}
+        ],
+        readouts(){
+          return[
+            {label:'Timebase',value:fmt(S.p.dso.timeDiv,1)+' s/div',cls:'on'},
+            {label:'Vertical Scale',value:fmt(S.p.dso.voltDiv,1)+' V/div',cls:''},
+            {label:'FFT Spectrum',value:S.p.dso.fft?'ACTIVE':'TIME DOMAIN',cls:S.p.dso.fft?'on':''},
+            {label:'Closed-Loop',value:S.sim.stable?'STABLE':'UNSTABLE',cls:S.sim.stable?'on':'hot'}
+          ];
+        },
+        build(kit){
+          const T=kit.THREE,root=new T.Group(),ghostGrp=new T.Group(),streamGrp=new T.Group();
+          root.add(ghostGrp,streamGrp);
+          const cover=kit.ghost(new T.BoxGeometry(3.8,2.0,1.7));cover.position.set(0,1.0,0);ghostGrp.add(cover);
+          const chassis=kit.part(new T.BoxGeometry(3.6,1.8,0.22),kit.M.dark);chassis.position.set(0,1.0,0.72);root.add(chassis);
+          const screen=kit.part(new T.BoxGeometry(2.15,1.35,0.08),kit.toon(0x0ea5e9));screen.position.set(-0.48,1.02,0.84);root.add(screen);
+          const dsp=kit.part(new T.BoxGeometry(2.8,0.14,1.25),kit.M.brass);dsp.position.set(0,0.45,-0.1);root.add(dsp);
+          const bncGrp=new T.Group();
+          [-0.25,0.15,0.55,0.95].forEach(bx=>{
+            const bnc=kit.part(new T.CylinderGeometry(0.11,0.11,0.22,12),kit.M.steel);bnc.rotation.x=Math.PI/2;bnc.position.set(0.6+bx*0.65,0.42,0.92);bncGrp.add(bnc);
+          });
+          root.add(bncGrp);
+          const sig=kit.stream([[1.2,0.4,1.1],[0.2,0.8,0.5],[-0.5,1.02,0.9]],kit.HUES.green,{count:14,size:0.13});
+          streamGrp.add(sig.points);
+          return{
+            root,
+            clickables:[
+              {obj:screen,label:'Toggle FFT Spectrum Mode',onClick(){setModule('dso',true);S.p.dso.fft=!S.p.dso.fft;buildControls();drawAll();Sound.click();}},
+              {obj:bncGrp,label:'Toggle Scope RUN / HOLD',onClick(){S.running=!S.running;$('btn-run').textContent=S.running?'▶ Run':'⏸ Pause';Sound.click();}}
+            ],
+            setGhost(s){ghostGrp.visible=!!s;},
+            setStreams(s){streamGrp.visible=!!s;},
+            pose(theta,dTheta){
+              const exp=cad.exploded?1:0;cover.position.z=-exp*0.8;dsp.position.y=0.45-exp*0.4;
+              sig.advance(dTheta/360);
+            },
+            callouts:[
+              {n:1,name:'Widescreen Waveform CRT/LCD',desc:'Click screen to toggle Time Domain ↔ FFT Spectrum.',at(v){screen.localToWorld(v.set(0,0.3,0.1));}},
+              {n:2,name:'4x BNC Input Front-End',desc:'Click BNC jacks to toggle DSO RUN / HOLD capture.',at(v){bncGrp.localToWorld(v.set(0.85,0.42,1.0));}},
+              {n:3,name:'DSP Acquisition Motherboard',desc:'High-speed DMA controller storing 1024 samples/channel.',at(v){dsp.localToWorld(v.set(-0.4,0.2,0));}},
+              {n:4,name:'EMI Outer Instrument Shell',desc:'Protective benchtop casing (toggle via Ghost button).',at(v){cover.localToWorld(v.set(1.3,0.7,0.5));}}
+            ]
+          };
+        }
+      };
+    }
+    function selectCadView(vName,force){
+      cad.view=vName||'pid-servo';
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b=>b.classList.toggle('active',b.dataset.cad===cad.view));
+      if(!cad.viewer&&window.InkworksV2){
+        cad.viewer=window.InkworksV2.createViewer($('emc-3d-stage'),{
+          defaultTheme:'dark',height:465,
+          syncSource(){return{simState:S,playing:S.mode==='3d'};}
+        });
+      }
+      if(!cad.viewer)return;
+      if(!force&&cad.mounted===cad.view){cad.viewer.resize();return;}
+      cad.mounted=cad.view;
+      const spec=cad.view==='lvdt-sensor'?buildLvdt3dSpec():cad.view==='dso-bench'?buildDsoBench3dSpec():buildPidServo3dSpec();
+      cad.viewer.mountMechanism(spec);
+    }
+
     function switchMode(mode){
       S.mode=mode;
       document.querySelectorAll('#mode-tabs .pill').forEach(p=>p.classList.toggle('active',p.dataset.mode===mode));
       ['sim','3d','theory','labs','practice','quiz'].forEach(m=>$('section-'+m).classList.toggle('show',m===mode));
-      if(mode==='3d'){const w=$('model3d-wrapper');if(w)w.classList.remove('hidden');window.dispatchEvent(new Event('resize'));}
+      if(mode==='3d'){
+        const autoCad=S.module==='lvdt'?'lvdt-sensor':S.module==='dso'?'dso-bench':'pid-servo';
+        selectCadView(cad.mounted||autoCad,!cad.viewer);
+      }
       if(mode==='labs'){buildLabList();renderLabDetail();}
       if(mode==='theory')renderStaticMath();
       Sound.click();
@@ -1374,8 +1599,19 @@
       requestAnimationFrame(loop);
     }
     function init(){
+      document.querySelectorAll('#cad-view-tabs .pill').forEach(b=>b.addEventListener('click',()=>selectCadView(b.dataset.cad,true)));
+      if($('btn-cad-sync'))$('btn-cad-sync').addEventListener('click',()=>selectCadView(cad.view,true));
+      const qp=new URLSearchParams(window.location.search);
+      const qMod=qp.get('module')||qp.get('pillar');
+      if(qMod&&['lvdt','pid','dso'].includes(qMod)){
+        S.module=qMod;
+        if(qMod==='pid')S.selectedLab=4;
+        document.querySelectorAll('#module-tabs .pill').forEach(p=>p.classList.toggle('active',p.dataset.module===qMod));
+      }
       solveAll();runStepTest();bindEvents();buildControls();refreshPanels();renderTable();buildLabList();renderLabDetail();buildQuiz();newProblem();
       renderStaticMath();updateProgress();resizeAll();drawAll();
+      const qMode=qp.get('mode');
+      if(qMode&&['sim','3d','theory','labs','practice','quiz'].includes(qMode))switchMode(qMode);
       if(!waitForMath()){let tries=0;const timer=setInterval(()=>{if(waitForMath()||++tries>60)clearInterval(timer);},200);}
       window.addEventListener('load',waitForMath);
       requestAnimationFrame(loop);
