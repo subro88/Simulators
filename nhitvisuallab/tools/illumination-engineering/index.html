@@ -449,7 +449,7 @@
               <button class="cam-btn" id="cam-fit" type="button" title="Fit Viewport">Fit</button>
               <button class="cam-btn active" id="cam-grid" type="button" title="Toggle Grid (G)">Grid</button>
             </div>
-            <div class="canvas-legend">Drag Lux Probe horizontally · Space+Drag: Pan · Wheel: Zoom · F: Fullscreen</div>
+            <div class="canvas-legend" id="canvas-legend">Drag Lux Probe · Drag background / Space+Drag: Pan · Wheel/Pinch: Zoom · F: Fullscreen</div>
           </div>
 
           <div class="tray" id="left-tray"></div>
@@ -693,7 +693,7 @@
       sfx: true,
       hum: false,
       heatmap: true,
-      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, probeDrag: false, lx: 0, ly: 0, moved: false, spaceDown: false },
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, probeDrag: null, lx: 0, ly: 0, downX: 0, downY: 0, moved: false, spaceDown: false, clickCandidate: null },
       pt: {
         poles: 'single',    // 'single' | 'dual'
         I: 1000,
@@ -711,7 +711,9 @@
         ufAuto: true, ufManual: 0.65,
         mf: 0.80,
         lamp: 'led40',
-        nx: 6, ny: 5
+        nx: 6, ny: 5,
+        probeXFrac: 0.50, probeYFrac: 0.50,
+        offMap: new Set()
       },
       pol: {
         profile: 'direct_wide',
@@ -726,6 +728,9 @@
       logs: [],
       cad: { view: 'roadway-bench', mounted: null, viewer: null, exploded: false },
       probeHit: null,
+      lmProbeHit: null,
+      lmLampHits: [],
+      polArmHit: null,
       hitboxes: []
     };
 
@@ -839,17 +844,25 @@
       const UF = m.ufAuto ? ufCalc : m.ufManual;
       const Nreq = (m.Ereq * A) / (lamp.lm * UF * m.mf);
       const Nact = m.nx * m.ny;
+      let Noff = 0;
+      if (m.offMap && m.offMap.size) {
+        m.offMap.forEach(key => {
+          const [ix, iy] = key.split(',').map(Number);
+          if (ix >= 0 && ix < m.nx && iy >= 0 && iy < m.ny) Noff++;
+        });
+      }
+      const Non = Math.max(0, Nact - Noff);
       const Sx = m.L / Math.max(1, m.nx), Sy = m.W / Math.max(1, m.ny);
       const SHRx = Sx / Hm, SHRy = Sy / Hm;
       const SHRmaxAct = Math.max(SHRx, SHRy);
-      const Eact = (Nact * lamp.lm * UF * m.mf) / A;
-      const totalW = Nact * lamp.w;
+      const Eact = (Non * lamp.lm * UF * m.mf) / A;
+      const totalW = Non * lamp.w;
       const LPD = totalW / A;
       const shrOk = SHRmaxAct <= lamp.shrMax;
       const luxOk = Eact >= m.Ereq * 0.90 && Eact <= m.Ereq * 1.25;
       const annualKwh = (totalW * 3000) / 1000;
       const annualCost = annualKwh * 8; // INR 8/kWh, 3000 hrs/yr
-      return { A, Hm, RI, UF, MF: m.mf, Nreq, Nact, Sx, Sy, SHRx, SHRy, SHRmaxAct, shrLim: lamp.shrMax, Eact, LPD, totalW, shrOk, luxOk, lamp, annualKwh, annualCost };
+      return { A, Hm, RI, UF, MF: m.mf, Nreq, Nact, Non, Noff, Sx, Sy, SHRx, SHRy, SHRmaxAct, shrLim: lamp.shrMax, Eact, LPD, totalW, shrOk, luxOk, lamp, annualKwh, annualCost };
     }
 
     function evalCandela(profileId, thetaDeg) {
@@ -964,9 +977,24 @@
     function drawEngineeringGrid(ctx, W, H) {
       if (!S.cam.grid) return;
       ctx.save();
-      ctx.strokeStyle = 'rgba(20, 116, 145, 0.13)'; ctx.lineWidth = 1;
-      for (let x = -W; x < W * 2; x += 40) { ctx.beginPath(); ctx.moveTo(x, -H); ctx.lineTo(x, H * 2); ctx.stroke(); }
-      for (let y = -H; y < H * 2; y += 40) { ctx.beginPath(); ctx.moveTo(-W, y); ctx.lineTo(W * 2, y); ctx.stroke(); }
+      const x0 = (0 - W / 2 - S.cam.x) / S.cam.z + W / 2;
+      const x1 = (W - W / 2 - S.cam.x) / S.cam.z + W / 2;
+      const y0 = (0 - H / 2 - S.cam.y) / S.cam.z + H / 2;
+      const y1 = (H - H / 2 - S.cam.y) / S.cam.z + H / 2;
+      const step = 40;
+      const gx0 = Math.floor(x0 / step) * step - step;
+      const gx1 = Math.ceil(x1 / step) * step + step;
+      const gy0 = Math.floor(y0 / step) * step - step;
+      const gy1 = Math.ceil(y1 / step) * step + step;
+      ctx.lineWidth = Math.max(0.5, 1 / S.cam.z);
+      for (let x = gx0; x <= gx1; x += step) {
+        ctx.strokeStyle = Math.abs(Math.round(x) % 200) < 1 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(x, gy0); ctx.lineTo(x, gy1); ctx.stroke();
+      }
+      for (let y = gy0; y <= gy1; y += step) {
+        ctx.strokeStyle = Math.abs(Math.round(y) % 200) < 1 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -1066,24 +1094,27 @@
       const rx = (W - rw) * 0.5, ry = padTop + (availH - rh) * 0.5;
 
       ctx.save();
-      if (S.heatmap) {
-        const fixtures = [];
-        for (let ix = 0; ix < S.lm.nx; ix++) {
-          for (let iy = 0; iy < S.lm.ny; iy++) {
-            fixtures.push([(ix + 0.5) * lm.Sx, (iy + 0.5) * lm.Sy]);
-          }
+      const fixtures = [];
+      for (let ix = 0; ix < S.lm.nx; ix++) {
+        for (let iy = 0; iy < S.lm.ny; iy++) {
+          const isOff = S.lm.offMap && S.lm.offMap.has(`${ix},${iy}`);
+          fixtures.push({ ix, iy, wx: (ix + 0.5) * lm.Sx, wy: (iy + 0.5) * lm.Sy, on: !isOff });
         }
-        const iLum = lm.lamp.lm / Math.PI * lm.UF * lm.MF * 1.15;
-        renderHeatmapRect(ctx, rx, ry, rw, rh, (nx, ny) => {
-          const wx = nx * S.lm.L, wy = ny * S.lm.W;
-          let sum = 0;
-          for (let k = 0; k < fixtures.length; k++) {
-            const dx = wx - fixtures[k][0], dy = wy - fixtures[k][1];
-            const r2 = dx * dx + dy * dy + lm.Hm * lm.Hm;
-            sum += (iLum * lm.Hm) / (r2 * Math.sqrt(r2));
-          }
-          return sum * 1.35;
-        }, Math.max(200, lm.Eact * 1.35));
+      }
+      const litFixtures = fixtures.filter(f => f.on);
+      const iLum = lm.lamp.lm / Math.PI * lm.UF * lm.MF * 1.15;
+      const evalRoomLux = (wx, wy) => {
+        let sum = 0;
+        for (let k = 0; k < litFixtures.length; k++) {
+          const dx = wx - litFixtures[k].wx, dy = wy - litFixtures[k].wy;
+          const r2 = dx * dx + dy * dy + lm.Hm * lm.Hm;
+          sum += (iLum * lm.Hm) / (r2 * Math.sqrt(r2));
+        }
+        return sum * 1.35;
+      };
+
+      if (S.heatmap) {
+        renderHeatmapRect(ctx, rx, ry, rw, rh, (nx, ny) => evalRoomLux(nx * S.lm.L, ny * S.lm.W), Math.max(200, (lm.Nact * lm.lamp.lm * lm.UF * lm.MF / lm.A) * 1.35));
       } else {
         ctx.fillStyle = '#04222c'; ctx.fillRect(rx, ry, rw, rh);
       }
@@ -1092,15 +1123,37 @@
       ctx.strokeStyle = lm.shrOk ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 3;
       ctx.strokeRect(rx, ry, rw, rh);
 
-      // Draw Symmetric Ceiling Grid Luminaires (Nx x Ny) & Spacing Dimension Arrows
+      // Draw Symmetric Ceiling Grid Luminaires (Nx x Ny) & Clickable Switch Hitboxes
       const cellW = rw / S.lm.nx, cellH = rh / S.lm.ny;
-      for (let ix = 0; ix < S.lm.nx; ix++) {
-        for (let iy = 0; iy < S.lm.ny; iy++) {
-          const fx = rx + (ix + 0.5) * cellW, fy = ry + (iy + 0.5) * cellH;
+      S.lmLampHits = [];
+      fixtures.forEach(f => {
+        const fx = rx + (f.ix + 0.5) * cellW, fy = ry + (f.iy + 0.5) * cellH;
+        S.lmLampHits.push({ ix: f.ix, iy: f.iy, x: fx - 15, y: fy - 8, w: 30, h: 16 });
+        if (f.on) {
           ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#00161d'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.roundRect(fx - 11, fy - 4, 22, 8, 3); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#132a33'; ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 2]);
+          ctx.beginPath(); ctx.roundRect(fx - 11, fy - 4, 22, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
         }
-      }
+      });
+
+      // Draggable Room Floor Lux Probe inside L x W Plan
+      const pxFrac = clamp(S.lm.probeXFrac ?? 0.5, 0.03, 0.97);
+      const pyFrac = clamp(S.lm.probeYFrac ?? 0.5, 0.04, 0.96);
+      const probeX = rx + pxFrac * rw, probeY = ry + pyFrac * rh;
+      const probeLux = evalRoomLux(pxFrac * S.lm.L, pyFrac * S.lm.W);
+      ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(probeX, ry); ctx.lineTo(probeX, ry + rh); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx, probeY); ctx.lineTo(rx + rw, probeY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(probeX - 28, probeY - 12, 56, 24, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#00161d'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`${probeLux.toFixed(0)} lx`, probeX, probeY + 4);
+      S.lmProbeHit = { x: probeX - 32, y: probeY - 16, w: 64, h: 32, rx, ry, rw, rh };
 
       // Dimension Labels: Sx along top, Sy along right, Wall margin S/2
       ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
@@ -1110,9 +1163,10 @@
       ctx.fillText(`Sy=${lm.Sy.toFixed(2)}m`, rx + rw + 10, ry + rh * 0.5 + 16);
 
       ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = lm.shrOk ? '#0c4d61' : '#f43f5e'; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.roundRect(56, 12, 415, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(56, 12, 435, 52, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#38bdf8'; ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText(`IS 3646 GRID: ${S.lm.nx}×${S.lm.ny} = ${lm.Nact} (${lm.Nreq.toFixed(2)} req) · E_avg = ${lm.Eact.toFixed(1)} lux`, 68, 32);
+      const activeStr = lm.Noff > 0 ? `${lm.Non}/${lm.Nact} ON` : `${lm.Nact}`;
+      ctx.fillText(`IS 3646 GRID: ${S.lm.nx}×${S.lm.ny} = ${activeStr} (${lm.Nreq.toFixed(2)} req) · E_avg = ${lm.Eact.toFixed(1)} lx · Pt ${probeLux.toFixed(0)} lx`, 68, 32);
       ctx.fillStyle = lm.shrOk ? '#34d399' : '#f43f5e';
       ctx.fillText(`RI=${lm.RI.toFixed(2)} · UF=${lm.UF.toFixed(2)} · SHR=${lm.SHRmaxAct.toFixed(2)} (${lm.shrOk ? '≤ ' + lm.shrLim : 'SHR VIOLATION'}) · LPD=${lm.LPD.toFixed(2)} W/m²`, 68, 50);
       ctx.restore();
@@ -1160,7 +1214,11 @@
       // Photocell Head & Luminaire Housing at Center
       ctx.fillStyle = '#0ea5e9'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(armX, armY, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(cx - 18, cy - 10, 36, 20, 5); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(armX, armY, 16, 0, Math.PI * 2); ctx.stroke();
+      S.polArmHit = { x: armX - 20, y: armY - 20, w: 40, h: 40, cx, cy, R };
+      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx - 18, cy - 10, 36, 20, 5); ctx.fill(); ctx.stroke();
 
       // Status Box
       ctx.fillStyle = 'rgba(0, 22, 29, 0.88)'; ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.3;
@@ -1179,7 +1237,7 @@
       const ctx = c.getContext('2d');
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = c.width / dpr, H = c.height / dpr;
-      S.probeHit = null;
+      S.probeHit = null; S.lmProbeHit = null; S.lmLampHits = []; S.polArmHit = null;
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
@@ -1378,8 +1436,8 @@
         bindSlider('lm-hc', v => S.lm.hCeil = v);
         bindSlider('lm-rw', v => { S.lm.rhoW = v; S.lm.ufAuto = true; });
         bindSlider('lm-mf', v => S.lm.mf = v);
-        bindSlider('lm-nx', v => S.lm.nx = v);
-        bindSlider('lm-ny', v => S.lm.ny = v);
+        bindSlider('lm-nx', v => { S.lm.nx = v; if (S.lm.offMap) S.lm.offMap.clear(); });
+        bindSlider('lm-ny', v => { S.lm.ny = v; if (S.lm.offMap) S.lm.offMap.clear(); });
 
         tray.innerHTML = `
           <div class="tray-group">
@@ -1389,6 +1447,7 @@
         tray.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => {
           const p = ROOM_PRESETS[b.dataset.rp];
           S.lm.preset = b.dataset.rp;
+          if (S.lm.offMap) S.lm.offMap.clear();
           Object.assign(S.lm, { L: p.L, W: p.W, hCeil: p.hCeil, hDesk: p.hDesk, hSusp: p.hSusp, Ereq: p.Ereq, rhoC: p.rhoC, rhoW: p.rhoW, rhoF: p.rhoF, mf: p.mf, lamp: p.lamp, nx: p.nx, ny: p.ny, ufAuto: true });
           renderControls(); updateUI(); playTone(540, 0.04);
         });
@@ -1444,11 +1503,11 @@
         const lm = solveLumenMethod();
         $('sim-top-badge').textContent = `IS 3646 · RI=${lm.RI.toFixed(2)} · E=${lm.Eact.toFixed(1)} lux · LPD=${lm.LPD.toFixed(2)} W/m²`;
         sb.className = `status-banner ${!lm.shrOk ? 'fault' : !lm.luxOk ? 'warn' : ''}`;
-        $('banner-msg').textContent = `Grid ${S.lm.nx}×${S.lm.ny}=${lm.Nact} (${lm.Nreq.toFixed(2)} req) · E_avg=${lm.Eact.toFixed(1)} lux · SHR=${lm.SHRmaxAct.toFixed(2)}`;
+        $('banner-msg').textContent = `Grid ${S.lm.nx}×${S.lm.ny}=${lm.Noff > 0 ? `${lm.Non}/${lm.Nact}` : lm.Nact} (${lm.Nreq.toFixed(2)} req) · E_avg=${lm.Eact.toFixed(1)} lux · SHR=${lm.SHRmaxAct.toFixed(2)}`;
         $('banner-tag').textContent = !lm.shrOk ? 'SHR FAIL' : !lm.luxOk ? 'LUX WARN' : 'IS 3646 OK';
         mg.innerHTML = `
           <div class="metric"><div class="metric-lbl">Room Index (RI)</div><div class="metric-val">${lm.RI.toFixed(2)} (Hm=${lm.Hm.toFixed(1)}m)</div></div>
-          <div class="metric"><div class="metric-lbl">Required vs Grid N</div><div class="metric-val ok">${lm.Nreq.toFixed(2)} → ${lm.Nact}</div></div>
+          <div class="metric"><div class="metric-lbl">Required vs Grid N</div><div class="metric-val ok">${lm.Nreq.toFixed(2)} → ${lm.Noff > 0 ? `${lm.Non}/${lm.Nact}` : lm.Nact}</div></div>
           <div class="metric"><div class="metric-lbl">Achieved E_actual</div><div class="metric-val ${lm.luxOk ? 'ok' : 'warn'}">${lm.Eact.toFixed(1)} lux</div></div>
           <div class="metric"><div class="metric-lbl">Max SHR (≤ ${lm.shrLim})</div><div class="metric-val ${lm.shrOk ? 'ok' : 'bad'}">${lm.SHRmaxAct.toFixed(2)}</div></div>
           <div class="metric"><div class="metric-lbl">Power Density (LPD)</div><div class="metric-val ok">${lm.LPD.toFixed(2)} W/m²</div></div>
@@ -2092,9 +2151,17 @@
         lumen: 'IS 3646 Indoor Room Ceiling Grid & Floor Isolux Uniformity',
         polar: 'Type-C Rotating Mirror Goniophotometer & Candela Rig'
       };
+      const legends = {
+        point: 'Drag Lux Probe · Drag background / Space+Drag: Pan · Wheel/Pinch: Zoom · F: Fullscreen',
+        lumen: 'Drag Floor Probe · Click lamps ON/OFF · Drag background: Pan · Wheel/Pinch: Zoom · F: Fullscreen',
+        polar: 'Drag Photocell Arm (0°–180°) · Drag background: Pan · Wheel/Pinch: Zoom · F: Fullscreen'
+      };
       $('canvas-title').textContent = titles[p];
+      if ($('canvas-legend')) $('canvas-legend').textContent = legends[p];
+      if (p === 'lumen' && S.lm.offMap) S.lm.offMap.clear();
       $('btn-bench-action').textContent = p === 'polar' ? 'Reset Arm 0°' : (S.heatmap ? 'Heatmap: ON' : 'Heatmap: OFF');
       $('btn-sweep-toggle').style.display = p === 'polar' ? '' : 'none';
+      $('btn-sweep-toggle').textContent = S.pol.sweeping ? 'Pause Sweep' : 'Resume Sweep';
       selectPlot(p === 'lumen' ? 'cost' : p === 'polar' ? 'polar' : 'ex');
       renderControls();
       updateUI();
@@ -2105,10 +2172,11 @@
       S.cam.z = clamp(nz, 0.4, 3.0);
       if (cx !== undefined && cy !== undefined) {
         const ratio = S.cam.z / prev;
-        S.cam.x = cx - ratio * (cx - S.cam.x);
-        S.cam.y = cy - ratio * (cy - S.cam.y);
+        S.cam.x = clamp(cx - ratio * (cx - S.cam.x), -1800, 1800);
+        S.cam.y = clamp(cy - ratio * (cy - S.cam.y), -1400, 1400);
       }
       $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+      if (S.mode === 'simulate') renderMainCanvas();
     }
     function toggleFullscreen(force) {
       const card = $('canvas-card');
@@ -2121,59 +2189,151 @@
 
     function initCanvasInteraction() {
       const c = $('ile-canvas');
-      const toLocal = e => {
+      c.setAttribute('tabindex', '0');
+      const ptrs = new Map();
+      let pinch = null;
+      const hitRect = (p, b) => b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+      const toLocal = (clientX, clientY) => {
         const r = c.getBoundingClientRect();
-        const sx = e.clientX - r.left, sy = e.clientY - r.top;
-        return { x: (sx - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2, y: (sy - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2 };
+        const sx = clientX - r.left, sy = clientY - r.top;
+        return { x: (sx - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2, y: (sy - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2, r };
       };
-      c.addEventListener('mousedown', e => {
-        const p = toLocal(e);
-        if (S.pillar === 'point' && S.probeHit && p.x >= S.probeHit.x && p.x <= S.probeHit.x + S.probeHit.w && p.y >= S.probeHit.y && p.y <= S.probeHit.y + S.probeHit.h) {
-          S.cam.probeDrag = true; c.classList.add('is-panning'); return;
-        }
-        if (e.button === 0 || e.button === 1 || S.cam.spaceDown) {
-          S.cam.drag = true; S.cam.lx = e.clientX; S.cam.ly = e.clientY; S.cam.moved = false;
+      c.addEventListener('contextmenu', e => e.preventDefault());
+      c.addEventListener('pointerdown', e => {
+        if (e.button === 1) e.preventDefault();
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch (_) {}
+        if (ptrs.size === 2) {
+          const pts = Array.from(ptrs.values());
+          pinch = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), midX: (pts[0].x + pts[1].x) * 0.5, midY: (pts[0].y + pts[1].y) * 0.5 };
+          S.cam.drag = false; S.cam.probeDrag = null; S.cam.clickCandidate = null;
           c.classList.add('is-panning');
+          return;
+        }
+        if (ptrs.size === 1) {
+          S.cam.downX = e.clientX; S.cam.downY = e.clientY; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          S.cam.moved = false; S.cam.clickCandidate = null;
+          const p = toLocal(e.clientX, e.clientY);
+          const forcePan = S.cam.spaceDown || e.button === 1 || e.button === 2;
+          if (!forcePan && e.button === 0) {
+            if (S.pillar === 'point' && hitRect(p, S.probeHit)) {
+              S.cam.probeDrag = 'point'; c.classList.add('is-panning'); return;
+            }
+            if (S.pillar === 'lumen' && hitRect(p, S.lmProbeHit)) {
+              S.cam.probeDrag = 'lumen'; c.classList.add('is-panning'); return;
+            }
+            if (S.pillar === 'polar' && hitRect(p, S.polArmHit)) {
+              S.cam.probeDrag = 'polar'; S.pol.sweeping = false;
+              $('btn-sweep-toggle').textContent = 'Resume Sweep';
+              c.classList.add('is-panning'); return;
+            }
+            if (S.pillar === 'lumen' && S.lmLampHits && S.lmLampHits.length) {
+              const lh = S.lmLampHits.find(h => hitRect(p, h));
+              if (lh) S.cam.clickCandidate = lh;
+            }
+          }
+          if (e.button === 0 || e.button === 1 || e.button === 2 || S.cam.spaceDown) {
+            S.cam.drag = true;
+            c.classList.add('is-panning');
+          }
         }
       });
-      window.addEventListener('mousemove', e => {
-        if (S.cam.probeDrag && S.probeHit) {
-          const p = toLocal(e);
+      c.addEventListener('pointermove', e => {
+        if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2 && pinch) {
+          const pts = Array.from(ptrs.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+          const r = c.getBoundingClientRect();
+          if (pinch.dist > 8) {
+            S.cam.x = clamp(S.cam.x + (midX - pinch.midX), -1800, 1800);
+            S.cam.y = clamp(S.cam.y + (midY - pinch.midY), -1400, 1400);
+            setCamZoom(S.cam.z * (dist / pinch.dist), midX - r.left - r.width / 2, midY - r.top - r.height / 2);
+          }
+          pinch = { dist, midX, midY };
+          return;
+        }
+        if (S.cam.probeDrag === 'point' && S.probeHit) {
+          const p = toLocal(e.clientX, e.clientY);
           const frac = clamp((p.x - S.probeHit.xL) / S.probeHit.spanW, 0, 1);
           S.pt.probeX = +(frac * S.probeHit.xMax).toFixed(2);
           if ($('pt-x')) { $('pt-x').value = S.pt.probeX; $('pt-x-rng').value = S.pt.probeX; }
           updateUI();
           return;
         }
-        if (S.cam.drag) {
-          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
-          if (Math.abs(dx) + Math.abs(dy) > 3) S.cam.moved = true;
-          S.cam.x += dx; S.cam.y += dy; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+        if (S.cam.probeDrag === 'lumen' && S.lmProbeHit) {
+          const p = toLocal(e.clientX, e.clientY), h = S.lmProbeHit;
+          S.lm.probeXFrac = clamp((p.x - h.rx) / h.rw, 0.03, 0.97);
+          S.lm.probeYFrac = clamp((p.y - h.ry) / h.rh, 0.04, 0.96);
+          renderMainCanvas();
           return;
         }
-        if (e.target === c && S.probeHit) {
-          const p = toLocal(e);
-          const onProbe = p.x >= S.probeHit.x && p.x <= S.probeHit.x + S.probeHit.w && p.y >= S.probeHit.y && p.y <= S.probeHit.y + S.probeHit.h;
-          c.classList.toggle('is-hover-entity', onProbe);
-          c.title = onProbe ? 'Drag Digital Lux Probe horizontally' : '';
+        if (S.cam.probeDrag === 'polar' && S.polArmHit) {
+          const p = toLocal(e.clientX, e.clientY), h = S.polArmHit;
+          S.pol.sweepDeg = clamp(Math.round(Math.atan2(Math.abs(p.x - h.cx), p.y - h.cy) / D2R), 0, 180);
+          if ($('pol-swp')) { $('pol-swp').value = S.pol.sweepDeg; $('pol-swp-rng').value = S.pol.sweepDeg; }
+          updateUI();
+          return;
         }
+        if (S.cam.drag) {
+          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
+          if (Math.hypot(e.clientX - S.cam.downX, e.clientY - S.cam.downY) > 4) S.cam.moved = true;
+          S.cam.x = clamp(S.cam.x + dx, -1800, 1800);
+          S.cam.y = clamp(S.cam.y + dy, -1400, 1400);
+          S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          renderMainCanvas();
+          return;
+        }
+        const p = toLocal(e.clientX, e.clientY);
+        let title = '', hov = false;
+        if (!S.cam.spaceDown) {
+          if (S.pillar === 'point' && hitRect(p, S.probeHit)) { hov = true; title = 'Drag Digital Lux Probe horizontally'; }
+          else if (S.pillar === 'lumen' && hitRect(p, S.lmProbeHit)) { hov = true; title = 'Drag Room Floor Lux Probe'; }
+          else if (S.pillar === 'lumen' && S.lmLampHits && S.lmLampHits.some(lh => hitRect(p, lh))) { hov = true; title = 'Click luminaire to toggle ON/OFF'; }
+          else if (S.pillar === 'polar' && hitRect(p, S.polArmHit)) { hov = true; title = 'Drag Goniophotometer photocell arm (0°–180°)'; }
+        }
+        c.classList.toggle('is-hover-entity', hov);
+        c.title = title;
       });
-      window.addEventListener('mouseup', () => { S.cam.drag = false; S.cam.probeDrag = false; c.classList.remove('is-panning'); });
+      const finishPointer = (e, isCancel) => {
+        if (!isCancel && ptrs.size === 1 && !S.cam.moved && S.cam.clickCandidate && S.pillar === 'lumen') {
+          const k = `${S.cam.clickCandidate.ix},${S.cam.clickCandidate.iy}`;
+          if (S.lm.offMap.has(k)) S.lm.offMap.delete(k); else S.lm.offMap.add(k);
+          playTone(S.lm.offMap.has(k) ? 380 : 620, 0.045);
+          updateUI();
+        }
+        ptrs.delete(e.pointerId);
+        if (ptrs.size < 2) pinch = null;
+        if (ptrs.size === 0) {
+          S.cam.drag = false; S.cam.probeDrag = null; S.cam.clickCandidate = null;
+          c.classList.remove('is-panning');
+        }
+        if (c.releasePointerCapture) try { c.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      c.addEventListener('pointerup', e => finishPointer(e, false));
+      c.addEventListener('pointercancel', e => finishPointer(e, true));
       c.addEventListener('wheel', e => {
         e.preventDefault();
+        const modeScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 240 : 1;
+        const dy = e.deltaY * modeScale;
+        const speed = e.ctrlKey ? 0.0085 : 0.0022;
+        const factor = Math.exp(-clamp(dy * speed, -0.45, 0.45));
         const r = c.getBoundingClientRect();
-        setCamZoom(S.cam.z * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+        setCamZoom(S.cam.z * factor, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
       }, { passive: false });
 
-      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18);
-      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84);
+      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18, 0, 0);
+      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84, 0, 0);
       $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
-      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(0.94); };
       $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); updateUI(); };
       $('btn-fullscreen').onclick = () => toggleFullscreen();
 
       window.addEventListener('keydown', e => {
-        if (e.code === 'Space' && e.target === document.body) { S.cam.spaceDown = true; e.preventDefault(); }
+        if (S.mode !== 'simulate') return;
+        if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) {
+          S.cam.spaceDown = true; e.preventDefault();
+        }
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
         if (e.key === 'f' || e.key === 'F') toggleFullscreen();
         else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen(false);

@@ -233,7 +233,7 @@
           '<div class="iv2-hud-tl">' +
             '<div class="iv2-phase-badge"><span class="iv2-phase-dot" id="iv2-ph-dot"></span><span id="iv2-ph-name">PHASE 01</span></div>' +
           '</div>' +
-          '<div class="iv2-hint">Left-drag orbit · Right-drag/Shift pan · Scroll zoom</div>' +
+          '<div class="iv2-hint">Left-drag orbit · Middle/Right/Shift pan · Scroll/Pinch zoom</div>' +
         '</div>' +
         '<aside class="iv2-side">' +
           '<div class="iv2-sec">' +
@@ -573,10 +573,19 @@
       camState.goalRadius = camState.radius = camState.baseRadius;
     }
 
-    // Pointer interaction on canvas (Orbit / Pan / Raycast 3D clickables)
+    // Pointer interaction on canvas (Orbit / Pan / Multi-touch Pinch / Raycast 3D clickables)
+    el.canvas.setAttribute('tabindex', '0');
     var raycaster = new T.Raycaster();
     var ndcMouse = new T.Vector2();
     var ptr = { down: false, mode: 'orbit', button: 0, downX: 0, downY: 0, lx: 0, ly: 0, moved: 0, hoverObj: null };
+    var activePtrs = new Map();
+    var pinch3d = null;
+    function panCameraGoal(dx, dy) {
+      var scale = camState.radius * 0.0014;
+      var right = new T.Vector3(Math.cos(camState.theta), 0, -Math.sin(camState.theta));
+      var up = new T.Vector3(0, 1, 0);
+      camState.goalTarget.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+    }
     function pickClickable(clientX, clientY) {
       if (!V.model || !V.model.clickables || !V.model.clickables.length) return null;
       var rect = el.canvas.getBoundingClientRect();
@@ -601,40 +610,64 @@
     }
     el.canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     el.canvas.addEventListener('pointerdown', function (e) {
+      if (e.button === 1) e.preventDefault();
+      activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (el.canvas.setPointerCapture) try { el.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      if (activePtrs.size === 2) {
+        var pts = Array.from(activePtrs.values());
+        pinch3d = {
+          dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+          midX: (pts[0].x + pts[1].x) * 0.5,
+          midY: (pts[0].y + pts[1].y) * 0.5
+        };
+        ptr.down = false;
+        el.canvas.style.cursor = 'grabbing';
+        return;
+      }
       ptr.down = true;
       ptr.button = e.button;
-      ptr.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      ptr.mode = (e.button === 1 || e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
       ptr.downX = ptr.lx = e.clientX;
       ptr.downY = ptr.ly = e.clientY;
       ptr.moved = 0;
       el.canvas.style.cursor = 'grabbing';
-      if (el.canvas.setPointerCapture) try { el.canvas.setPointerCapture(e.pointerId); } catch (_) {}
     });
     el.canvas.addEventListener('pointermove', function (e) {
+      if (activePtrs.has(e.pointerId)) activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePtrs.size === 2 && pinch3d) {
+        var pts = Array.from(activePtrs.values());
+        var dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        var midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+        if (pinch3d.dist > 8 && dist > 8) {
+          camState.goalRadius = clamp(camState.goalRadius * (pinch3d.dist / dist), camState.minR, camState.maxR);
+        }
+        panCameraGoal(midX - pinch3d.midX, midY - pinch3d.midY);
+        pinch3d = { dist: dist, midX: midX, midY: midY };
+        return;
+      }
       if (!ptr.down) {
         var hov = pickClickable(e.clientX, e.clientY);
         ptr.hoverObj = hov;
         el.canvas.style.cursor = hov ? 'pointer' : 'grab';
         var hint = root.querySelector('.iv2-hint');
-        if (hint) hint.textContent = (hov && hov.label) ? ('Click: ' + hov.label) : 'Left-drag orbit · Right-drag/Shift pan · Scroll zoom';
+        if (hint) hint.textContent = (hov && hov.label) ? ('Click: ' + hov.label) : 'Left-drag orbit · Middle/Right/Shift pan · Scroll/Pinch zoom';
         return;
       }
       var dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly;
       ptr.moved += Math.abs(dx) + Math.abs(dy);
       ptr.lx = e.clientX; ptr.ly = e.clientY;
       if (ptr.mode === 'pan') {
-        var scale = camState.radius * 0.0014;
-        var right = new T.Vector3(Math.cos(camState.theta), 0, -Math.sin(camState.theta));
-        var up = new T.Vector3(0, 1, 0);
-        camState.goalTarget.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+        panCameraGoal(dx, dy);
       } else {
         camState.goalTheta -= dx * 0.0065;
         camState.goalPhi = clamp(camState.goalPhi - dy * 0.0065, 0.15, Math.PI - 0.15);
       }
     });
-    el.canvas.addEventListener('pointerup', function (e) {
-      var wasClick = ptr.down && ptr.button === 0 && ptr.moved < 6;
-      ptr.down = false;
+    function releasePointer3d(e, isCancel) {
+      var wasClick = !isCancel && activePtrs.size <= 1 && ptr.down && ptr.button === 0 && ptr.moved < 6;
+      activePtrs.delete(e.pointerId);
+      if (activePtrs.size < 2) pinch3d = null;
+      if (activePtrs.size === 0) ptr.down = false;
       if (el.canvas.releasePointerCapture) try { el.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       if (wasClick) {
         var picked = pickClickable(e.clientX, e.clientY);
@@ -644,12 +677,22 @@
         }
       }
       el.canvas.style.cursor = ptr.hoverObj ? 'pointer' : 'grab';
-    });
-    el.canvas.addEventListener('pointercancel', function () { ptr.down = false; el.canvas.style.cursor = 'grab'; });
+    }
+    el.canvas.addEventListener('pointerup', function (e) { releasePointer3d(e, false); });
+    el.canvas.addEventListener('pointercancel', function (e) { releasePointer3d(e, true); });
     el.canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
-      camState.goalRadius = clamp(camState.goalRadius * (1 + Math.sign(e.deltaY) * 0.11), camState.minR, camState.maxR);
+      var modeScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 240 : 1;
+      var dy = e.deltaY * modeScale;
+      var speed = e.ctrlKey ? 0.0065 : 0.0018;
+      var factor = Math.exp(clamp(dy * speed, -0.35, 0.35));
+      camState.goalRadius = clamp(camState.goalRadius * factor, camState.minR, camState.maxR);
     }, { passive: false });
+    el.canvas.addEventListener('keydown', function (e) {
+      if (e.key === '+' || e.key === '=') { camState.goalRadius = clamp(camState.goalRadius * 0.84, camState.minR, camState.maxR); }
+      else if (e.key === '-' || e.key === '_') { camState.goalRadius = clamp(camState.goalRadius * 1.18, camState.minR, camState.maxR); }
+      else if (e.key === '0') { resetCamera(); }
+    });
     el.canvas.addEventListener('dblclick', resetCamera);
 
     // Runtime state
@@ -942,7 +985,7 @@
       ptr.hoverObj = null;
       el.canvas.style.cursor = 'grab';
       var hintEl = root.querySelector('.iv2-hint');
-      if (hintEl) hintEl.textContent = 'Left-drag orbit · Right-drag/Shift pan · Scroll zoom';
+      if (hintEl) hintEl.textContent = 'Left-drag orbit · Middle/Right/Shift pan · Scroll/Pinch zoom';
       if (V.model && V.model.root) {
         scene.remove(V.model.root);
         disposeNode(V.model.root);
