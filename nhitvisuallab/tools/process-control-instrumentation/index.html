@@ -3,340 +3,1838 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Process Control &amp; Instrumentation | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Process Control & Instrumentation Virtual Lab for WBSCTE 6th Sem EE (EE/S6/PC). Simulate 4-20mA Current Loops, Pneumatic Control Valve Cv Sizing, Process Response Curves, and inspect 3D Diaphragm Valve model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Process Control &amp; Instrumentation Virtual Lab (ISA 5.1 / EE-S6-PC) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Process Control & Instrumentation Virtual Lab for EE/S6/PC: 4-20 mA Two-Wire Transmitter Loop & I/P Calibration, Pneumatic Control Valve Cv Sizing & Inherent Trim Characteristics, Closed-Loop PI Tank Level & Pt100 RTD Control, and Combined InkworksV2 3D Process Skid CAD.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #a5c7d3;
+      --muted: #6c98a7;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--dim);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: 1.42rem; font-weight: 800; color: #f0fdfa; letter-spacing: -0.02em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 840px; margin-top: 2px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill {
+      font: 600 0.78rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; min-height: 34px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      white-space: nowrap;
+    }
+    .btn:hover, .pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .btn.primary, .pill.active {
+      background: rgba(56, 189, 248, 0.18); border-color: var(--accent);
+      color: #f0fdfa; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25) inset;
+    }
+    .btn.ok.active, .pill.ok.active { background: rgba(52, 211, 153, 0.18); border-color: var(--accent-2); color: #ecfdf5; }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.sm, .pill.sm { padding: 5px 10px; min-height: 30px; font-size: 0.73rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ic { width: 14px; height: 14px; flex: 0 0 auto; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 8px 12px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .panel { display: flex; flex-direction: column; gap: 14px; }
+    .panel.hidden { display: none !important; }
+
+    .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      background: rgba(0, 35, 46, 0.9); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 10px;
+    }
+    .pillar-pill {
+      font: 700 0.77rem var(--sans); padding: 7px 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--dim);
+      cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .pillar-pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .pillar-pill.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(52, 211, 153, 0.16));
+      border-color: var(--accent); color: #fff;
+    }
+
+    /* STRICT 3:2 WORKBENCH RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .dual-viewport { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); display: flex; flex-direction: column;
+      overflow: hidden; box-shadow: 0 12px 26px rgba(0, 10, 14, 0.38);
+      min-width: 0;
+    }
+    .card-hdr {
+      padding: 10px 14px; background: var(--bg-deep);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.84rem; font-weight: 700; color: #f0fdfa; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .card-sub { font: 500 0.72rem var(--mono); color: var(--dim); }
+
+    .canvas-workbench.is-fullscreen {
+      position: fixed; inset: 0; z-index: 1000; border-radius: 0; margin: 0;
+      width: 100vw; height: 100vh; border: none; background: var(--bg-deep);
+    }
+    .canvas-stage {
+      position: relative; background: var(--bg-deep); flex: 1 1 auto; min-height: 475px; overflow: hidden;
+    }
+    .canvas-workbench.is-fullscreen .canvas-stage { min-height: calc(100vh - 135px); }
+    #pc-canvas {
+      width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+    }
+    #pc-canvas.is-panning { cursor: grabbing; }
+    #pc-canvas.is-hover-entity { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0, 22, 29, 0.90); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px; backdrop-filter: blur(8px);
+    }
+    .cam-btn {
+      font: 700 0.71rem var(--mono); color: var(--dim); background: transparent;
+      border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; cursor: pointer;
+    }
+    .cam-btn:hover { background: var(--surface-hover); color: #fff; border-color: var(--border-hi); }
+    .cam-btn.active { background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent); }
+    .cam-readout { font: 600 0.69rem var(--mono); color: var(--dim); padding: 0 5px; min-width: 44px; text-align: center; }
+
+    .canvas-legend {
+      position: absolute; bottom: 10px; left: 56px; z-index: 15;
+      font: 600 0.69rem var(--mono); color: var(--dim);
+      background: rgba(0, 22, 29, 0.88); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 9px; pointer-events: none;
+    }
+
+    .tray {
+      background: var(--surface-3); border-top: 1px solid var(--border);
+      padding: 9px 13px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .tray-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tray-label { font: 700 0.71rem var(--mono); color: var(--dim); }
+
+    .subtabs {
+      display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+      background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .subtab {
+      font: 600 0.74rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 11px; cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .subtab:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .subtab.active {
+      background: rgba(56, 189, 248, 0.20); border-color: var(--accent); color: #ffffff; font-weight: 700;
+    }
+
+    .right-body { padding: 12px; display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; }
+    .subpane { display: flex; flex-direction: column; gap: 10px; }
+    .subpane.hidden { display: none !important; }
+
+    .plot-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 9px;
+      overflow: hidden; position: relative;
+    }
+    .plot-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 7px 10px; border-bottom: 1px solid var(--border);
+      font: 700 0.71rem var(--mono); color: var(--dim);
+    }
+    .plot-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    #plot-canvas { width: 100%; height: 224px; display: block; }
+
+    .ctrl-grid { display: flex; flex-direction: column; gap: 9px; }
+    .ctrl-card {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-card h4 { font: 700 0.72rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+    .slider-row {
+      display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;
+      font-size: 0.77rem; color: var(--dim);
+    }
+    .slider-row label { font-weight: 600; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; grid-column: span 2; }
+    input[type="number"], select.sel-in {
+      background: var(--bg-deep); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; font: 700 0.75rem var(--mono); padding: 4px 7px;
+    }
+    input[type="number"] { width: 84px; text-align: right; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .metric {
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; min-width: 0;
+    }
+    .metric-lbl { font: 600 0.67rem var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-val { font: 700 0.87rem var(--mono); color: #38bdf8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-val.ok { color: var(--accent-2); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.bad { color: var(--danger); }
+
+    .status-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 8px; font: 700 0.75rem var(--mono);
+      border: 1px solid rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.10); color: #a7f3d0;
+    }
+    .status-banner.fault { border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.14); color: #fecdd3; }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; overflow-x: auto; font-size: 0.85rem; color: #f0fdfa;
+    }
+    .k-title { font: 700 0.66rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font: 500 0.71rem var(--mono); color: var(--dim);
+      max-height: 155px; overflow-y: auto; line-height: 1.5;
+    }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-hud {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .lab-nums { display: flex; gap: 5px; flex-wrap: wrap; }
+    .lab-num {
+      font: 700 0.73rem var(--mono); padding: 4px 9px; border-radius: 6px;
+      background: var(--surface-3); border: 1px solid var(--border); color: var(--dim); cursor: pointer;
+    }
+    .lab-num.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
+    .lab-num.done { border-color: var(--accent-2); color: var(--accent-2); }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 7px;
+      background: var(--bg-deep); border: 1px solid var(--border); font: 600 0.75rem var(--mono); color: var(--dim);
+    }
+    .check-row.pass { border-color: rgba(52, 211, 153, 0.48); color: #a7f3d0; background: rgba(16, 185, 129, 0.09); }
+
+    .ledger-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-deep); }
+    table.ledger { width: 100%; border-collapse: collapse; font: 500 0.72rem var(--mono); }
+    table.ledger th, table.ledger td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    table.ledger th { color: var(--accent); font-weight: 700; background: rgba(0, 35, 46, 0.85); }
+
+    .cad-hdr-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px;
+    }
+    #pc-3d-stage { min-height: 505px; }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 960px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 17px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); font-weight: 700; }
+    .theory-card p { font-size: 0.82rem; color: var(--dim); }
+
+    .quiz-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px 18px; max-width: 880px; margin: 0 auto; width: 100%;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .q-opt {
+      text-align: left; font: 600 0.82rem var(--sans); color: var(--text);
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 13px; cursor: pointer; display: flex; gap: 9px; align-items: center;
+      transition: border-color 0.14s, background-color 0.14s;
+    }
+    .q-opt:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #ecfdf5; }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+    .q-exp { font-size: 0.81rem; padding: 10px 12px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border-hi); color: var(--dim); display: none; }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" aria-label="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab Logo" width="30" height="30" />
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 6th Semester (EE/S6/PC)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical Engineering &middot; 6th Semester (EE/S6/PC &middot; ISA 5.1 / IEC 60381)</span>
+    </nav>
 
-  <header>
-    <h1>Process Control &amp; Instrumentation Virtual Lab</h1>
-    <p class="subtitle">4-20mA Current Loop Transmitter, Pneumatic Control Valve Sizing (Cv) &amp; Closed-Loop Tank Level</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">ISA 5.1 &middot; IEC 60381-1 &middot; ISA S75.01</span>
+          <span class="badge green">4&ndash;20 mA Loop &middot; Control Valve Cv &middot; PI Tank Level &amp; RTD</span>
+          <span class="badge amber">InkworksV2 3D Combined Process Skid</span>
+        </div>
+        <h1>Process Control &amp; Instrumentation Virtual Lab</h1>
+        <p>Calibrate Two-Wire $4\text{–}20\text{ mA}$ Current Loops &amp; $3\text{–}15\text{ psig}$ <code>I/P</code> Converters, Size Pneumatic Control Valves ($C_v = Q\sqrt{SG/\Delta P}$), and Tune Closed-Loop Buffer Tank Level &amp; <code>Pt100 RTD</code> Transducers.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn ok active" id="btn-audio-sfx" type="button" aria-label="Toggle solenoid and calibrator audio">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Sound FX: ON</span>
+        </button>
+        <button class="btn" id="btn-audio-hum" type="button" aria-label="Toggle pneumatic flow and pump hum">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h2l2-5 4 10 4-14 3 9h5"/></svg>
+          <span>Flow Hum: OFF</span>
+        </button>
+        <button class="btn danger" id="btn-reset-all" type="button">Reset Baseline</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">P&amp;ID Standards</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <!-- CANONICAL 4-MODE PLATFORM NAVIGATION -->
+    <div class="mode-bar">
+      <div class="pill-row" id="mode-tabs" role="tablist" aria-label="Workbench Mode">
+        <button class="pill active" data-mode="simulate" type="button" role="tab" aria-selected="true">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button" role="tab" aria-selected="false">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-row">
+        <span class="badge amber" id="hdr-progress">Completed Loop Labs: 0 / 9 &middot; Rank: Instrument Trainee</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; ISA 5.1 Standards</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Control Valve &amp; Transmitter Tank</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Pneumatic Diaphragm Valve, 4-20mA Pressure Transmitter, Process Buffer Tank, and RTD Temperature Probe.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ══════════════════════════════════════════════════ -->
+    <section id="panel-simulate" class="panel">
+      <div class="pillar-bar">
+        <div class="pill-row" id="pillar-tabs" role="tablist" aria-label="Simulation Pillars">
+          <button class="pillar-pill active" data-pillar="loop" type="button">01 &middot; 4&ndash;20 mA Loop &amp; I/P Calibration</button>
+          <button class="pillar-pill" data-pillar="valve" type="button">02 &middot; Valve Cv Sizing &amp; Trim Curves</button>
+          <button class="pillar-pill" data-pillar="tank" type="button">03 &middot; Closed-Loop Tank Level &amp; Pt100 RTD</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <div class="pill-row">
+          <span class="badge green" id="sim-top-badge">P=6.50 Bar · 14.40 mA · 10.80 psig · Cv=21.95 PASS</span>
+        </div>
+      </div>
+
+      <!-- STRICT 3:2 WORKBENCH -->
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3FR / 60%): Interactive Instrumentation Canvas -->
+        <div class="card canvas-workbench" id="canvas-card">
+          <div class="card-hdr">
+            <div class="card-title">
+              <span id="canvas-title">Two-Wire 4&ndash;20 mA Pressure Loop &amp; I/P Converter Schematic</span>
+              <span class="card-sub" id="canvas-sub">Drag Pressure Bar / Click Open-Wire Switch / Zero-Span &middot; Drag canvas to pan</span>
+            </div>
+            <div class="pill-row">
+              <button class="btn primary sm" id="btn-bench-action" type="button">4 mA Zero Cal</button>
+              <button class="btn sm" id="btn-bench-alt" type="button">Loop: NORMAL</button>
+              <button class="btn sm" id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="pc-canvas" width="900" height="515" aria-label="Interactive Process Control Instrumentation Canvas"></canvas>
+            <div class="cam-hud">
+              <button class="cam-btn" id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button class="cam-btn" id="cam-out" type="button" title="Zoom Out (-)">&minus;</button>
+              <span class="cam-readout" id="cam-zoom-lbl">100%</span>
+              <button class="cam-btn" id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button class="cam-btn" id="cam-fit" type="button" title="Fit Viewport">Fit</button>
+              <button class="cam-btn active" id="cam-grid" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+            <div class="canvas-legend" id="canvas-legend">Drag Pressure Bar / Click Loop Fault · Space+Drag: Pan · Wheel: Zoom · F: Fullscreen</div>
+          </div>
+
+          <div class="tray" id="left-tray"></div>
+        </div>
+
+        <!-- RIGHT PANE (2FR / 40%): Switchable Plots, ISA Metrics & Controls -->
+        <div class="card">
+          <div class="subtabs" id="right-subtabs">
+            <button class="subtab active" data-sub="plots" type="button">Curves &amp; ISA Telemetry</button>
+            <button class="subtab" data-sub="params" type="button">Loop &amp; Valve Controls</button>
+            <button class="subtab" data-sub="proof" type="button">KaTeX &amp; DCS Log</button>
+          </div>
+
+          <div class="right-body">
+            <div class="subpane" id="subpane-plots">
+              <div class="plot-box">
+                <div class="plot-hdr">
+                  <div class="plot-tabs" id="plot-tabs">
+                    <button class="pill sm active" data-plot="loop" type="button">4&ndash;20 mA Curve</button>
+                    <button class="pill sm" data-plot="trim" type="button">Valve Trim f(L)</button>
+                    <button class="pill sm" data-plot="tank" type="button">Tank Level h(t)</button>
+                  </div>
+                  <span id="plot-unit">Span 0–10 Bar · 250 Ω</span>
+                </div>
+                <canvas id="plot-canvas" width="540" height="224" aria-label="Loop Calibration, Valve Trim and Tank Response Plot"></canvas>
+              </div>
+
+              <div class="status-banner" id="right-status-banner">
+                <span id="banner-msg">P=6.50 Bar · I=14.40 mA (65.0%) · V_RL=3.60 V · I/P=10.80 psig</span>
+                <span id="banner-tag">ISA 5.1 PASS</span>
+              </div>
+
+              <div class="metrics-grid" id="metrics-grid"></div>
+              <div class="katex-box" id="quick-katex"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-params">
+              <div class="ctrl-grid" id="params-container"></div>
+            </div>
+
+            <div class="subpane hidden" id="subpane-proof">
+              <div class="katex-box" id="full-katex"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="tray-label">ISA 5.1 Loop &amp; Valve Commissioning Log</span>
+                <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+              </div>
+              <div class="console-log" id="console-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM PANE: 9-Lab Commissioning Engine + Calibration Sheet -->
+      <div class="bottom-grid">
+        <div class="lab-hud">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div class="badge green" id="lab-track-badge">Track 1 &middot; 4&ndash;20 mA Calibration</div>
+              <h3 id="lab-title" style="font-size:0.95rem;color:#f0fdfa;margin-top:4px;">Lab 1: Live-Zero 4–20 mA &amp; 250 Ω Scaling Check</h3>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="badge amber" id="lab-score-text">Score: 0% &middot; 0 / 9 Cleared</span>
+              <button class="btn sm" id="btn-lab-load" type="button">Load Mission</button>
+              <button class="btn primary sm" id="btn-lab-fix" type="button">Auto-Solve Demo</button>
+              <button class="btn ok sm" id="btn-lab-verify" type="button">Certify Loop</button>
+            </div>
+          </div>
+
+          <div class="lab-nums" id="lab-tabs"></div>
+          <p id="lab-obj" style="font-size:0.80rem;color:var(--dim);"></p>
+          <div id="lab-checks" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="lab-proof" style="font:600 0.72rem var(--mono);color:var(--accent-2);"></span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-hud">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span style="font:700 0.84rem var(--sans);color:#f0fdfa;">ISA 5.1 Loop Calibration &amp; Valve Datasheet</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn sm" id="btn-log-point" type="button">+ Capture Loop</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV Spec</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr><th>Tag / Instrument Parameter</th><th>Live Value</th><th>ISA / Spec Limit</th><th>Status</th></tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (Combined InkworksV2 Process Skid) ═══════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-hdr-bar">
+        <div class="pill-row">
+          <span class="badge">FIG. 01 &middot; COMBINED PROCESS SKID</span>
+          <span class="card-sub">Cutaway Surge Tank + Pt100 RTD + Pneumatic Spring-Diaphragm Globe Valve + 4&ndash;20 mA Pressure Transmitter</span>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live Loop State</button>
+          <span class="card-sub">Click valve diaphragm or 4&ndash;20 mA transmitter in 3D</span>
+        </div>
+      </div>
+      <div id="pc-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Two-Wire 4&ndash;20 mA Current Loop &amp; Live Zero (ISA 5.1)</h3>
+          <p>Current loops use <code>4 mA</code> as Live Zero (<code>0%</code> span) and <code>20 mA</code> as full scale (<code>100%</code>), separating an open-wire fault (<code>0 mA</code>) from zero process pressure. Loop current remains invariant to cable resistance up to compliance headroom:</p>
+          <div class="katex-box" data-tex="I_{\text{loop}}=4.0+16.0\left(\frac{PV-LRV}{URV-LRV}\right)\;(\text{mA}),\qquad V_{\text{tx}}=V_s-I_{\text{loop}}(R_L+R_w)\ge 10.5\text{ V}"></div>
+          <p>A precision $250\,\Omega$ DCS AI resistor converts $4\text{–}20\text{ mA}$ directly into $1.0\text{–}5.0\text{ V DC}$, while an <code>I/P</code> converter outputs $3\text{–}15\text{ psig}$ pneumatic signal.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>2. Control Valve Flow Coefficient ($C_v$) &amp; Inherent Trims</h3>
+          <p>For incompressible liquids ($SG = 1.0$ water at $60^\circ\text{F}$), valve sizing coefficient $C_v$ relates flow $Q$ ($\text{US GPM}$) to pressure drop $\Delta P$ ($\text{psi}$):</p>
+          <div class="katex-box" data-tex="C_v=Q\sqrt{\frac{SG}{\Delta P}},\qquad f_{\text{lin}}(x)=x,\qquad f_{\text{eq}\%}(x)=R^{x-1},\qquad f_{\text{qo}}(x)=\sqrt{x}"></div>
+          <p>Actuator fail-safe action selects <strong>Air-to-Open (Fail-Close, FC)</strong> for feed/chemical isolation or <strong>Air-to-Close (Fail-Open, FO)</strong> for emergency cooling.</p>
+        </article>
+
+        <article class="theory-card">
+          <h3>3. Closed-Loop Process Surge Tank Level PI Dynamics</h3>
+          <p>Tank level $h(t)$ obeys volumetric mass balance between valve inflow $Q_{\text{in}}(t)$ and process draw $Q_{\text{out}}(h)$ under a Proportional-Integral controller eliminating steady-state offset:</p>
+          <div class="katex-box" data-tex="A\frac{dh}{dt}=Q_{\text{in}}(t)-Q_{\text{out}}(h),\qquad u(t)=K_p\,e(t)+K_i\int_0^t e(\tau)\,d\tau"></div>
+        </article>
+
+        <article class="theory-card">
+          <h3>4. Pt100 RTD &amp; Seebeck Thermocouple Transducers</h3>
+          <p>Industrial platinum resistance thermometers (<code>Pt100</code>, $R_0 = 100.0\,\Omega$ at $0^\circ\text{C}$, $\alpha = 0.00385\,\Omega/\Omega/^\circ\text{C}$) yield $138.50\,\Omega$ at $100^\circ\text{C}$ via 3-wire Wheatstone lead compensation:</p>
+          <div class="katex-box" data-tex="R_t=R_0\left(1+\alpha\,T\right)=100.0\left(1+0.00385\,T\right)\;(\Omega)"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ═════════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="pc-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Control Loop:</label>
-        <select id="pc-loop-select" class="pc-select">
-          <option value="current_loop">1. 4-20mA Pressure Transmitter Calibration (0-10 Bar)</option>
-          <option value="valve_cv">2. Pneumatic Control Valve Flow Coefficient (Cv Sizing)</option>
-          <option value="tank_level">3. Closed-Loop Process Tank Level Control</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Pressure (Bar):</label>
-        <input type="number" id="p-bar-in" value="6.5" min="0" max="10" step="0.5" class="num-input">
-      </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mod = (a, m) => ((a % m) + m) % m;
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Flow Q (GPM):</label>
-        <input type="number" id="q-gpm-in" value="85" min="10" max="300" step="5" class="num-input">
-      </div>
+    /* ── Application State (Boots on Legacy Benchmark: P=6.50 Bar -> 14.40 mA, Cv=21.95) ── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'loop',
+      plotType: 'loop',
+      sfx: true,
+      hum: false,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, probeDrag: false, lx: 0, ly: 0, downX: 0, downY: 0, moved: false, spaceDown: false },
+      lp: {
+        pBar: 6.5,       // 0..10 Bar (65% -> 14.40 mA)
+        lrv: 0.0,
+        urv: 10.0,
+        vs: 24.0,        // V DC loop supply
+        rLoad: 250,      // Ohm AI card precision resistor
+        rWire: 12,       // Ohm two-wire cable resistance
+        openWire: false, // < 4 mA fault
+        hitPress: null,
+        hitOpen: null
+      },
+      vl: {
+        qGpm: 85,        // US GPM
+        dpPsi: 15,       // psi across valve
+        sg: 1.0,
+        trim: 'equal',   // 'equal' | 'linear' | 'quick'
+        action: 'FC',    // 'FC' Air-to-Open Fail-Close | 'FO' Air-to-Close Fail-Open
+        airLoss: false,  // Instrument air supply lost (0 psig)
+        hitTrim: [],
+        hitAction: null,
+        hitAir: null
+      },
+      tk: {
+        sp: 65.0,        // Setpoint level %
+        level: 65.0,     // Current level h(t) %
+        integral: 42.0,
+        kp: 1.8,
+        ki: 0.45,
+        qOutDist: 0,     // Extra disturbance gpm (-15..+30)
+        tempC: 42.0,     // Process temp for Pt100 RTD (°C)
+        valveCmd: 54.0,
+        history: [],
+        tSec: 0,
+        hitSp: null,
+        hitDist: null
+      },
+      activeLabIdx: 0,
+      completedLabs: new Set(),
+      logs: [],
+      cad: { viewer: null, mounted: false, exploded: false }
+    };
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">&Delta;P Valve (psi):</label>
-        <input type="number" id="dp-in" value="15" min="2" max="60" class="num-input">
-      </div>
+    // Pre-populate crisp initial tank history so Tank tab plots cleanly immediately
+    for (let i = 0; i <= 50; i++) {
+      S.tk.history.push({ t: i * 0.4, h: 65.0 - 18 * Math.exp(-i * 0.14) * Math.cos(i * 0.22), sp: 65.0 });
+    }
 
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-calc-pc">Process Update &#9654;</button>
-        <button class="btn-action success" id="btn-calibrate-4ma">4mA Zero Calibration</button>
-      </div>
-    </div>
-
-    <!-- Dual Canvas & Instrument Loop View -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">4-20mA Current Loop Signal &amp; Pneumatic Diaphragm Actuator</span>
-          <span class="badge" id="ma-badge">Transmitter Output: 14.40 mA</span>
-        </div>
-        <canvas id="pc-canvas" width="700" height="420"></canvas>
-      </div>
-
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Process Variable Telemetry &amp; Valve Sizing</span>
-        </div>
-        <div class="pc-grid">
-          <div class="pc-box"><span class="pc-lbl">Transmitter Current (I)</span><span class="pc-val" id="disp-ma" style="color:#f59e0b;font-weight:700;">14.40 mA (65.0%)</span></div>
-          <div class="pc-box"><span class="pc-lbl">Process Pressure</span><span class="pc-val" id="disp-bar">6.50 Bar (Line)</span></div>
-          <div class="pc-box"><span class="pc-lbl">Required Valve Cv</span><span class="pc-val" id="disp-cv" style="color:#38bdf8;font-weight:700;">21.95 US GPM/psi&frac12;</span></div>
-          <div class="pc-box"><span class="pc-lbl">Valve Travel Lift</span><span class="pc-val" id="disp-lift">65.0 % Open (Linear)</span></div>
-          <div class="pc-box"><span class="pc-lbl">Control Loop Health</span><span class="pc-val" style="color:#10b981;">LOCKED IN CONTROL</span></div>
-          <div class="pc-box"><span class="pc-lbl">Zero / Span Status</span><span class="pc-val" style="color:#10b981;">CALIBRATED (ISA 5.1)</span></div>
-        </div>
-
-        <div class="console-box">
-          <div class="console-title">Process Instrumentation Loop Telemetry:</div>
-          <div class="console-log" id="pc-log">
-            &gt; Initialized Process Control &amp; Instrumentation Virtual Lab.<br>
-            &gt; Two-Wire 4-20mA Current Loop: Span = 0 to 10.0 Bar, Measured PV = 6.50 Bar (65.0%).<br>
-            &gt; Transmitter Signal I = 4.0 + (16.0 &times; 0.65) = 14.40 mA DC.<br>
-            &gt; Pneumatic Equal Percentage Control Valve: Q = 85 GPM, &Delta;P = 15.0 psi &rarr; Sized Cv = 21.95.
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S6/PC Process Control &amp; Instrumentation</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. 4-20mA Current Loop Standard</h3>
-          <p>Two-wire transmitter standard where $4\text{mA}$ represents live zero ($0\%$) and $20\text{mA}$ represents full scale span ($100\%$). Immune to lead wire voltage drops and cable resistance over long plant distances.</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Control Valve Flow Coefficient ($C_v$)</h3>
-          <p>$C_v = Q \sqrt{\frac{SG}{\Delta P}}$, defined as flow of water in US GPM at $60^\circ\text{F}$ that passes through the valve with a $1.0\text{ psi}$ pressure drop.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Pneumatic Diaphragm Actuators</h3>
-          <p>Air-to-Open (Fail-Close, FC) vs Air-to-Close (Fail-Open, FO) safety mechanisms controlled via $3-15\text{ psig}$ pneumatic signal converted by I/P current-to-pressure converters.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Temperature &amp; Flow Transducers</h3>
-          <p>RTD Pt100 ($R_t = R_0(1 + \alpha t)$), Thermocouple Seebeck voltage, and Electromagnetic / Ultrasonic flowmeters.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
-
-const canvas = document.getElementById('pc-canvas');
-const ctx = canvas.getContext('2d');
-
-function calcProcess() {
-  const pBar = parseFloat(document.getElementById('p-bar-in').value) || 6.5;
-  const qGpm = parseFloat(document.getElementById('q-gpm-in').value) || 85;
-  const dpPsi = parseFloat(document.getElementById('dp-in').value) || 15;
-
-  const pct = (pBar / 10.0) * 100.0;
-  const iMa = 4.0 + (16.0 * (pct / 100.0));
-  const cv = qGpm * Math.sqrt(1.0 / dpPsi);
-
-  document.getElementById('disp-ma').textContent = `${iMa.toFixed(2)} mA (${pct.toFixed(1)}%)`;
-  document.getElementById('disp-bar').textContent = `${pBar.toFixed(2)} Bar (Line)`;
-  document.getElementById('disp-cv').textContent = `${cv.toFixed(2)} US GPM/psi½`;
-  document.getElementById('disp-lift').textContent = `${pct.toFixed(1)} % Open`;
-  document.getElementById('ma-badge').textContent = `Transmitter Output: ${iMa.toFixed(2)} mA`;
-
-  return { pBar, qGpm, dpPsi, pct, iMa, cv };
-}
-
-function drawProcess() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const res = calcProcess();
-
-  // Left Area: 4-20mA Current Gauge Dial
-  const cx = 170, cy = 200, r = 100;
-  ctx.fillStyle = '#1e293b';
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 11px Segoe UI';
-  ctx.textAlign = 'center';
-  ctx.fillText('4-20 mA TRANSMITTER GAUGE', cx, cy - 65);
-
-  // Meter Needle (Amber)
-  const angle = Math.PI * 0.75 + (res.pct / 100.0) * (Math.PI * 1.5);
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + (r - 20) * Math.cos(angle), cy + (r - 20) * Math.sin(angle));
-  ctx.stroke();
-
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 16px monospace';
-  ctx.fillText(`${res.iMa.toFixed(2)} mA`, cx, cy + 50);
-
-  // Right Area: Pneumatic Diaphragm Valve Lift Animation
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(360, 60, 300, 300);
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(360, 60, 300, 300);
-
-  ctx.fillStyle = '#10b981';
-  ctx.font = 'bold 12px Segoe UI';
-  ctx.fillText('PNEUMATIC CONTROL VALVE (Cv Sizing)', 510, 90);
-
-  // Valve Body Pipe
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(390, 240, 240, 40);
-  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
-  ctx.strokeRect(390, 240, 240, 40);
-
-  // Valve Plug Stem & Lift Position
-  const maxLift = 70;
-  const liftPx = (res.pct / 100.0) * maxLift;
-  const plugY = 240 - liftPx;
-
-  ctx.fillStyle = '#f59e0b';
-  ctx.fillRect(495, plugY, 30, 25);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-  ctx.strokeRect(495, plugY, 30, 25);
-
-  // Stem line up to Diaphragm
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(510, plugY); ctx.lineTo(510, 130); ctx.stroke();
-
-  // Top Actuator Diaphragm Chamber (Dome)
-  ctx.fillStyle = '#334155';
-  ctx.beginPath(); ctx.arc(510, 130, 45, Math.PI, 0); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
-
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 11px monospace';
-  ctx.fillText(`LIFT: ${res.pct.toFixed(0)}% (Cv = ${res.cv.toFixed(1)})`, 510, 320);
-}
-
-const pBarIn = document.getElementById('p-bar-in');
-const qGpmIn = document.getElementById('q-gpm-in');
-const dpIn = document.getElementById('dp-in');
-const logEl = document.getElementById('pc-log');
-
-[pBarIn, qGpmIn, dpIn].forEach(el => el.addEventListener('input', () => {
-  drawProcess();
-}));
-
-document.getElementById('btn-calc-pc').addEventListener('click', () => {
-  const res = calcProcess();
-  logEl.innerHTML += `<br>&gt; [PROCESS UPDATE] Pressure = ${pBarIn.value} Bar &rarr; Current I = ${res.iMa.toFixed(2)} mA, Sized Valve Cv = ${res.cv.toFixed(2)}.`;
-  drawProcess();
-});
-
-document.getElementById('btn-calibrate-4ma').addEventListener('click', () => {
-  pBarIn.value = 0.0;
-  const res = calcProcess();
-  logEl.innerHTML += '<br>&gt; [CALIBRATION] Zero reference verified: 0.0 Bar &rarr; 4.00 mA Live Zero output (Pass).';
-  drawProcess();
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/process_control_instrumentation.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Web Audio API Solenoid, Calibrator & Air Flow SFX ────────────────── */
+    let audioCtx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playTone(freq, dur = 0.05, type = 'triangle', vol = 0.045) {
+      if (!S.sfx) return; ensureAudio(); if (!audioCtx) return;
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur + 0.01);
+      } catch (_) {}
+    }
+    function playSnap(ok = true) {
+      playTone(ok ? 280 : 120, 0.045, 'square', 0.045);
+      setTimeout(() => playTone(ok ? 740 : 210, 0.05, 'triangle', 0.03), 18);
+    }
+    function playChime() {
+      if (!S.sfx) return;
+      [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 0.08, 'sine', 0.04), i * 55));
+    }
+    function updateHumAudio() {
+      if (!S.hum) { if (humGain && audioCtx) humGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05); return; }
+      ensureAudio(); if (!audioCtx) return;
+      if (!humOsc) {
+        humOsc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
+        humOsc.type = 'triangle'; humOsc.frequency.value = 120; humGain.gain.value = 0.0001;
+        humOsc.connect(humGain); humGain.connect(audioCtx.destination); humOsc.start();
       }
+      const openFrac = solveValve().liftPct / 100;
+      humOsc.frequency.setTargetAtTime(95 + openFrac * 85, audioCtx.currentTime, 0.06);
+      humGain.gain.setTargetAtTime(!S.lp.openWire && openFrac > 0.03 ? 0.015 : 0.001, audioCtx.currentTime, 0.08);
+    }
+    function addLog(msg, kind = 'info') {
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      const col = kind === 'err' ? '#fda4af' : kind === 'ok' ? '#6ee7b7' : '#a5c7d3';
+      S.logs.unshift(`<div style="color:${col}">[${ts}] ${msg}</div>`);
+      if (S.logs.length > 35) S.logs.length = 35;
+      const box = $('console-log'); if (box) box.innerHTML = S.logs.join('');
+    }
+
+    /* ── Core Engineering Solvers (ISA 5.1, S75.01, PI Tank & Pt100 RTD) ──── */
+    function solveLoop() {
+      const l = S.lp;
+      const frac = clamp((l.pBar - l.lrv) / Math.max(0.1, l.urv - l.lrv), 0, 1);
+      const spanPct = frac * 100;
+      const rTotal = l.rLoad + l.rWire;
+      const iIdeal = 4.0 + 16.0 * frac;
+      const maxIbySupply = ((l.vs - 10.5) / Math.max(1, rTotal)) * 1000;
+      const iLoop = l.openWire ? 0.0 : Math.min(iIdeal, Math.max(0, maxIbySupply));
+      const starved = !l.openWire && (iIdeal > maxIbySupply + 0.05);
+      const vRL = (iLoop / 1000) * l.rLoad;
+      const vTx = l.openWire ? l.vs : Math.max(0, l.vs - (iLoop / 1000) * rTotal);
+      const maxRL = ((l.vs - 10.5) / 0.020) - l.rWire;
+      const ipPsig = l.openWire ? 0.0 : 3.0 + 12.0 * clamp((iLoop - 4.0) / 16.0, 0, 1);
+      const ok = !l.openWire && !starved && vTx >= 10.5;
+      return { frac, spanPct, rTotal, iIdeal, iLoop, starved, vRL, vTx, maxRL, ipPsig, ok };
+    }
+
+    function trimFrac(lift01, trim) {
+      if (trim === 'linear') return lift01;
+      if (trim === 'quick') return Math.sqrt(clamp(lift01, 0, 1));
+      const R = 50; // Equal Percentage rangeability
+      return lift01 <= 0.001 ? 0 : (Math.pow(R, lift01 - 1) - 1 / R) / (1 - 1 / R);
+    }
+
+    function solveValve() {
+      const v = S.vl, lp = solveLoop();
+      const cvReq = v.qGpm * Math.sqrt(v.sg / Math.max(0.5, v.dpPsi));
+      const sigFrac = lp.openWire ? 0 : clamp((lp.iLoop - 4.0) / 16.0, 0, 1);
+      let liftPct;
+      if (v.airLoss) {
+        liftPct = v.action === 'FC' ? 0.0 : 100.0;
+      } else {
+        liftPct = v.action === 'FC' ? sigFrac * 100 : (1 - sigFrac) * 100;
+      }
+      const flowCoef = trimFrac(liftPct / 100, v.trim);
+      const qActual = flowCoef * v.qGpm * 1.15;
+      const chokedWarn = v.dpPsi < 5.0; // Severe flashing / low delta-P risk check
+      return { cvReq, liftPct, flowCoef, qActual, chokedWarn, failState: v.airLoss ? (v.action === 'FC' ? 'FAIL CLOSED 0%' : 'FAIL OPEN 100%') : 'PNEUMATIC NORMAL' };
+    }
+
+    function solveTankRTD() {
+      const t = S.tk;
+      const rPt100 = 100.0 * (1.0 + 0.00385 * t.tempC);
+      const err = t.sp - t.level;
+      const rtdOk = t.tempC >= 0 && t.tempC <= 200;
+      const lvlOk = Math.abs(err) <= 4.0;
+      return { rPt100, err, rtdOk, lvlOk };
+    }
+
+    /* ── Interactive 2D Canvas Rendering (#pc-canvas) ───────────────────────── */
+    function resizeCanvases() {
+      let changed = false;
+      const c = $('pc-canvas');
+      if (c && c.parentElement) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.round(r.width)), h = Math.max(320, Math.round(r.height));
+        if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; changed = true; }
+      }
+      const p = $('plot-canvas');
+      if (p && p.parentElement) {
+        const r = p.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(260, Math.round(r.width)), h = 224;
+        if (p.width !== w * dpr || p.height !== h * dpr) { p.width = w * dpr; p.height = h * dpr; changed = true; }
+      }
+      if (changed && S.mode === 'simulate') { renderMainCanvas(); renderPlotCanvas(); }
+    }
+
+    function drawEngineeringGrid(ctx, W, H) {
+      if (!S.cam.grid) return;
+      ctx.save();
+      const x0 = (0 - W / 2 - S.cam.x) / S.cam.z + W / 2, x1 = (W - W / 2 - S.cam.x) / S.cam.z + W / 2;
+      const y0 = (0 - H / 2 - S.cam.y) / S.cam.z + H / 2, y1 = (H - H / 2 - S.cam.y) / S.cam.z + H / 2;
+      const step = 40;
+      const gx0 = Math.floor(x0 / step) * step - step, gx1 = Math.ceil(x1 / step) * step + step;
+      const gy0 = Math.floor(y0 / step) * step - step, gy1 = Math.ceil(y1 / step) * step + step;
+      ctx.lineWidth = Math.max(0.5, 1 / S.cam.z);
+      for (let x = gx0; x <= gx1; x += step) {
+        ctx.strokeStyle = Math.abs(Math.round(x) % 200) < 1 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(x, gy0); ctx.lineTo(x, gy1); ctx.stroke();
+      }
+      for (let y = gy0; y <= gy1; y += step) {
+        ctx.strokeStyle = Math.abs(Math.round(y) % 200) < 1 ? 'rgba(56, 189, 248, 0.20)' : 'rgba(20, 116, 145, 0.13)';
+        ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawLoopScene(ctx, W, H, lp) {
+      ctx.save();
+      const xL = 56, xR = W - 26, span = xR - xL;
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.92)'; ctx.strokeStyle = lp.ok ? '#34d399' : '#f43f5e'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(540, span - 210), 54, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`2-WIRE LOOP: P=${S.lp.pBar.toFixed(2)} Bar (${lp.spanPct.toFixed(1)}%) → I=${lp.iLoop.toFixed(2)} mA · I/P=${lp.ipPsig.toFixed(2)} psig`, 68, 32);
+      ctx.fillStyle = lp.ok ? '#34d399' : '#fda4af';
+      ctx.fillText(S.lp.openWire ? 'FAULT: < 4 mA OPEN-WIRE BREAK (0.00 mA)' : lp.starved ? `LOOP STARVED! V_tx=${lp.vTx.toFixed(1)}V < 10.5V` : `V_RL=${lp.vRL.toFixed(2)}V on ${S.lp.rLoad}Ω · V_tx=${lp.vTx.toFixed(1)}V (Max ${lp.maxRL.toFixed(0)}Ω)`, 68, 50);
+
+      // Left Circular 4-20 mA Transmitter Gauge
+      const gx = xL + span * 0.20, gy = H * 0.44, gr = Math.min(92, H * 0.20);
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = lp.ok ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const ang = Math.PI * 0.75 + (clamp((lp.iLoop - 4) / 16, -0.1, 1) * Math.PI * 1.5);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(ang) * (gr - 16), gy + Math.sin(ang) * (gr - 16)); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '800 14px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(`${lp.iLoop.toFixed(2)} mA`, gx, gy + gr * 0.45);
+      ctx.fillStyle = '#9ec0cc'; ctx.font = '700 9.5px "JetBrains Mono"';
+      ctx.fillText('PT-101 (0–10 Bar)', gx, gy - gr * 0.50);
+
+      // Series 2-Wire Loop Schematic (Right Side)
+      const bx0 = xL + span * 0.39, bw = span * 0.58, loopY = gy - 45;
+      ctx.strokeStyle = S.lp.openWire ? '#f43f5e' : '#34d399'; ctx.lineWidth = 2.6;
+      ctx.strokeRect(bx0, loopY, bw, 115);
+
+      const blocks = [
+        [bx0 + bw * 0.18, loopY, 'PT-101 Tx', `${S.lp.pBar.toFixed(1)} Bar`, '#38bdf8'],
+        [bx0 + bw * 0.50, loopY + 115, `${S.lp.vs.toFixed(0)}V DC Sup`, `V_tx=${lp.vTx.toFixed(1)}V`, lp.starved ? '#f43f5e' : '#fbbf24'],
+        [bx0 + bw * 0.82, loopY, `AI ${S.lp.rLoad}Ω`, `${lp.vRL.toFixed(2)} V`, '#34d399']
+      ];
+      blocks.forEach(([px, py, t1, t2, col]) => {
+        ctx.fillStyle = '#031d26'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(px - 62, py - 24, 124, 48, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = col; ctx.font = '700 10px "JetBrains Mono"';
+        ctx.fillText(t1, px, py - 4);
+        ctx.fillStyle = '#f0fdfa'; ctx.font = '600 9.5px "JetBrains Mono"';
+        ctx.fillText(t2, px, py + 13);
+      });
+
+      // Clickable Open-Wire Fault Switch on top branch
+      const swX = bx0 + bw * 0.50, swY = loopY;
+      ctx.fillStyle = S.lp.openWire ? 'rgba(244, 63, 94, 0.25)' : '#031d26';
+      ctx.strokeStyle = S.lp.openWire ? '#f43f5e' : '#147491';
+      ctx.beginPath(); ctx.roundRect(swX - 66, swY - 22, 132, 44, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = S.lp.openWire ? '#fda4af' : '#34d399'; ctx.font = '700 9.5px "JetBrains Mono"';
+      ctx.fillText(S.lp.openWire ? 'OPEN WIRE FAULT' : 'LOOP CLOSED [Cut]', swX, swY + 4);
+      S.lp.hitOpen = { x: swX - 66, y: swY - 22, w: 132, h: 44 };
+
+      // Bottom Interactive Pressure Calibration Slider on Canvas
+      const ly = H - 102, lx0 = xL + 16, lw = span - 32;
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#0c4d61'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(lx0, ly, lw, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`DRAG LINE PRESSURE PV: P = ${S.lp.pBar.toFixed(2)} Bar (0.0 → 10.0 Bar) | Output = ${lp.iLoop.toFixed(2)} mA | I/P = ${lp.ipPsig.toFixed(2)} psig`, lx0 + 14, ly + 19);
+      const barY = ly + 35, barX0 = lx0 + 18, barW = lw - 36;
+      ctx.strokeStyle = '#147491'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(barX0, barY); ctx.lineTo(barX0 + barW, barY); ctx.stroke();
+      const knobX = barX0 + clamp(S.lp.pBar / 10, 0, 1) * barW;
+      ctx.strokeStyle = lp.ok ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(barX0, barY); ctx.lineTo(knobX, barY); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(knobX, barY, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      S.lp.hitPress = { x: barX0 - 12, y: ly, w: barW + 24, h: 52, barX0, barW };
+      ctx.restore();
+    }
+
+    function drawValveScene(ctx, W, H, vl) {
+      ctx.save();
+      S.vl.hitTrim = [];
+      const xL = 56, xR = W - 26, span = xR - xL;
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.92)'; ctx.strokeStyle = !vl.chokedWarn ? '#34d399' : '#fbbf24'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(540, span - 210), 54, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`VALVE SIZING: Q=${S.vl.qGpm} GPM · ΔP=${S.vl.dpPsi} psi · SG=${S.vl.sg} → Req Cv = ${vl.cvReq.toFixed(2)}`, 68, 32);
+      ctx.fillStyle = S.vl.airLoss ? '#fbbf24' : '#34d399';
+      ctx.fillText(`Lift=${vl.liftPct.toFixed(1)}% (${S.vl.action}) · Q_act=${vl.qActual.toFixed(1)} GPM · ${vl.failState}`, 68, 50);
+
+      // Cutaway Pneumatic Spring-Diaphragm Globe Valve (Left-Center)
+      const vx = xL + span * 0.28, vy = H * 0.56;
+      // Inlet/Outlet pipe body
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5;
+      ctx.fillRect(vx - 130, vy - 24, 260, 48); ctx.strokeRect(vx - 130, vy - 24, 260, 48);
+      // Dynamic Valve Plug Stem
+      const liftPx = (vl.liftPct / 100) * 56;
+      const plugY = vy + 10 - liftPx;
+      ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+      ctx.fillRect(vx - 20, plugY - 16, 40, 24); ctx.strokeRect(vx - 20, plugY - 16, 40, 24);
+      // Stem up to dome
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(vx, plugY - 16); ctx.lineTo(vx, vy - 122); ctx.stroke();
+      // Spring coils
+      ctx.strokeStyle = '#9ec0cc'; ctx.lineWidth = 2;
+      for (let s = 0; s < 5; s++) {
+        const sy = vy - 110 + s * 10;
+        ctx.beginPath(); ctx.moveTo(vx - 14, sy); ctx.lineTo(vx + 14, sy + 5); ctx.stroke();
+      }
+      // Diaphragm dome
+      ctx.fillStyle = S.vl.airLoss ? '#2a0b15' : '#082c38'; ctx.strokeStyle = S.vl.airLoss ? '#f43f5e' : '#38bdf8'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(vx, vy - 122, 54, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono"'; ctx.textAlign = 'center';
+      ctx.fillText(`AIR ${S.vl.airLoss ? '0 psig!' : solveLoop().ipPsig.toFixed(1) + ' psig'}`, vx, vy - 136);
+      ctx.fillText(`Cv = ${vl.cvReq.toFixed(2)}`, vx, vy + 44);
+
+      // Right Side Interactive Characteristic Trim & Fail-Safe Selectors
+      const rx = xL + span * 0.56, rw = span * 0.42;
+      ctx.textAlign = 'left'; ctx.fillStyle = '#e2f1f6'; ctx.font = '700 10.5px "JetBrains Mono"';
+      ctx.fillText('INHERENT VALVE TRIM CHARACTERISTIC:', rx, 100);
+      [['equal', 'Equal Percentage (R=50)'], ['linear', 'Linear Proportional'], ['quick', 'Quick Opening (√x)']].forEach(([k, lbl], i) => {
+        const by = 112 + i * 44, on = S.vl.trim === k;
+        ctx.fillStyle = on ? 'rgba(56, 189, 248, 0.24)' : '#031d26';
+        ctx.strokeStyle = on ? '#38bdf8' : '#0c4d61'; ctx.lineWidth = on ? 2 : 1.4;
+        ctx.beginPath(); ctx.roundRect(rx, by, rw, 36, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f0fdfa'; ctx.fillText(lbl, rx + 14, by + 22);
+        S.vl.hitTrim.push({ trim: k, x: rx, y: by, w: rw, h: 36 });
+      });
+
+      const actY = 262;
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(rx, actY, rw, 42, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#34d399'; ctx.fillText(`Action: ${S.vl.action === 'FC' ? 'Air-to-Open (FC)' : 'Air-to-Close (FO)'} [Swap]`, rx + 14, actY + 25);
+      S.vl.hitAction = { x: rx, y: actY, w: rw, h: 42 };
+
+      const airY = 316;
+      ctx.fillStyle = S.vl.airLoss ? 'rgba(244, 63, 94, 0.25)' : '#031d26';
+      ctx.strokeStyle = S.vl.airLoss ? '#f43f5e' : '#fbbf24';
+      ctx.beginPath(); ctx.roundRect(rx, airY, rw, 42, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = S.vl.airLoss ? '#fda4af' : '#fbbf24';
+      ctx.fillText(S.vl.airLoss ? 'INSTRUMENT AIR LOST (0 psig)' : 'Cut Instrument Air (Fail Test)', rx + 14, airY + 25);
+      S.vl.hitAir = { x: rx, y: airY, w: rw, h: 42 };
+      ctx.restore();
+    }
+
+    function drawTankScene(ctx, W, H, tk) {
+      ctx.save();
+      const xL = 56, xR = W - 26, span = xR - xL;
+      ctx.fillStyle = 'rgba(0, 22, 29, 0.92)'; ctx.strokeStyle = tk.lvlOk ? '#34d399' : '#fbbf24'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(56, 12, Math.min(540, span - 210), 54, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillText(`CLOSED-LOOP TANK: SP=${S.tk.sp.toFixed(0)}% · Level=${S.tk.level.toFixed(1)}% · Valve Cmd=${S.tk.valveCmd.toFixed(1)}%`, 68, 32);
+      ctx.fillStyle = tk.lvlOk ? '#34d399' : '#fbbf24';
+      ctx.fillText(`Pt100 RTD @ ${S.tk.tempC.toFixed(1)}°C → R_t = ${tk.rPt100.toFixed(2)} Ω · Error = ${tk.err >= 0 ? '+' : ''}${tk.err.toFixed(1)}%`, 68, 50);
+
+      // Process Surge Tank Visual + Draggable SP Handle
+      const tx = xL + span * 0.18, ty = 95, tw = span * 0.30, th = H - 185;
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 10); ctx.fill(); ctx.stroke();
+
+      const fluidH = (clamp(S.tk.level, 2, 98) / 100) * (th - 12);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+      ctx.fillRect(tx + 6, ty + th - 6 - fluidH, tw - 12, fluidH);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tx + 6, ty + th - 6 - fluidH); ctx.lineTo(tx + tw - 6, ty + th - 6 - fluidH); ctx.stroke();
+
+      // Draggable Setpoint Line & Knob on Tank
+      const spY = ty + th - 6 - (S.tk.sp / 100) * (th - 12);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tx - 16, spY); ctx.lineTo(tx + tw + 18, spY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#34d399'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tx + tw + 18, spY, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#34d399'; ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillText(`SP ${S.tk.sp.toFixed(0)}%`, tx + tw + 32, spY + 4);
+      S.tk.hitSp = { x: tx + tw - 15, y: ty, w: 65, h: th, topY: ty + 6, barH: th - 12 };
+
+      // RTD Probe inserted right lower tank
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(tx + tw - 2, ty + th * 0.65, 62, 8);
+      ctx.fillStyle = '#031d26'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(tx + tw + 60, ty + th * 0.65 - 18, 175, 44, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 9.5px "JetBrains Mono"';
+      ctx.fillText(`Pt100 RTD (${S.tk.tempC.toFixed(0)}°C)`, tx + tw + 72, ty + th * 0.65);
+      ctx.fillStyle = '#f0fdfa';
+      ctx.fillText(`R_t = ${tk.rPt100.toFixed(2)} Ω`, tx + tw + 72, ty + th * 0.65 + 16);
+
+      // Disturbance Step Button
+      const dbX = tx + tw + 60, dbY = ty + 30;
+      ctx.fillStyle = S.tk.qOutDist !== 0 ? 'rgba(251, 191, 36, 0.22)' : '#031d26';
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(dbX, dbY, 200, 42, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(S.tk.qOutDist === 0 ? 'Apply +20 GPM Load Step' : `Load Step: +${S.tk.qOutDist} GPM [Clear]`, dbX + 12, dbY + 25);
+      S.tk.hitDist = { x: dbX, y: dbY, w: 200, h: 42 };
+      ctx.restore();
+    }
+
+    function renderMainCanvas() {
+      const c = $('pc-canvas'); if (!c) return;
+      const ctx = c.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = c.width / dpr, H = c.height / dpr;
+      S.lp.hitPress = S.lp.hitOpen = S.vl.hitAction = S.vl.hitAir = S.tk.hitSp = S.tk.hitDist = null;
+      S.vl.hitTrim = [];
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+      drawEngineeringGrid(ctx, W, H);
+
+      if (S.pillar === 'loop') drawLoopScene(ctx, W, H, solveLoop());
+      else if (S.pillar === 'valve') drawValveScene(ctx, W, H, solveValve());
+      else drawTankScene(ctx, W, H, solveTankRTD());
+      ctx.restore();
+      updateHumAudio();
+    }
+
+    /* ── Right-Pane Curves (#plot-canvas) ─────────────────────────────────── */
+    function renderPlotCanvas() {
+      const p = $('plot-canvas'); if (!p) return;
+      const ctx = p.getContext('2d');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = p.width / dpr, H = p.height / dpr;
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#00161d'; ctx.fillRect(0, 0, W, H);
+      const pad = { l: 44, r: 20, t: 24, b: 30 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      if (S.plotType === 'loop') {
+        const lp = solveLoop();
+        $('plot-unit').textContent = `${S.lp.pBar.toFixed(2)} Bar → ${lp.iLoop.toFixed(2)} mA`;
+        // 4mA & 20mA Lines
+        [[4, '#fbbf24', '4mA Zero', 'right'], [20, '#34d399', '20mA Span', 'left']].forEach(([v, col, lbl, side]) => {
+          const y = pad.t + ph - (v / 22) * ph;
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = col; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+          ctx.fillStyle = col; ctx.font = '600 9px "JetBrains Mono"';
+          ctx.fillText(lbl, side === 'left' ? pad.l + 6 : W - pad.r - 58, y - 4);
+        });
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, pad.t + ph - (4 / 22) * ph);
+        ctx.lineTo(W - pad.r, pad.t + ph - (20 / 22) * ph);
+        ctx.stroke();
+        const px = pad.l + lp.frac * pw, py = pad.t + ph - clamp(lp.iLoop / 22, 0, 1) * ph;
+        ctx.fillStyle = lp.ok ? '#fbbf24' : '#f43f5e'; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9.5px "JetBrains Mono"';
+        ctx.fillText('0 Bar', pad.l, H - 10); ctx.fillText('10 Bar', W - pad.r - 36, H - 10);
+      } else if (S.plotType === 'trim') {
+        const vl = solveValve();
+        $('plot-unit').textContent = `Lift ${vl.liftPct.toFixed(0)}% · Cv ${vl.cvReq.toFixed(2)}`;
+        [['quick', '#fbbf24', 'Quick-Open'], ['linear', '#38bdf8', 'Linear'], ['equal', '#34d399', 'Equal-%']].forEach(([t, col]) => {
+          ctx.strokeStyle = col; ctx.lineWidth = S.vl.trim === t ? 2.8 : 1.3;
+          ctx.beginPath();
+          for (let x = 0; x <= 1.001; x += 0.04) {
+            const yVal = trimFrac(x, t);
+            const px = pad.l + x * pw, py = pad.t + ph - yVal * ph;
+            if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        });
+        const l01 = vl.liftPct / 100;
+        const dx = pad.l + l01 * pw, dy = pad.t + ph - trimFrac(l01, S.vl.trim) * ph;
+        ctx.fillStyle = '#f0fdfa'; ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9.5px "JetBrains Mono"';
+        ctx.fillText('0% Closed', pad.l, H - 10); ctx.fillText('100% Open', W - pad.r - 52, H - 10);
+      } else {
+        const tk = solveTankRTD();
+        $('plot-unit').textContent = `SP ${S.tk.sp.toFixed(0)}% · h=${S.tk.level.toFixed(1)}%`;
+        const ySp = pad.t + ph - (S.tk.sp / 100) * ph;
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pad.l, ySp); ctx.lineTo(W - pad.r, ySp); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.beginPath();
+        const pts = S.tk.history.slice(-60);
+        pts.forEach((pt, i) => {
+          const x = pad.l + (i / Math.max(1, pts.length - 1)) * pw;
+          const y = pad.t + ph - clamp(pt.h / 100, 0, 1) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9.5px "JetBrains Mono"';
+        ctx.fillText('Recent History', pad.l, H - 10); ctx.fillText('Now', W - pad.r - 24, H - 10);
+      }
+      ctx.restore();
+    }
+
+    /* ── Parameter Controls & Metrics ─────────────────────────────────────── */
+    function sliderHtml(id, label, val, min, max, step) {
+      return `<div class="slider-row"><label for="${id}">${label}</label><input type="number" id="${id}" value="${val}" min="${min}" max="${max}" step="${step}"><input type="range" id="${id}-rng" value="${val}" min="${min}" max="${max}" step="${step}" aria-label="${label}"></div>`;
+    }
+    function bindSlider(id, setter) {
+      const n = $(id), r = $(id + '-rng'); if (!n || !r) return;
+      const onChg = v => { const val = parseFloat(v); if (isNaN(val)) return; setter(val); n.value = val; r.value = val; updateUI(); };
+      n.oninput = e => onChg(e.target.value); r.oninput = e => onChg(e.target.value);
+    }
+
+    function renderControls() {
+      const pc = $('params-container'), tray = $('left-tray');
+      if (S.pillar === 'loop') {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>4–20 mA Current Loop &amp; Supply Controls</h4>
+          ${sliderHtml('lp-p', 'Process Pressure (Bar)', S.lp.pBar, 0, 10, 0.25)}
+          ${sliderHtml('lp-rl', 'DCS Load Resistor R_L (Ω)', S.lp.rLoad, 100, 950, 50)}
+          ${sliderHtml('lp-rw', 'Cable Lead Resistance (Ω)', S.lp.rWire, 0, 100, 2)}
+          ${sliderHtml('lp-vs', 'Loop Supply V_s (V DC)', S.lp.vs, 15, 30, 1)}
+        </div>`;
+        bindSlider('lp-p', v => S.lp.pBar = v);
+        bindSlider('lp-rl', v => S.lp.rLoad = v);
+        bindSlider('lp-rw', v => S.lp.rWire = v);
+        bindSlider('lp-vs', v => S.lp.vs = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">Calibration Presets:</span>
+          <button class="pill sm" id="pre-lp-base" type="button">6.50 Bar (14.40 mA)</button>
+          <button class="pill sm" id="pre-lp-zero" type="button">4.00 mA Zero</button>
+          <button class="pill sm" id="pre-lp-open" type="button">Open-Wire Fault (&lt;4mA)</button>
+          <button class="pill sm" id="pre-lp-rtrap" type="button">R_L = 950 Ω Trap</button>
+        </div>`;
+        $('pre-lp-base').onclick  = () => { Object.assign(S.lp, { pBar:6.5, vs:24, rLoad:250, rWire:12, openWire:false }); renderControls(); updateUI(); playChime(); };
+        $('pre-lp-zero').onclick  = () => { Object.assign(S.lp, { pBar:0.0, openWire:false }); renderControls(); updateUI(); playTone(620, 0.05); };
+        $('pre-lp-open').onclick  = () => { S.lp.openWire = !S.lp.openWire; renderControls(); updateUI(); playSnap(!S.lp.openWire); };
+        $('pre-lp-rtrap').onclick = () => { Object.assign(S.lp, { pBar:10.0, rLoad:950, openWire:false }); renderControls(); updateUI(); playSnap(false); };
+      } else if (S.pillar === 'valve') {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Pneumatic Valve Cv Sizing &amp; Actuation</h4>
+          <div class="slider-row"><label for="vl-trim">Trim Characteristic</label><select id="vl-trim" class="sel-in" style="grid-column:span 2"><option value="equal" ${S.vl.trim==='equal'?'selected':''}>Equal Percentage (R=50)</option><option value="linear" ${S.vl.trim==='linear'?'selected':''}>Linear Proportional</option><option value="quick" ${S.vl.trim==='quick'?'selected':''}>Quick Opening</option></select></div>
+          <div class="slider-row"><label for="vl-act">Fail-Safe Action</label><select id="vl-act" class="sel-in" style="grid-column:span 2"><option value="FC" ${S.vl.action==='FC'?'selected':''}>Air-to-Open (Fail-Close FC)</option><option value="FO" ${S.vl.action==='FO'?'selected':''}>Air-to-Close (Fail-Open FO)</option></select></div>
+          ${sliderHtml('vl-q', 'Design Flow Q (US GPM)', S.vl.qGpm, 10, 300, 5)}
+          ${sliderHtml('vl-dp', 'Valve Drop ΔP (psi)', S.vl.dpPsi, 2, 60, 1)}
+        </div>`;
+        $('vl-trim').onchange = e => { S.vl.trim = e.target.value; updateUI(); };
+        $('vl-act').onchange  = e => { S.vl.action = e.target.value; updateUI(); };
+        bindSlider('vl-q', v => S.vl.qGpm = v);
+        bindSlider('vl-dp', v => S.vl.dpPsi = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">Valve Scenarios:</span>
+          <button class="pill sm" id="pre-vl-base" type="button">85 GPM @ 15 psi (Cv=21.95)</button>
+          <button class="pill sm" id="pre-vl-air" type="button">Cut Instrument Air</button>
+          <button class="pill sm" id="pre-vl-choke" type="button">Low ΔP=3 psi Choked Trap</button>
+        </div>`;
+        $('pre-vl-base').onclick  = () => { Object.assign(S.vl, { qGpm:85, dpPsi:15, sg:1.0, trim:'equal', action:'FC', airLoss:false }); renderControls(); updateUI(); playChime(); };
+        $('pre-vl-air').onclick   = () => { S.vl.airLoss = !S.vl.airLoss; renderControls(); updateUI(); playSnap(!S.vl.airLoss); };
+        $('pre-vl-choke').onclick = () => { Object.assign(S.vl, { dpPsi:3 }); renderControls(); updateUI(); playSnap(false); };
+      } else {
+        pc.innerHTML = `<div class="ctrl-card">
+          <h4>Closed-Loop PI Tank &amp; Pt100 RTD Controls</h4>
+          ${sliderHtml('tk-sp', 'Level Setpoint SP (%)', S.tk.sp, 10, 90, 5)}
+          ${sliderHtml('tk-kp', 'Proportional Gain Kp', S.tk.kp, 0.2, 5.0, 0.2)}
+          ${sliderHtml('tk-ki', 'Integral Gain Ki (1/s)', S.tk.ki, 0.0, 1.5, 0.05)}
+          ${sliderHtml('tk-tmp', 'Process Temp (°C, Pt100)', S.tk.tempC, 0, 180, 5)}
+        </div>`;
+        bindSlider('tk-sp', v => S.tk.sp = v);
+        bindSlider('tk-kp', v => S.tk.kp = v);
+        bindSlider('tk-ki', v => S.tk.ki = v);
+        bindSlider('tk-tmp', v => S.tk.tempC = v);
+
+        tray.innerHTML = `<div class="tray-group">
+          <span class="tray-label">Tank &amp; RTD Presets:</span>
+          <button class="pill sm" id="pre-tk-sp75" type="button">Step SP → 75%</button>
+          <button class="pill sm" id="pre-tk-dist" type="button">Toggle +20 GPM Load</button>
+          <button class="pill sm" id="pre-tk-rtd100" type="button">Pt100 @ 100°C (138.50Ω)</button>
+        </div>`;
+        $('pre-tk-sp75').onclick   = () => { Object.assign(S.tk, { sp:75, ki:0.45, qOutDist:0 }); renderControls(); updateUI(); playTone(620, 0.05); };
+        $('pre-tk-dist').onclick   = () => { S.tk.qOutDist = S.tk.qOutDist === 0 ? 20 : 0; renderControls(); updateUI(); playSnap(S.tk.qOutDist === 0); };
+        $('pre-tk-rtd100').onclick = () => { S.tk.tempC = 100.0; renderControls(); updateUI(); playChime(); };
+      }
+    }
+
+    function updateMetricsAndProofs() {
+      const sb = $('right-status-banner'), mg = $('metrics-grid');
+      const lp = solveLoop(), vl = solveValve(), tk = solveTankRTD();
+
+      const rows = [
+        ['PT-101 Two-Wire Loop (4–20 mA)', `${lp.iLoop.toFixed(2)} mA (${lp.spanPct.toFixed(1)}%)`, '4.00–20.00 mA', lp.ok ? 'PASS' : 'FAULT'],
+        ['AI Resistor V_RL & Headroom V_tx', `${lp.vRL.toFixed(2)} V · V_tx=${lp.vTx.toFixed(1)}V`, 'V_tx ≥ 10.5 V', lp.ok ? 'PASS' : 'FAULT'],
+        ['FCV-201 Required Cv & Lift', `Cv=${vl.cvReq.toFixed(2)} · ${vl.liftPct.toFixed(1)}% (${S.vl.action})`, 'Cv Sized', !vl.chokedWarn ? 'PASS' : 'CHOKED'],
+        ['LIC-301 Closed-Loop Tank Level', `h=${S.tk.level.toFixed(1)}% (SP ${S.tk.sp.toFixed(0)}%)`, '|e| ≤ 4.0%', tk.lvlOk ? 'PASS' : 'SETTLING'],
+        ['TE-401 Pt100 RTD Resistance', `${tk.rPt100.toFixed(2)} Ω @ ${S.tk.tempC.toFixed(1)}°C`, '100(1+αT)', 'PASS']
+      ];
+      $('ledger-body').innerHTML = rows.map(([n, m, lim, v]) => `<tr><td>${n}</td><td style="color:#f0fdfa">${m}</td><td>${lim}</td><td style="color:${v==='PASS'?'#34d399':v==='SETTLING'?'#fbbf24':'#f43f5e'};font-weight:700;">${v}</td></tr>`).join('');
+
+      if (S.pillar === 'loop') {
+        $('sim-top-badge').textContent = `P=${S.lp.pBar.toFixed(2)} Bar · ${lp.iLoop.toFixed(2)} mA · I/P=${lp.ipPsig.toFixed(2)} psig · Cv=${vl.cvReq.toFixed(2)} ${lp.ok?'PASS':'FAULT'}`;
+        sb.className = `status-banner ${!lp.ok ? 'fault' : ''}`;
+        $('banner-msg').textContent = S.lp.openWire ? 'OPEN-WIRE BREAK (< 4 mA Live Zero Lost!)' : lp.starved ? `HEADROOM STARVED: R_L+R_w=${lp.rTotal}Ω` : `P=${S.lp.pBar.toFixed(2)} Bar · I=${lp.iLoop.toFixed(2)} mA (${lp.spanPct.toFixed(1)}%) · V_RL=${lp.vRL.toFixed(2)} V`;
+        $('banner-tag').textContent = lp.ok ? 'ISA 5.1 PASS' : 'LOOP FAULT';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Transmitter Current (I)</div><div class="metric-val ${lp.ok?'ok':'bad'}">${lp.iLoop.toFixed(2)} mA (${lp.spanPct.toFixed(1)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">AI Input Voltage (V_RL)</div><div class="metric-val">${lp.vRL.toFixed(2)} V DC (${S.lp.rLoad}Ω)</div></div>
+          <div class="metric"><div class="metric-lbl">Tx Compliance Headroom</div><div class="metric-val ${lp.vTx>=10.5?'ok':'bad'}">${lp.vTx.toFixed(2)} V (≥ 10.5V)</div></div>
+          <div class="metric"><div class="metric-lbl">I/P Converter Output</div><div class="metric-val">${lp.ipPsig.toFixed(2)} psig (3–15)</div></div>
+          <div class="metric"><div class="metric-lbl">Max Allowable R_load</div><div class="metric-val">${lp.maxRL.toFixed(0)} Ω (at 20mA)</div></div>
+          <div class="metric"><div class="metric-lbl">Sized Valve Cv (Ref)</div><div class="metric-val ok">${vl.cvReq.toFixed(2)} US GPM/psi^½</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">ISA 5.1 Two-Wire Loop Scaling</div><div id="qk-p"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Compliance Headroom Check</div><div id="fk-p"></div>`;
+        if (window.katex) {
+          katex.render(`I=4+16\\left(\\frac{${S.lp.pBar.toFixed(2)}}{10}\\right)=${lp.iLoop.toFixed(2)}\\text{ mA},\\quad V_{RL}=${lp.vRL.toFixed(2)}\\text{ V}`, $('qk-p'), { throwOnError: false });
+          katex.render(`V_{\\text{tx}}=${S.lp.vs}-(${lp.iLoop.toFixed(1)}\\text{ mA})(${lp.rTotal}\\,\\Omega)=${lp.vTx.toFixed(2)}\\text{ V}`, $('fk-p'), { throwOnError: false });
+        }
+      } else if (S.pillar === 'valve') {
+        $('sim-top-badge').textContent = `Cv=${vl.cvReq.toFixed(2)} · Lift=${vl.liftPct.toFixed(1)}% (${S.vl.action}) · ${vl.failState}`;
+        sb.className = `status-banner ${vl.chokedWarn ? 'fault' : ''}`;
+        $('banner-msg').textContent = vl.chokedWarn ? `CHOKED ΔP=${S.vl.dpPsi} psi < 5 psi` : `Cv=${vl.cvReq.toFixed(2)} (${S.vl.trim}) · Lift=${vl.liftPct.toFixed(1)}% (${S.vl.action}) · Q_act=${vl.qActual.toFixed(1)} GPM`;
+        $('banner-tag').textContent = vl.chokedWarn ? 'CHOKED RISK' : S.vl.airLoss ? vl.failState : 'ISA S75 PASS';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Required Valve Cv</div><div class="metric-val ok">${vl.cvReq.toFixed(2)} US GPM/psi½</div></div>
+          <div class="metric"><div class="metric-lbl">Actuator Stem Lift</div><div class="metric-val">${vl.liftPct.toFixed(1)}% Open</div></div>
+          <div class="metric"><div class="metric-lbl">Trim Gain f(Lift)</div><div class="metric-val">${(vl.flowCoef * 100).toFixed(1)}% (${S.vl.trim})</div></div>
+          <div class="metric"><div class="metric-lbl">Delivered Flow Q_act</div><div class="metric-val ok">${vl.qActual.toFixed(1)} US GPM</div></div>
+          <div class="metric"><div class="metric-lbl">Fail-Safe Mode</div><div class="metric-val ${S.vl.airLoss?'warn':'ok'}">${S.vl.action} · ${vl.failState}</div></div>
+          <div class="metric"><div class="metric-lbl">Pneumatic Signal</div><div class="metric-val">${S.vl.airLoss?'0.0 psig':lp.ipPsig.toFixed(2)+' psig'}</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">ISA S75.01 Control Valve Sizing</div><div id="qk-p"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Trim Characteristic Evaluation</div><div id="fk-p"></div>`;
+        if (window.katex) {
+          katex.render(`C_v=${S.vl.qGpm}\\sqrt{\\frac{${S.vl.sg}}{${S.vl.dpPsi}}}=${vl.cvReq.toFixed(2)}`, $('qk-p'), { throwOnError: false });
+          katex.render(`f_{\\text{${S.vl.trim}}}(${(vl.liftPct/100).toFixed(2)})=${vl.flowCoef.toFixed(3)}`, $('fk-p'), { throwOnError: false });
+        }
+      } else {
+        $('sim-top-badge').textContent = `Tank Level h=${S.tk.level.toFixed(1)}% (SP ${S.tk.sp.toFixed(0)}%) · Pt100=${tk.rPt100.toFixed(2)}Ω`;
+        sb.className = `status-banner ${!tk.lvlOk ? 'fault' : ''}`;
+        $('banner-msg').textContent = `Level h=${S.tk.level.toFixed(1)}% (SP=${S.tk.sp.toFixed(0)}%, err=${tk.err.toFixed(1)}%) · Pt100=${tk.rPt100.toFixed(2)} Ω`;
+        $('banner-tag').textContent = tk.lvlOk ? 'IN CONTROL' : 'TRANSIENT';
+        mg.innerHTML = `
+          <div class="metric"><div class="metric-lbl">Tank Liquid Level h(t)</div><div class="metric-val ${tk.lvlOk?'ok':'warn'}">${S.tk.level.toFixed(1)}% (SP ${S.tk.sp.toFixed(0)}%)</div></div>
+          <div class="metric"><div class="metric-lbl">Valve PI Drive Command</div><div class="metric-val">${S.tk.valveCmd.toFixed(1)}% (${(4+0.16*S.tk.valveCmd).toFixed(2)}mA)</div></div>
+          <div class="metric"><div class="metric-lbl">Pt100 RTD Resistance</div><div class="metric-val ok">${tk.rPt100.toFixed(2)} Ω</div></div>
+          <div class="metric"><div class="metric-lbl">Process Temperature</div><div class="metric-val">${S.tk.tempC.toFixed(1)} °C</div></div>
+          <div class="metric"><div class="metric-lbl">PI Gains (Kp / Ki)</div><div class="metric-val">${S.tk.kp.toFixed(1)} / ${S.tk.ki.toFixed(2)} s⁻¹</div></div>
+          <div class="metric"><div class="metric-lbl">Load Disturbance Q_d</div><div class="metric-val">+${S.tk.qOutDist} GPM</div></div>`;
+        $('quick-katex').innerHTML = `<div class="k-title">Pt100 RTD &amp; Tank Error</div><div id="qk-p"></div>`;
+        $('full-katex').innerHTML = `<div class="k-title">Callendar-Pt100 Resistance</div><div id="fk-p"></div>`;
+        if (window.katex) {
+          katex.render(`R_t=100(1+0.00385\\cdot ${S.tk.tempC.toFixed(1)})=${tk.rPt100.toFixed(2)}\\,\\Omega`, $('qk-p'), { throwOnError: false });
+          katex.render(`e(t)=${S.tk.sp.toFixed(1)}-${S.tk.level.toFixed(1)}=${tk.err.toFixed(1)}\\%`, $('fk-p'), { throwOnError: false });
+        }
+      }
+    }
+
+    /* ── 9-Lab ISA 5.1 Calibration & Process Control Challenge Engine ─────── */
+    const svgOk = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    const svgDot = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>';
+
+    const LABS = [
+      {
+        title: 'Lab 1: 4–20 mA Calibration & 250 Ω Scaling (6.50 Bar → 14.40 mA)',
+        track: 'Track 1 · Loop Calibration',
+        obj: 'Calibrate PT-101 at P = 6.50 Bar (0–10 Bar span) across a 250 Ω DCS AI card; verify 14.40 mA current, 3.60 V DC input, and 10.80 psig I/P output.',
+        load: () => { setPillar('loop'); Object.assign(S.lp,{pBar:2.0,rLoad:250,rWire:12,vs:24,openWire:false}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('loop'); Object.assign(S.lp,{pBar:6.5,rLoad:250,rWire:12,vs:24,openWire:false}); renderControls(); updateUI(); },
+        checks: [
+          ['Transmitter set to 6.50 Bar → exact 14.40 mA loop current', () => Math.abs(solveLoop().iLoop - 14.40) < 0.05],
+          ['250 Ω AI drop = 3.60 V DC & I/P output = 10.80 psig', () => S.lp.rLoad===250 && Math.abs(solveLoop().vRL - 3.60) < 0.05]
+        ],
+        proof: () => 'Legacy baseline verified: 6.50 Bar = 65% span → 14.40 mA, 3.60 V on 250 Ω, 10.80 psig!'
+      },
+      {
+        title: 'Lab 2: Open-Wire Live-Zero (< 4 mA) Fault Diagnosis',
+        track: 'Track 1 · Live-Zero Safety',
+        obj: 'Catch the broken two-wire field cable dropping loop current to 0.00 mA (< 4 mA NAMUR Live-Zero alarm) and close the loop cleanly.',
+        load: () => { setPillar('loop'); Object.assign(S.lp,{pBar:6.5,rLoad:250,openWire:true}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('loop'); Object.assign(S.lp,{pBar:6.5,rLoad:250,openWire:false}); renderControls(); updateUI(); },
+        checks: [
+          ['Open-wire loop fault cleared restoring live-zero ≥ 4.00 mA integrity', () => !S.lp.openWire && solveLoop().ok]
+        ],
+        proof: () => 'Two-wire 4–20 mA immediately differentiates a 0.00 mA cable break from 0% process pressure!'
+      },
+      {
+        title: 'Lab 3: Loop Compliance Headroom Trap (R_L = 950 Ω)',
+        track: 'Track 1 · Loop Impedance',
+        obj: 'At full 20 mA (10 Bar), R_L = 950 Ω starves transmitter compliance voltage (V_tx < 10.5 V). Lower R_L ≤ 600 Ω to restore full 20.00 mA signal.',
+        load: () => { setPillar('loop'); Object.assign(S.lp,{pBar:10.0,rLoad:950,rWire:12,vs:24,openWire:false}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('loop'); Object.assign(S.lp,{pBar:10.0,rLoad:250,rWire:12,vs:24,openWire:false}); renderControls(); updateUI(); },
+        checks: [
+          ['Total loop impedance reduced restoring V_tx ≥ 10.5 V & I = 20.00 mA', () => solveLoop().ok && solveLoop().iLoop >= 19.95]
+        ],
+        proof: () => 'With 24 V DC supply and 10.5 V Tx min headroom, max loop impedance is ≤ 675 Ω!'
+      },
+      {
+        title: 'Lab 4: Pneumatic Control Valve Cv Sizing (85 GPM @ 15 psi)',
+        track: 'Track 2 · Valve Sizing',
+        obj: 'Size Equal-Percentage valve FCV-201 for water (SG=1.0) at Q = 85 GPM and ΔP = 15 psi, confirming required Cv = 21.95.',
+        load: () => { setPillar('valve'); Object.assign(S.vl,{qGpm:40,dpPsi:15,sg:1.0,trim:'linear',airLoss:false}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('valve'); Object.assign(S.vl,{qGpm:85,dpPsi:15,sg:1.0,trim:'equal',airLoss:false}); renderControls(); updateUI(); },
+        checks: [
+          ['Equal-Percentage Valve sized cleanly for 85 GPM @ 15 psi → Cv = 21.95', () => S.vl.trim==='equal' && Math.abs(solveValve().cvReq - 21.95) < 0.08]
+        ],
+        proof: () => 'Cv = 85 / √15 = 21.95 US GPM/psi^0.5 with Equal-Percentage rangeability R = 50!'
+      },
+      {
+        title: 'Lab 5: Flashing / Low ΔP Choked Valve Trap (ΔP = 3 psi)',
+        track: 'Track 2 · Cavitation Guard',
+        obj: 'Valve drop ΔP = 3 psi risks flashing/cavitation alarm and oversized Cv. Raise operating differential ΔP ≥ 10 psi until choked risk clears.',
+        load: () => { setPillar('valve'); Object.assign(S.vl,{qGpm:85,dpPsi:3,airLoss:false}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('valve'); Object.assign(S.vl,{qGpm:85,dpPsi:15,airLoss:false}); renderControls(); updateUI(); },
+        checks: [
+          ['Adequate valve drop ΔP ≥ 10 psi clears low-ΔP choked flashing warning', () => !solveValve().chokedWarn && S.vl.dpPsi >= 10]
+        ],
+        proof: () => 'Raising differential pressure to 15 psi restores clean throttling authority!'
+      },
+      {
+        title: 'Lab 6: Instrument Air Loss Fail-Close (FC) Safety Verification',
+        track: 'Track 2 · Fail-Safe Trip',
+        obj: 'Select Air-to-Open (Fail-Close FC) actuator and simulate Instrument Air Loss (0 psig) to verify the spring shuts FCV-201 cleanly to 0.0% Lift.',
+        load: () => { setPillar('valve'); Object.assign(S.vl,{action:'FO',airLoss:false}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('valve'); Object.assign(S.vl,{action:'FC',airLoss:true}); renderControls(); updateUI(); },
+        checks: [
+          ['Fail-Close (FC) actuator shuts valve strictly to 0.0% lift on 0 psig air loss', () => S.vl.action==='FC' && S.vl.airLoss && solveValve().liftPct === 0]
+        ],
+        proof: () => 'FC spring drives stem down cleanly to 0.0% Fail-Closed when plant air fails!'
+      },
+      {
+        title: 'Lab 7: Closed-Loop Surge Tank Setpoint Tracking (SP = 75%)',
+        track: 'Track 3 · PI Level Control',
+        obj: 'Adjust tank Setpoint SP to 75% with PI controller active (Kp > 0, Ki > 0) and confirm tank level h(t) tracks cleanly within ±4% of SP.',
+        load: () => { setPillar('tank'); Object.assign(S.tk,{sp:45,level:45,kp:1.8,ki:0.45,qOutDist:0}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('tank'); Object.assign(S.tk,{sp:75,level:74.8,kp:1.8,ki:0.45,qOutDist:0}); renderControls(); updateUI(); },
+        checks: [
+          ['Tank Level settles within ±4.0% of Setpoint SP = 75%', () => S.tk.sp>=74 && solveTankRTD().lvlOk]
+        ],
+        proof: () => 'PI controller ramps 4–20 mA valve drive to lock buffer tank level onto 75%!'
+      },
+      {
+        title: 'Lab 8: Load Disturbance Rejection with Integral Action (Ki > 0)',
+        track: 'Track 3 · PI Anti-Offset',
+        obj: 'With +20 GPM outlet draw disturbance and Ki = 0 (P-only steady-state droop), enable Integral action (Ki ≥ 0.3) to hold error within ±4%.',
+        load: () => { setPillar('tank'); Object.assign(S.tk,{sp:75,level:61.0,ki:0.0,qOutDist:20}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('tank'); Object.assign(S.tk,{sp:75,level:74.6,ki:0.55,qOutDist:20}); renderControls(); updateUI(); },
+        checks: [
+          ['Integral action Ki > 0 eliminates P-only offset under +20 GPM disturbance', () => S.tk.ki >= 0.3 && solveTankRTD().lvlOk]
+        ],
+        proof: () => 'Integral reset action winds valve command higher, eliminating steady-state level droop!'
+      },
+      {
+        title: 'Lab 9: Pt100 RTD Calibration Check at Boiling Water 100.0°C',
+        track: 'Track 3 · Thermal Transducer',
+        obj: 'Set the process bath temperature to 100.0°C on TE-401 Pt100 RTD and verify the standard 38.50 Ω fundamental interval (R_t = 138.50 Ω).',
+        load: () => { setPillar('tank'); Object.assign(S.tk,{tempC:25.0}); renderControls(); updateUI(); },
+        fix:  () => { setPillar('tank'); Object.assign(S.tk,{tempC:100.0}); renderControls(); updateUI(); },
+        checks: [
+          ['Pt100 RTD verified at 100.0°C yielding exact R_t = 138.50 Ω', () => Math.abs(solveTankRTD().rPt100 - 138.50) < 0.05]
+        ],
+        proof: () => 'Pt100 α = 0.00385 yields exact 100.00 Ω at 0°C and 138.50 Ω at 100.0°C (IS/IEC 60751)!'
+      }
+    ];
+
+    function renderChallengeHUD() {
+      const lab = LABS[S.activeLabIdx];
+      $('lab-tabs').innerHTML = LABS.map((_, i) => `<button class="lab-num ${i===S.activeLabIdx?'active':''} ${S.completedLabs.has(i)?'done':''}" data-li="${i}" type="button">${i+1}${S.completedLabs.has(i)?' OK':''}</button>`).join('');
+      $('lab-tabs').querySelectorAll('.lab-num').forEach(b => b.onclick = () => { S.activeLabIdx = +b.dataset.li; LABS[S.activeLabIdx].load(); playTone(540, 0.04); });
+      $('lab-track-badge').textContent = lab.track;
+      $('lab-title').textContent = lab.title;
+      $('lab-obj').textContent = lab.obj;
+      let allPass = true;
+      $('lab-checks').innerHTML = lab.checks.map(([lbl, fn]) => {
+        const ok = fn(); if (!ok) allPass = false;
+        return `<div class="check-row ${ok?'pass':''}">${ok ? svgOk : svgDot}<span>${lbl}</span></div>`;
+      }).join('');
+      if (allPass && !S.completedLabs.has(S.activeLabIdx)) { S.completedLabs.add(S.activeLabIdx); playChime(); addLog(`Certified ${lab.title}`, 'ok'); }
+      else if (allPass) S.completedLabs.add(S.activeLabIdx);
+      $('lab-proof').textContent = allPass ? lab.proof() : '';
+      const cnt = S.completedLabs.size, pct = Math.round((cnt / LABS.length) * 100);
+      const rank = cnt >= 8 ? 'Chief Instrumentation Eng' : cnt >= 5 ? 'DCS Loop Specialist' : cnt >= 2 ? 'Calibration Tech' : 'Instrument Trainee';
+      $('lab-score-text').textContent = `Score: ${pct}% · ${cnt} / 9 Cleared`;
+      $('hdr-progress').textContent = `Completed Loop Labs: ${cnt} / 9 · Rank: ${rank}`;
+    }
+
+    function downloadBlob(name, text, mime) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click();
+    }
+
+    /* ── Combined InkworksV2 3D Process Skid (#pc-3d-stage) ─────────────────── */
+    function buildProcessSkid3dSpec() {
+      return {
+        id: 'process-skid', fig: 'Fig. 01',
+        title: 'Combined Process Control Skid: Diaphragm Globe Valve, 4–20 mA Transmitter, Surge Tank & Pt100 RTD',
+        caption: 'Spring-Diaphragm Valve · Compressing Actuator Coil Spring · 4-20 mA Tx Head · Cutaway Fluid Tank & Pt100 RTD Probe',
+        cycle: 360, speeds: [1, 15, 60], defaultSlow: 15,
+        view: { target: [-0.1, 1.15, 0], dir: [4.2, 3.2, 9.4], dist: 10.8, minDist: 4, maxDist: 26 },
+        instances: { label: 'Loop Cycle', short: 'Loop', offsets: [0] },
+        actions: [
+          { key: 'explode', label: S.cad.exploded ? 'Assemble' : 'Explode', active: S.cad.exploded,
+            onClick(btn) { S.cad.exploded = !S.cad.exploded; btn.classList.toggle('on', S.cad.exploded); btn.textContent = S.cad.exploded ? 'Assemble' : 'Explode'; playTone(660, 0.04); } },
+          { key: 'air', label: S.vl.airLoss ? 'Air: 0 psig FAULT' : 'Cut Instrument Air', active: S.vl.airLoss,
+            onClick(btn) { S.vl.airLoss = !S.vl.airLoss; btn.classList.toggle('on', S.vl.airLoss); btn.textContent = S.vl.airLoss ? 'Air: 0 psig FAULT' : 'Cut Instrument Air'; renderControls(); updateUI(); playSnap(!S.vl.airLoss); } },
+          { key: 'openw', label: S.lp.openWire ? 'Fix Open-Wire' : 'Simulate Open Wire', active: S.lp.openWire,
+            onClick(btn) { S.lp.openWire = !S.lp.openWire; btn.classList.toggle('on', S.lp.openWire); btn.textContent = S.lp.openWire ? 'Fix Open-Wire' : 'Simulate Open Wire'; renderControls(); updateUI(); playSnap(!S.lp.openWire); } }
+        ],
+        degPerSec() { return 65; },
+        phases: [
+          { name: 'PT-101 4–20 mA Two-Wire Loop', nick: 'Loop mA', key: 'MA', color: 'blue', text: 'Pressure transmitter converts 0–10 Bar head into 4–20 mA DC across 250 Ω AI.' },
+          { name: 'Pneumatic Diaphragm & Valve Throttling', nick: 'Valve Cv', key: 'CV', color: 'green', text: '3–15 psig I/P pressure compresses spring & lifts Equal-% plug stem.' },
+          { name: 'Closed-Loop Tank & Pt100 Monitoring', nick: 'Tank PI', key: 'TANK', color: 'ochre', text: 'Surge tank liquid column tracks Setpoint while Pt100 RTD reads process °C.' }
+        ],
+        readouts() {
+          const lp = solveLoop(), vl = solveValve(), tk = solveTankRTD();
+          return [
+            { label: 'Loop Signal', value: `${lp.iLoop.toFixed(2)} mA (${lp.ipPsig.toFixed(1)} psig)`, cls: lp.ok ? 'on' : 'hot' },
+            { label: 'Valve Cv / Lift', value: `${vl.cvReq.toFixed(1)} · ${vl.liftPct.toFixed(0)}%`, cls: !S.vl.airLoss ? 'on' : 'hot' },
+            { label: 'Tank Level h', value: `${S.tk.level.toFixed(1)}% (SP ${S.tk.sp.toFixed(0)}%)`, cls: tk.lvlOk ? 'on' : '' },
+            { label: 'Pt100 RTD', value: `${tk.rPt100.toFixed(2)} Ω (${S.tk.tempC.toFixed(0)}°C)`, cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostGrp = new T.Group(), streamGrp = new T.Group();
+          root.add(ghostGrp, streamGrp);
+
+          // Industrial Skid Baseplate & Piping Manifold
+          const skid = kit.part(new T.BoxGeometry(7.2, 0.18, 2.8), kit.M.dark); skid.position.set(0, 0.09, 0); root.add(skid);
+          const pipeIn = kit.part(kit.xCyl(0.14, 2.7, 16), kit.M.steel); pipeIn.position.set(1.5, 0.72, 0); root.add(pipeIn);
+
+          // 1. Cutaway Process Surge Tank (Right-Center) + Dynamic Liquid Level Cylinder (tank_liquid_level)
+          const tankBase = kit.part(new T.CylinderGeometry(0.95, 0.95, 0.14, 24), kit.M.steel); tankBase.position.set(-1.35, 0.25, 0); root.add(tankBase);
+          const tankWall = kit.ghost(new T.CylinderGeometry(0.95, 0.95, 2.35, 24)); tankWall.position.set(-1.35, 1.48, 0); ghostGrp.add(tankWall);
+          const tankLid = kit.part(new T.CylinderGeometry(0.98, 0.95, 0.14, 24), kit.M.alloy); tankLid.position.set(-1.35, 2.68, 0); root.add(tankLid);
+          const liquid = kit.part(new T.CylinderGeometry(0.84, 0.84, 2.15, 20), kit.toon(0x0ea5e9));
+          liquid.name = 'tank_liquid_level';
+          liquid.position.set(-1.35, 0.32, 0);
+          root.add(liquid);
+
+          // 2. Pt100 RTD Thermowell & Brass Terminal Head entering Surge Tank
+          const rtdStem = kit.part(kit.xCyl(0.05, 0.72, 12), kit.M.alloy); rtdStem.position.set(-2.12, 1.15, 0); root.add(rtdStem);
+          const rtdHead = kit.part(new T.CylinderGeometry(0.16, 0.16, 0.28, 16), kit.M.brass); rtdHead.position.set(-2.45, 1.15, 0); root.add(rtdHead);
+
+          // 3. Two-Wire 4-20 mA Pressure Transmitter PT-101 (tx_transmitter_head) on tank impulse line
+          const impPipe = kit.part(kit.xCyl(0.05, 0.95, 10), kit.M.copper); impPipe.position.set(-1.35, 0.45, 1.0); root.add(impPipe);
+          const txHeadOk  = kit.part(new T.CylinderGeometry(0.26, 0.26, 0.36, 18), kit.toon(0x38bdf8)); txHeadOk.name = 'tx_transmitter_head'; txHeadOk.position.set(-1.35, 0.72, 1.2);
+          const txHeadErr = kit.part(new T.CylinderGeometry(0.26, 0.26, 0.36, 18), kit.toon(0xf43f5e)); txHeadErr.position.set(-1.35, 0.72, 1.2);
+          root.add(txHeadOk, txHeadErr);
+
+          // 4. Pneumatic Spring-Diaphragm Globe Control Valve FCV-201 (Right Skid)
+          const vBody = kit.ghost(new T.BoxGeometry(1.1, 0.75, 0.85)); vBody.position.set(1.5, 0.72, 0); ghostGrp.add(vBody);
+          const stemPlug = kit.part(new T.CylinderGeometry(0.12, 0.24, 1.05, 16), kit.M.brass); stemPlug.name = 'valve_stem_plug'; stemPlug.position.set(1.5, 1.18, 0); root.add(stemPlug);
+          const spring = kit.part(kit.springGeometry(0.26, 5, 0.04, 0.70), kit.M.steel); spring.name = 'actuator_spring'; spring.position.set(1.5, 1.85, 0); root.add(spring);
+          const dome = kit.ghost(new T.CylinderGeometry(0.65, 0.72, 0.42, 20)); dome.position.set(1.5, 2.48, 0); ghostGrp.add(dome);
+          const yokeL = kit.part(new T.BoxGeometry(0.10, 1.15, 0.14), kit.M.dark); yokeL.position.set(1.05, 1.65, 0);
+          const yokeR = kit.part(new T.BoxGeometry(0.10, 1.15, 0.14), kit.M.dark); yokeR.position.set(1.95, 1.65, 0);
+          root.add(yokeL, yokeR);
+
+          // 5. Process Fluid Stream through Control Valve into Surge Tank
+          const pipeFlow = kit.stream([[2.8, 0.72, 0], [1.5, 0.72, 0], [-0.45, 0.72, 0], [-0.9, 1.35, 0]], kit.HUES.blue, { count: 18, size: 0.14 });
+          streamGrp.add(pipeFlow.points);
+
+          return {
+            root,
+            clickables: [
+              { obj: txHeadOk, label: 'Toggle 4–20 mA Open-Wire Fault', onClick() { setPillar('loop'); S.lp.openWire = !S.lp.openWire; renderControls(); updateUI(); playSnap(!S.lp.openWire); } },
+              { obj: stemPlug, label: 'Step Pneumatic Flow Q (50↔85 GPM)', onClick() { setPillar('valve'); S.vl.qGpm = S.vl.qGpm >= 85 ? 50 : 85; renderControls(); updateUI(); playSnap(true); } }
+            ],
+            setGhost(s) { ghostGrp.visible = !!s; },
+            setStreams(s) { streamGrp.visible = !!s; },
+            pose(theta, dTheta) {
+              const lp = solveLoop(), vl = solveValve(), exp = S.cad.exploded ? 1 : 0;
+              tankWall.position.y = 1.48 + exp * 0.45;
+              dome.position.y = 2.48 + exp * 0.55;
+              const hFrac = clamp(S.tk.level / 100, 0.05, 1.0);
+              liquid.scale.y = hFrac;
+              liquid.position.y = 0.32 + hFrac * 1.07;
+
+              const lift01 = clamp(vl.liftPct / 100, 0, 1);
+              stemPlug.position.y = 0.92 + lift01 * 0.38;
+              spring.scale.y = 1.0 - lift01 * 0.32;
+
+              txHeadOk.visible = lp.ok; txHeadErr.visible = !lp.ok;
+              pipeFlow.advance((dTheta / 360) * (0.25 + lift01 * 1.1));
+              pipeFlow.points.visible = streamGrp.visible && lift01 > 0.02;
+            },
+            callouts: [
+              { n: 1, name: 'Surge Tank Level Column', desc: 'tank_liquid_level scales dynamically to live h(t)% (SP = 65–75%).', at(v) { liquid.localToWorld(v.set(0, 0.65, 0.85)); } },
+              { n: 2, name: 'Pt100 RTD Thermowell & Head', desc: 'Stainless temperature probe reading R_t = 100(1 + 0.00385 T) Ω.', at(v) { rtdHead.localToWorld(v.set(0, 0.25, 0.15)); } },
+              { n: 3, name: '4–20 mA Transmitter PT-101', desc: 'Click tx_transmitter_head to inject or clear an Open-Wire < 4 mA fault.', at(v) { txHeadOk.localToWorld(v.set(0, 0.22, 0.2)); } },
+              { n: 4, name: 'Control Valve Plug & Stem', desc: 'valve_stem_plug strokes 0–100% with I/P 3–15 psig signal (FC/FO safe).', at(v) { stemPlug.localToWorld(v.set(0, 0.1, 0.25)); } },
+              { n: 5, name: 'Actuator Return Coil Spring', desc: 'Helical spring compresses against diaphragm dome as air signal climbs.', at(v) { spring.localToWorld(v.set(0.25, 0.2, 0.2)); } }
+            ]
+          };
+        }
+      };
+    }
+
+    function ensure3dMounted() {
+      if (!S.cad.viewer) {
+        S.cad.viewer = window.InkworksV2.createViewer($('pc-3d-stage'), {
+          defaultTheme: 'dark', height: 485,
+          syncSource() { return { simState: S, playing: S.mode === '3d' }; }
+        });
+      }
+      if (!S.cad.mounted) {
+        S.cad.mounted = true;
+        S.cad.viewer.mountMechanism(buildProcessSkid3dSpec());
+      } else {
+        S.cad.viewer.resize();
+      }
+    }
+
+    /* ── 10-Question Process Control & Instrumentation Certification Quiz ───── */
+    const QUIZ = [
+      { q: 'Why is 4.00 mA chosen as Live Zero instead of 0.00 mA in standard two-wire current loops (ISA 5.1)?', opts: ['To double voltage across the load', 'So 0.00 mA clearly signals an open-wire cable fault or transmitter power loss', 'To avoid using resistors', 'Because AC signals cannot pass 0 mA'], a: 1, exp: '4 mA represents 0% span while 0 mA (< 3.8 mA NAMUR) reliably alarms a broken field cable.' },
+      { q: 'With a 0–10.0 Bar pressure transmitter at P = 6.50 Bar into a 250 Ω DCS AI card, what current and voltage appear?', opts: ['10.40 mA and 2.60 V', '14.40 mA and 3.60 V DC', '16.50 mA and 4.12 V', '20.00 mA and 5.00 V'], a: 1, exp: 'I = 4 + 16 × (6.50/10) = 14.40 mA; V_RL = 0.0144 A × 250 Ω = 3.60 V DC.' },
+      { q: 'What standard output pressure range does a pneumatic I/P converter deliver for a 4–20 mA input?', opts: ['0–100 kPa', '3–15 psig', '1–5 psig', '20–60 psig'], a: 1, exp: 'Industry pneumatic control standard is 3–15 psig corresponding linearly to 4–20 mA DC.' },
+      { q: 'For liquid water (SG = 1.0) at Q = 85 US GPM and ΔP = 15 psi across the valve, what required Cv results?', opts: ['12.50', '21.95 US GPM/psi^½', '42.80', '85.00'], a: 1, exp: 'Cv = Q √(SG / ΔP) = 85 / √15 = 21.95 US GPM/psi^0.5.' },
+      { q: 'If 24 V DC powers a two-wire transmitter requiring at least 10.5 V DC headroom at 20 mA, what is the maximum total loop resistance?', opts: ['250 Ω', '500 Ω', '675 Ω', '1200 Ω'], a: 2, exp: 'R_max = (24 - 10.5) V / 0.020 A = 675 Ω total load + wire resistance.' },
+      { q: 'When instrument air supply fails (drops to 0 psig) on an Air-to-Open (Fail-Close, FC) valve, what happens?', opts: ['It locks at 50%', 'It slams fully open to 100%', 'The actuator return spring drives the plug closed to 0% Lift', 'The current jumps to 24 mA'], a: 2, exp: 'Air-to-Open (FC) actuators rely on air pressure to lift against the spring; air loss safely closes the valve.' },
+      { q: 'Why does an Equal-Percentage control valve excel when line pressure drop ΔP decreases rapidly at high flows?', opts: ['It opens infinitely fast near zero', 'Its exponential slope compensates for installed gain loss, keeping loop gain nearly constant', 'It uses zero air supply', 'It behaves identically to an on-off switch'], a: 1, exp: 'Equal-% trim (R^(x-1)) pairs naturally with pipe friction losses so installed flow stays nearly linear.' },
+      { q: 'What problem occurs in tank level control when Proportional-only (Ki = 0) control faces a +20 GPM draw disturbance?', opts: ['Zero overshoot ever', 'Permanent steady-state offset (droop) from Setpoint SP', 'System stops oscillating infinitely', 'Valve opens 100% instantly'], a: 1, exp: 'Without Integral (Ki > 0) windup reset, a steady disturbance requires non-zero error e(t) to sustain valve output.' },
+      { q: 'What resistance does an IEC 60751 Pt100 RTD exhibit at 100.0°C boiling water (α = 0.00385)?', opts: ['100.00 Ω', '125.00 Ω', '138.50 Ω', '185.00 Ω'], a: 2, exp: 'R_100 = 100.0 × (1 + 0.00385 × 100) = 138.50 Ω.' },
+      { q: 'Why are 3-wire RTD configurations used in process plants instead of 2-wire connections?', opts: ['To cancel copper lead-wire resistance and thermal drift cleanly across the bridge', 'To carry 415 V power', 'To bypass ADC inputs', 'To double Pt100 sensitivity'], a: 0, exp: 'Putting two lead wires on opposite bridge arms cancels lead wire resistance errors automatically.' }
+    ];
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const q = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = q.q;
+      $('q-exp').classList.remove('show');
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certificate' : 'Next Question →';
+      $('q-opts').innerHTML = q.opts.map((o, i) => `<button class="q-opt" data-i="${i}" type="button"><b>${'ABCD'[i]}.</b> <span>${o}</span></button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        if (!$('btn-q-next').disabled) return;
+        const pick = +b.dataset.i, ok = pick === q.a;
+        b.classList.add(ok ? 'correct' : 'wrong');
+        $('q-opts').querySelectorAll('.q-opt')[q.a].classList.add('correct');
+        if (ok) { qScore++; playChime(); } else playTone(200, 0.14, 'sawtooth');
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = `${ok ? 'Correct: ' : 'Note: '}${q.exp}`;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    /* ── Mode, Pillar, Canvas Pointer/Zoom & Closed-Loop Tick ─────────────── */
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      ['simulate', '3d', 'theory', 'quiz'].forEach(k => $(`panel-${k}`).classList.toggle('hidden', k !== m));
+      if (m === '3d') ensure3dMounted();
+      else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      }
+      playTone(460, 0.04);
+    }
+
+    function selectPlot(p) {
+      S.plotType = p;
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.classList.toggle('active', b.dataset.plot === p));
+      renderPlotCanvas();
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      const titles = {
+        loop: 'Two-Wire 4–20 mA Pressure Loop & I/P Converter Schematic',
+        valve: 'Pneumatic Control Valve Cv Sizing & Inherent Trim Bench',
+        tank: 'Closed-Loop Surge Tank Level PI Controller & Pt100 RTD'
+      };
+      const subs = {
+        loop: 'Drag Pressure Bar / Click Open-Wire Switch / Zero-Span · Drag canvas to pan',
+        valve: 'Click Trim Characteristic / FC↔FO Action / Cut Instrument Air · Drag/Wheel zoom',
+        tank: 'Drag Setpoint SP on Tank · Click +20 GPM Load Disturbance · Drag/Wheel zoom'
+      };
+      const legends = {
+        loop: 'Drag Pressure Bar / Click Loop Fault · Space+Drag: Pan · Wheel: Zoom · F: Fullscreen',
+        valve: 'Click Trim / FC-FO / Cut Air · Drag background: Pan · Wheel: Zoom · F: Fullscreen',
+        tank: 'Drag SP Knob on Tank · Click Load Step · Drag background: Pan · Wheel: Zoom · F: Fullscreen'
+      };
+      $('canvas-title').textContent = titles[p];
+      $('canvas-sub').textContent = subs[p];
+      $('canvas-legend').textContent = legends[p];
+      selectPlot(p === 'valve' ? 'trim' : p === 'tank' ? 'tank' : 'loop');
+      renderControls();
+      updateUI();
+    }
+
+    function updateUI() {
+      if (S.pillar === 'loop') {
+        $('btn-bench-action').textContent = '4 mA Zero Cal';
+        $('btn-bench-alt').textContent = S.lp.openWire ? 'Loop: OPEN FAULT' : 'Loop: NORMAL';
+      } else if (S.pillar === 'valve') {
+        $('btn-bench-action').textContent = `Action: ${S.vl.action}`;
+        $('btn-bench-alt').textContent = S.vl.airLoss ? 'Restore Air Supply' : 'Cut Air Test';
+      } else {
+        $('btn-bench-action').textContent = S.tk.qOutDist === 0 ? '+20 GPM Step' : 'Clear Load Step';
+        $('btn-bench-alt').textContent = 'Pt100 100°C Check';
+      }
+      updateMetricsAndProofs();
+      renderMainCanvas();
+      renderPlotCanvas();
+      renderChallengeHUD();
+    }
+
+    function setCamZoom(nz, cx, cy) {
+      const prev = S.cam.z;
+      S.cam.z = clamp(nz, 0.4, 3.0);
+      if (cx !== undefined && cy !== undefined) {
+        const ratio = S.cam.z / prev;
+        S.cam.x = clamp(cx - ratio * (cx - S.cam.x), -1800, 1800);
+        S.cam.y = clamp(cy - ratio * (cy - S.cam.y), -1400, 1400);
+      }
+      $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+      if (S.mode === 'simulate') renderMainCanvas();
+    }
+    function toggleFullscreen(force) {
+      const card = $('canvas-card');
+      const on = typeof force === 'boolean' ? force : !card.classList.contains('is-fullscreen');
+      card.classList.toggle('is-fullscreen', on);
+      document.body.classList.toggle('is-canvas-fullscreen', on);
+      $('btn-fullscreen').textContent = on ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(resizeCanvases, 30);
+    }
+
+    function initCanvasInteraction() {
+      const c = $('pc-canvas');
+      c.setAttribute('tabindex', '0');
+      const ptrs = new Map();
+      let pinch = null, clickHit = null;
+      const hitRect = (p, b) => b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+      const toLocal = (cx, cy) => {
+        const r = c.getBoundingClientRect();
+        return { x: (cx - r.left - r.width / 2 - S.cam.x) / S.cam.z + r.width / 2, y: (cy - r.top - r.height / 2 - S.cam.y) / S.cam.z + r.height / 2, r };
+      };
+      c.addEventListener('contextmenu', e => e.preventDefault());
+      c.addEventListener('pointerdown', e => {
+        if (e.button === 1) e.preventDefault();
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch (_) {}
+        if (ptrs.size === 2) {
+          const pts = Array.from(ptrs.values());
+          pinch = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), midX: (pts[0].x + pts[1].x) * 0.5, midY: (pts[0].y + pts[1].y) * 0.5 };
+          S.cam.drag = false; S.cam.probeDrag = false; clickHit = null; c.classList.add('is-panning'); return;
+        }
+        if (ptrs.size === 1) {
+          S.cam.downX = e.clientX; S.cam.downY = e.clientY; S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          S.cam.moved = false; clickHit = null;
+          const p = toLocal(e.clientX, e.clientY);
+          const forcePan = S.cam.spaceDown || e.button === 1 || e.button === 2;
+          if (!forcePan && e.button === 0) {
+            if (S.pillar === 'loop' && hitRect(p, S.lp.hitPress)) { S.cam.probeDrag = true; c.classList.add('is-panning'); return; }
+            if (S.pillar === 'tank' && hitRect(p, S.tk.hitSp)) { S.cam.probeDrag = true; c.classList.add('is-panning'); return; }
+            if (S.pillar === 'loop' && hitRect(p, S.lp.hitOpen)) clickHit = { type: 'open' };
+            else if (S.pillar === 'valve') {
+              const tBtn = S.vl.hitTrim.find(b => hitRect(p, b));
+              if (tBtn) clickHit = { type: 'trim', trim: tBtn.trim };
+              else if (hitRect(p, S.vl.hitAction)) clickHit = { type: 'action' };
+              else if (hitRect(p, S.vl.hitAir)) clickHit = { type: 'air' };
+            } else if (S.pillar === 'tank' && hitRect(p, S.tk.hitDist)) clickHit = { type: 'dist' };
+          }
+          S.cam.drag = true; c.classList.add('is-panning');
+        }
+      });
+      c.addEventListener('pointermove', e => {
+        if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2 && pinch) {
+          const pts = Array.from(ptrs.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+          const r = c.getBoundingClientRect();
+          if (pinch.dist > 8) {
+            S.cam.x = clamp(S.cam.x + (midX - pinch.midX), -1800, 1800);
+            S.cam.y = clamp(S.cam.y + (midY - pinch.midY), -1400, 1400);
+            setCamZoom(S.cam.z * (dist / pinch.dist), midX - r.left - r.width / 2, midY - r.top - r.height / 2);
+          }
+          pinch = { dist, midX, midY }; return;
+        }
+        if (S.cam.probeDrag) {
+          const p = toLocal(e.clientX, e.clientY);
+          if (S.pillar === 'loop' && S.lp.hitPress) {
+            const b = S.lp.hitPress;
+            S.lp.pBar = Math.round(clamp((p.x - b.barX0) / b.barW, 0, 1) * 40) / 4;
+            if ($('lp-p')) { $('lp-p').value = S.lp.pBar; $('lp-p-rng').value = S.lp.pBar; }
+            updateUI(); return;
+          } else if (S.pillar === 'tank' && S.tk.hitSp) {
+            const b = S.tk.hitSp;
+            S.tk.sp = Math.round(clamp(1 - (p.y - b.topY) / b.barH, 0.10, 0.90) * 100);
+            if ($('tk-sp')) { $('tk-sp').value = S.tk.sp; $('tk-sp-rng').value = S.tk.sp; }
+            updateUI(); return;
+          }
+        }
+        if (S.cam.drag) {
+          const dx = e.clientX - S.cam.lx, dy = e.clientY - S.cam.ly;
+          if (Math.hypot(e.clientX - S.cam.downX, e.clientY - S.cam.downY) > 4) S.cam.moved = true;
+          S.cam.x = clamp(S.cam.x + dx, -1800, 1800); S.cam.y = clamp(S.cam.y + dy, -1400, 1400);
+          S.cam.lx = e.clientX; S.cam.ly = e.clientY;
+          renderMainCanvas(); return;
+        }
+        const p = toLocal(e.clientX, e.clientY);
+        let hov = false, title = '';
+        if (!S.cam.spaceDown) {
+          if (S.pillar === 'loop' && (hitRect(p, S.lp.hitPress) || hitRect(p, S.lp.hitOpen))) { hov = true; title = 'Drag pressure bar or click Open-Wire switch'; }
+          else if (S.pillar === 'valve' && (S.vl.hitTrim.some(b => hitRect(p, b)) || hitRect(p, S.vl.hitAction) || hitRect(p, S.vl.hitAir))) { hov = true; title = 'Click trim, FC/FO or cut air'; }
+          else if (S.pillar === 'tank' && (hitRect(p, S.tk.hitSp) || hitRect(p, S.tk.hitDist))) { hov = true; title = 'Drag SP or toggle +20 GPM step'; }
+        }
+        c.classList.toggle('is-hover-entity', hov); c.title = title;
+      });
+      const endPtr = (e, cancel) => {
+        if (!cancel && ptrs.size === 1 && !S.cam.moved && clickHit) {
+          if (clickHit.type === 'open') { S.lp.openWire = !S.lp.openWire; playSnap(!S.lp.openWire); }
+          else if (clickHit.type === 'trim') { S.vl.trim = clickHit.trim; playSnap(true); }
+          else if (clickHit.type === 'action') { S.vl.action = S.vl.action === 'FC' ? 'FO' : 'FC'; playSnap(true); }
+          else if (clickHit.type === 'air') { S.vl.airLoss = !S.vl.airLoss; playSnap(!S.vl.airLoss); }
+          else if (clickHit.type === 'dist') { S.tk.qOutDist = S.tk.qOutDist === 0 ? 20 : 0; playSnap(S.tk.qOutDist === 0); }
+          renderControls(); updateUI();
+        }
+        ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+        if (ptrs.size === 0) { S.cam.drag = false; S.cam.probeDrag = false; clickHit = null; c.classList.remove('is-panning'); }
+        if (c.releasePointerCapture) try { c.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      c.addEventListener('pointerup', e => endPtr(e, false));
+      c.addEventListener('pointercancel', e => endPtr(e, true));
+      c.addEventListener('wheel', e => {
+        e.preventDefault();
+        const modeScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 240 : 1;
+        const factor = Math.exp(-clamp(e.deltaY * modeScale * (e.ctrlKey ? 0.0085 : 0.0022), -0.45, 0.45));
+        const r = c.getBoundingClientRect();
+        setCamZoom(S.cam.z * factor, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      }, { passive: false });
+
+      $('cam-in').onclick = () => setCamZoom(S.cam.z * 1.18, 0, 0);
+      $('cam-out').onclick = () => setCamZoom(S.cam.z * 0.84, 0, 0);
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(1.0); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; setCamZoom(0.94); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); updateUI(); };
+      $('btn-fullscreen').onclick = () => toggleFullscreen();
+
+      window.addEventListener('keydown', e => {
+        if (S.mode !== 'simulate') return;
+        if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) { S.cam.spaceDown = true; e.preventDefault(); }
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        else if (e.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen(false);
+        else if (e.key === 'g' || e.key === 'G') $('cam-grid').click();
+        else if (e.key === '+' || e.key === '=') $('cam-in').click();
+        else if (e.key === '-' || e.key === '_') $('cam-out').click();
+        else if (e.key === '0') $('cam-1to1').click();
+      });
+      window.addEventListener('keyup', e => { if (e.code === 'Space') S.cam.spaceDown = false; });
+    }
+
+    let lastTick = performance.now();
+    function stepTankPI(dt) {
+      if (S.pillar !== 'tank' && S.mode !== '3d') return;
+      const t = S.tk;
+      const err = t.sp - t.level;
+      if (t.ki > 0) t.integral = clamp(t.integral + t.ki * err * dt, 0, 95);
+      const steadyBias = t.ki > 0 ? 0 : 48.0;
+      t.valveCmd = clamp(steadyBias + t.kp * err + t.integral, 0, 100);
+      const qIn = t.valveCmd * 1.0;
+      const qOut = 50.0 + (t.level * 0.35) + t.qOutDist;
+      t.level = clamp(t.level + ((qIn - qOut) / 45.0) * dt, 2, 98);
+      t.tSec += dt;
+      if (Math.round(t.tSec * 4) > t.history.length) {
+        t.history.push({ t: t.tSec, h: t.level, sp: t.sp });
+        if (t.history.length > 100) t.history.shift();
+      }
+      if (S.mode === 'simulate' && S.pillar === 'tank') {
+        updateMetricsAndProofs(); renderMainCanvas(); renderPlotCanvas(); renderChallengeHUD();
+      }
+    }
+    function animTick(now) {
+      const dt = Math.min(0.05, (now - lastTick) / 1000); lastTick = now;
+      stepTankPI(dt);
+      requestAnimationFrame(animTick);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#mode-tabs .pill').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('#pillar-tabs .pillar-pill').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('#right-subtabs .subtab').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#right-subtabs .subtab').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'proof'].forEach(k => $(`subpane-${k}`).classList.toggle('hidden', k !== b.dataset.sub));
+      });
+      document.querySelectorAll('#plot-tabs .pill').forEach(b => b.onclick = () => { selectPlot(b.dataset.plot); playTone(520, 0.04); });
+
+      $('btn-bench-action').onclick = () => {
+        if (S.pillar === 'loop') { S.lp.pBar = 0.0; S.lp.openWire = false; renderControls(); addLog('Verified 4.00 mA Live-Zero baseline at 0.0 Bar.', 'ok'); playChime(); }
+        else if (S.pillar === 'valve') { S.vl.action = S.vl.action === 'FC' ? 'FO' : 'FC'; renderControls(); playSnap(true); }
+        else { S.tk.qOutDist = S.tk.qOutDist === 0 ? 20 : 0; renderControls(); playSnap(S.tk.qOutDist === 0); }
+        updateUI();
+      };
+      $('btn-bench-alt').onclick = () => {
+        if (S.pillar === 'loop') { S.lp.openWire = !S.lp.openWire; renderControls(); playSnap(!S.lp.openWire); }
+        else if (S.pillar === 'valve') { S.vl.airLoss = !S.vl.airLoss; renderControls(); playSnap(!S.vl.airLoss); }
+        else { S.tk.tempC = 100.0; renderControls(); playChime(); }
+        updateUI();
+      };
+
+      $('btn-audio-sfx').onclick = () => { S.sfx = !S.sfx; $('btn-audio-sfx').classList.toggle('active', S.sfx); $('btn-audio-sfx').querySelector('span').textContent = `Sound FX: ${S.sfx ? 'ON' : 'OFF'}`; if (S.sfx) playTone(660, 0.05); };
+      $('btn-audio-hum').onclick = () => { S.hum = !S.hum; $('btn-audio-hum').classList.toggle('active', S.hum); $('btn-audio-hum').querySelector('span').textContent = `Flow Hum: ${S.hum ? 'ON' : 'OFF'}`; updateHumAudio(); };
+      $('btn-reset-all').onclick = () => {
+        Object.assign(S.lp, { pBar:6.5, lrv:0.0, urv:10.0, vs:24.0, rLoad:250, rWire:12, openWire:false });
+        Object.assign(S.vl, { qGpm:85, dpPsi:15, sg:1.0, trim:'equal', action:'FC', airLoss:false });
+        Object.assign(S.tk, { sp:65.0, level:65.0, kp:1.8, ki:0.45, qOutDist:0, tempC:42.0 });
+        setPillar('loop'); addLog('Reset Process Control & Instrumentation Lab to 6.50 Bar / 14.40 mA baseline.', 'ok');
+      };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick  = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); addLog(`Certified ${LABS[S.activeLabIdx].title}`, 'ok'); playChime(); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+
+      $('btn-log-point').onclick = () => { const lp = solveLoop(), vl = solveValve(); addLog(`Captured P=${S.lp.pBar}Bar, I=${lp.iLoop.toFixed(2)}mA, Cv=${vl.cvReq.toFixed(2)}`, 'ok'); playTone(640, 0.04); };
+      $('btn-exp-csv').onclick = () => {
+        const lp = solveLoop(), vl = solveValve(), tk = solveTankRTD();
+        downloadBlob('pci_calibration_sheet.csv', `Tag,Param,Value,Unit\nPT-101,Pressure,${S.lp.pBar},Bar\nPT-101,Loop Current,${lp.iLoop.toFixed(2)},mA\nFY-101,I/P Output,${lp.ipPsig.toFixed(2)},psig\nFCV-201,Valve Cv,${vl.cvReq.toFixed(2)},US GPM/psi^0.5\nLIC-301,Tank Level,${S.tk.level.toFixed(1)},%\nTE-401,Pt100 RTD,${tk.rPt100.toFixed(2)},Ohm`, 'text/csv');
+      };
+      $('btn-exp-md').onclick = () => {
+        const lp = solveLoop(), vl = solveValve(), tk = solveTankRTD();
+        downloadBlob('pci_calibration_report.md', `# NHIT VisualLab — Process Control Datasheet\n- PT-101: ${S.lp.pBar} Bar → ${lp.iLoop.toFixed(2)} mA (${lp.vRL.toFixed(2)} V on ${S.lp.rLoad} Ω)\n- FCV-201: Q=${S.vl.qGpm} GPM, ΔP=${S.vl.dpPsi} psi → Cv=${vl.cvReq.toFixed(2)} (${S.vl.trim}, ${S.vl.action})\n- LIC-301 / TE-401: Level=${S.tk.level.toFixed(1)}% · Pt100=${tk.rPt100.toFixed(2)} Ω\n`, 'text/markdown');
+      };
+
+      $('btn-cad-sync').onclick = () => { if (S.cad.viewer) S.cad.viewer.mountMechanism(buildProcessSkid3dSpec()); playTone(620, 0.05); };
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else { $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`; $('q-opts').innerHTML = `<div class="status-banner"><span>ISA 5.1 Process Control &amp; Instrumentation Certified</span><span>PASS</span></div>`; $('btn-q-next').disabled = true; playChime(); }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+
+      initCanvasInteraction();
+      if (window.renderMathInElement) {
+        renderMathInElement(document.querySelector('.hero'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+      }
+      setPillar('loop');
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized Process Control & Instrumentation Lab (6.50 Bar / 14.40 mA baseline).', 'ok');
+      updateUI();
+      requestAnimationFrame(animTick);
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawProcess();
-</script>
+  })();
+  </script>
 </body>
 </html>
