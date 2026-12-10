@@ -3,382 +3,2220 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Industrial Automation &amp; PLC Virtual Lab | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Industrial Automation & PLC Virtual Lab for WBSCTE 6th Sem EE (EE/S6/IA). Simulate Ladder Logic Rungs (NO/NC, Latching, Timers TON, Counters CTU), SCADA HMI Telemetry, and inspect 3D Modular PLC model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Industrial Automation &amp; PLC Virtual Lab (EE/S6/IA) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Industrial Automation & PLC Virtual Lab for WBSCTE 6th Sem EE (EE/S6/IA): IEC 61131-3 Ladder Logic Simulation (DOL Start/Stop Latching, Conveyor TON Timer, Packaging CTU Counter), Live SCADA Telemetry & Oscilloscope Waveforms, and High-Precision InkworksV2 3D Modular PLC, Conveyor HMI & ISO Pneumatic Diverter Assemblies.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #a5c7d3;
+      --muted: #6c98a7;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--dim);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: 1.42rem; font-weight: 800; color: #f0fdfa; letter-spacing: -0.02em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 860px; margin-top: 2px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill {
+      font: 600 0.78rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; min-height: 34px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      white-space: nowrap;
+    }
+    .btn:hover, .pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .btn.primary, .pill.active {
+      background: rgba(56, 189, 248, 0.18); border-color: var(--accent);
+      color: #f0fdfa; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25) inset;
+    }
+    .btn.ok.active, .pill.ok.active { background: rgba(52, 211, 153, 0.18); border-color: var(--accent-2); color: #ecfdf5; }
+    .btn.warn { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.42); color: #fef3c7; }
+    .btn.warn:hover { background: rgba(251, 191, 36, 0.25); }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.sm, .pill.sm { padding: 5px 10px; min-height: 30px; font-size: 0.73rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ic { width: 14px; height: 14px; flex: 0 0 auto; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 8px 12px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .panel { display: flex; flex-direction: column; gap: 14px; }
+    .panel.hidden { display: none !important; }
+
+    .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      background: rgba(0, 35, 46, 0.9); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 10px;
+    }
+    .pillar-pill {
+      font: 700 0.77rem var(--sans); padding: 7px 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--dim);
+      cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .pillar-pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .pillar-pill.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(52, 211, 153, 0.16));
+      border-color: var(--accent); color: #fff;
+    }
+
+    /* STRICT 3:2 WORKBENCH RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 13px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
+    }
+    .card.is-fullscreen {
+      position: fixed; inset: 0; z-index: 980; border-radius: 0; border: none;
+      width: 100vw; height: 100vh; padding: 14px; background: var(--bg-deep);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-head h2 { font-size: 0.93rem; font-weight: 700; color: #f0fdfa; }
+    .panel-sub { font-size: 0.73rem; color: var(--muted); }
+
+    .canvas-stage {
+      position: relative; flex: 1 1 auto; min-height: 410px; border-radius: 10px;
+      border: 1px solid var(--border); background: #00171f; overflow: hidden;
+    }
+    .card.is-fullscreen .canvas-stage { min-height: 0; flex: 1 1 0; }
+    #plc-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #plc-canvas.dragging { cursor: grabbing; }
+    #plc-canvas.pointer { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 15;
+      display: flex; align-items: center; gap: 4px; padding: 4px 6px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(0, 26, 34, 0.92); backdrop-filter: blur(8px);
+    }
+    .cam-hud button {
+      background: transparent; border: none; color: var(--dim);
+      font: 700 0.71rem var(--mono); padding: 4px 7px; border-radius: 5px;
+      cursor: pointer; min-width: 26px; min-height: 26px;
+    }
+    .cam-hud button:hover { background: var(--surface-hover); color: #fff; }
+    .cam-hud button.active { background: var(--accent); color: #00212b; }
+    .cam-zoom { font: 700 0.70rem var(--mono); color: var(--accent); padding: 0 5px; }
+
+    .tray-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .presets-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-top: 2px; }
+    .preset-lbl { font: 700 0.72rem var(--sans); color: var(--muted); }
+
+    .tab-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .right-pane-tab { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .right-pane-tab.hidden { display: none; }
+
+    .plot-card {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .plot-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    #plot-canvas { width: 100%; height: 220px; display: block; }
+
+    .status-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 11px; border-radius: 8px; font: 700 0.76rem var(--mono);
+      border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); color: var(--accent-2);
+    }
+    .status-banner.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12); color: var(--amber); }
+    .status-banner.danger { border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.15); color: #fda4af; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    @media (max-width: 540px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .m-card {
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .m-card .k { font-size: 0.67rem; color: var(--muted); font-weight: 600; }
+    .m-card .v { font: 700 0.80rem var(--mono); color: var(--accent); }
+    .m-card .v.ok { color: var(--accent-2); }
+    .m-card .v.warn { color: var(--amber); }
+    .m-card .v.bad { color: var(--danger); }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px; font-size: 0.83rem; overflow-x: auto;
+    }
+    .k-title { font: 700 0.66rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+
+    .ctrl-box {
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-top { display: flex; justify-content: space-between; font-size: 0.76rem; }
+    .ctrl-top span:first-child { color: var(--dim); font-weight: 600; }
+    .ctrl-top .val { font: 700 0.75rem var(--mono); color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select.f-sel {
+      width: 100%; padding: 6px 9px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font: 600 0.77rem var(--sans);
+    }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: stretch; }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .lab-btn {
+      font: 700 0.71rem var(--mono); padding: 4px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--dim); cursor: pointer;
+    }
+    .lab-btn:hover { border-color: var(--accent); color: #fff; }
+    .lab-btn.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.22); color: #fff; }
+    .lab-btn.done { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.18); color: var(--accent-2); }
+
+    .check-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--surface-3); font-size: 0.76rem; color: var(--dim);
+    }
+    .check-item.pass { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.11); color: #ecfdf5; }
+
+    .ledger-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-deep); }
+    table.ledger { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+    table.ledger th, table.ledger td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(12, 77, 97, 0.65); }
+    table.ledger th { font: 700 0.68rem var(--mono); text-transform: uppercase; color: var(--accent); background: rgba(0, 43, 56, 0.75); }
+    table.ledger td.num { font-family: var(--mono); color: var(--text); }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font: 600 0.71rem var(--mono); color: var(--dim);
+      max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+    }
+
+    .cad-switch-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 9px 13px;
+    }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); font-weight: 800; }
+    .theory-card p { font-size: 0.81rem; color: var(--dim); line-height: 1.62; }
+
+    .quiz-box {
+      max-width: 820px; margin: 0 auto; width: 100%;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .q-opt {
+      text-align: left; width: 100%; padding: 10px 13px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--text);
+      font: 600 0.82rem var(--sans); cursor: pointer; transition: border-color 0.14s, background 0.14s;
+    }
+    .q-opt:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #ecfdf5; }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.18); color: #fecdd3; }
+    .q-exp {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); font-size: 0.79rem; color: var(--dim); display: none;
+    }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" title="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="30" height="30">
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 6th Semester (EE/S6/IA)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical Engineering &middot; 6th Semester (EE/S6/IA &middot; IEC 61131-3 / SCADA)</span>
+    </nav>
 
-  <header>
-    <h1>Industrial Automation &amp; PLC Virtual Lab</h1>
-    <p class="subtitle">Interactive Ladder Logic Rung Execution (IEC 61131-3), On-Delay Timers (TON) &amp; SCADA HMI Telemetry</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">EE/S6/IA &middot; IEC 61131-3 PLC</span>
+          <span class="badge green">DOL Seal-In &middot; TON PT=5.0s &middot; CTU PV=10</span>
+          <span class="badge amber">InkworksV2 High-Precision 3D Hardware CAD</span>
+        </div>
+        <h1>Industrial Automation &amp; PLC Virtual Lab</h1>
+        <p>Execute deterministic <code>IEC 61131-3</code> Ladder Logic scan cycles ($Q_{0.0} = (I_{0.0}+Q_{0.0})\cdot\overline{I_{0.1}}\cdot\overline{I_{0.2}}$), automate Conveyor <code>TON</code> On-Delay &amp; Packaging <code>CTU</code> Batch Sorting, and inspect high-precision 3D DIN-Rail PLC, Drive &amp; Pneumatic Assemblies.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn sm ok active" id="btn-sfx" type="button" title="Toggle discrete contactor & button audio SFX">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="sfx-lbl">Sound FX: ON</span>
+        </button>
+        <button class="btn sm" id="btn-hum" type="button" title="Toggle continuous 50Hz contactor/motor hum">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h2l3-7 4 14 4-10 3 5 4-2"/></svg>
+          <span id="hum-lbl">Relay Hum: OFF</span>
+        </button>
+        <button class="btn danger sm" id="btn-reset-all" type="button">Reset PLC Run</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">IEC 61131-3 PLC</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <div class="mode-bar">
+      <div class="pill-row">
+        <button class="pill active" data-mode="simulate" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-row">
+        <span class="badge amber" id="hdr-progress">Completed PLC Labs: 0 / 9 &middot; Rank: Apprentice</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; PLC Instruction Set</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Modular PLC Rack &amp; SCADA HMI</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Modular PLC CPU Rack, Digital I/O Module, 24V DC Power Supply, and SCADA Touch Screen Panel.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
+    <section id="panel-sim" class="panel">
+      <div class="pillar-bar">
+        <div class="pill-row">
+          <button class="pillar-pill active" data-pillar="start_stop" type="button">01 &middot; DOL Start/Stop Latching Rung</button>
+          <button class="pillar-pill" data-pillar="ton_delay" type="button">02 &middot; Conveyor Timer On-Delay (TON)</button>
+          <button class="pillar-pill" data-pillar="batch_count" type="button">03 &middot; Packaging Counter (CTU)</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <span class="badge green" id="sim-top-badge">PLC RUN &middot; Scan = 1.45 ms &middot; Q0.0 = TRUE</span>
+      </div>
+
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr / 60%): Interactive Ladder + Live SCADA Plant Canvas -->
+        <div class="card" id="canvas-card">
+          <div class="panel-head">
+            <div>
+              <h2 id="canvas-title">IEC 61131-3 Animated Ladder Logic &amp; SCADA Conveyor Cell</h2>
+              <div class="panel-sub" id="canvas-hint">Click contacts (I0.0/I0.1/I0.2/I0.3) or sensors directly on canvas &middot; Drag empty space to pan &middot; Wheel zoom</div>
+            </div>
+            <div class="pill-row">
+              <button class="btn sm ok active" id="btn-plc-run" type="button">CPU: RUN</button>
+              <button class="btn sm" id="btn-scan-badge" type="button">Scan: 1.45 ms</button>
+              <button class="btn sm" id="btn-fullscreen" type="button">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="plc-canvas"></canvas>
+            <div class="cam-hud" aria-label="Canvas Navigation">
+              <button id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button id="cam-out" type="button" title="Zoom Out (-)">-</button>
+              <span class="cam-zoom" id="cam-zoom-lbl">100%</span>
+              <button id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button id="cam-fit" type="button" title="Fit (94%)">Fit</button>
+              <button id="cam-grid" class="active" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+          </div>
+
+          <div class="tray-row" id="canvas-tray"></div>
+          <div class="presets-row" id="presets-row"></div>
+        </div>
+
+        <!-- RIGHT PANE (2fr / 40%): Waveforms, I/O Image Table, KaTeX & Log -->
+        <div class="card">
+          <div class="panel-head">
+            <div class="tab-bar">
+              <button class="pill sm active" data-rtab="plots" type="button">Waveforms &amp; Telemetry</button>
+              <button class="pill sm" data-rtab="params" type="button">Timer / Counter / Wiring</button>
+              <button class="pill sm" data-rtab="katex" type="button">KaTeX &amp; Scan Log</button>
+            </div>
+          </div>
+
+          <div class="right-pane-tab" id="rtab-plots">
+            <div class="plot-card">
+              <div class="plot-head">
+                <div class="pill-row">
+                  <button class="pill sm active" data-plot="io" type="button">I/O Logic Trace</button>
+                  <button class="pill sm" data-plot="ton" type="button">TON Ramp ET(t)</button>
+                  <button class="pill sm" data-plot="scan" type="button">Scan Cycle Breakdown</button>
+                </div>
+                <span class="badge" id="plot-tag">Q0.0 = TRUE (24V)</span>
+              </div>
+              <canvas id="plot-canvas"></canvas>
+            </div>
+
+            <div class="status-banner" id="status-banner">
+              <span id="banner-msg">(I0.0 OR Q0.0) &middot; NOT I0.1 &middot; NOT I0.2 &rarr; Q0.0 ENERGIZED</span>
+              <span id="banner-tag">CONVEYOR ACTIVE</span>
+            </div>
+
+            <div class="metrics-grid" id="metrics-grid"></div>
+            <div class="katex-box" id="quick-katex"></div>
+          </div>
+
+          <div class="right-pane-tab hidden" id="rtab-params">
+            <div class="ctrl-box" id="param-controls"></div>
+          </div>
+
+          <div class="right-pane-tab hidden" id="rtab-katex">
+            <div class="katex-box">
+              <div class="k-title">IEC 61131-3 Active Scan Formulation</div>
+              <div id="full-katex" style="margin-top:4px;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge">Siemens S7 / Allen-Bradley Scan Log</span>
+              <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+            </div>
+            <div class="console-log" id="console-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM PANE: 9 Progressive PLC Labs & Process Image I/O Ledger -->
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <span class="badge" id="lab-track-badge">Track 1 &middot; Scan Cycle &amp; Latching</span>
+              <h2 id="lab-title" style="margin-top:4px;">Lab 1: DOL Start/Stop Seal-In Latching Rung</h2>
+            </div>
+            <div class="pill-row">
+              <span class="badge amber" id="lab-score-text">Score: 0% &middot; 0 / 9 Cleared</span>
+              <button class="btn sm" id="btn-lab-load" type="button">Load Job</button>
+              <button class="btn primary sm" id="btn-lab-fix" type="button">Auto-Solve Demo</button>
+              <button class="btn sm" id="btn-lab-verify" type="button">Sign I/O Audit</button>
+            </div>
+          </div>
+          <div class="lab-list" id="lab-list"></div>
+          <p id="lab-brief" style="font-size:0.78rem;color:var(--dim);"></p>
+          <div id="lab-checks" style="display:flex;flex-direction:column;gap:5px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="lab-status" style="font:700 0.74rem var(--mono);color:var(--dim);"></span>
+            <div class="pill-row">
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-head">
+            <h2>PLC I/O Process Image &amp; Commissioning Audit Sheet</h2>
+            <div class="pill-row">
+              <button class="btn sm" id="btn-log-point" type="button">+ Capture Scan</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV Spec</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr><th>Address / Bit</th><th>Live State</th><th>PLC Condition</th><th>Audit</th></tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (InkworksV2 High-Precision CAD) ═════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-switch-bar">
+        <div class="pill-row">
+          <button class="pillar-pill active" data-cad="plc-cabinet" type="button">01 &middot; 35mm DIN-Rail PLC Rack &amp; Contactor Cabinet</button>
+          <button class="pillar-pill" data-cad="conveyor-hmi" type="button">02 &middot; Geared Conveyor Drive, I0.3 Sensor &amp; SCADA HMI</button>
+          <button class="pillar-pill" data-cad="pneumatic-cell" type="button">03 &middot; ISO Tie-Rod Pneumatic Diverter &amp; CTU Chute</button>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live PLC State</button>
+          <span style="font-size:0.74rem;color:var(--dim);">Click PLC Run switch, contactor, I0.3 sensor, or solenoid valve directly in 3D</span>
+        </div>
+      </div>
+      <div id="plc-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Cyclic PLC Scan Execution &amp; Boolean Seal-In Latch</h3>
+          <p>An industrial CPU continuously repeats three deterministic phases within $T_{\text{scan}} \approx 1\text{–}5\text{ ms}$: <strong>Input Image Scan</strong>, <strong>Ladder Program Execution</strong> (left-to-right, top-to-bottom), and <strong>Physical Output Update</strong>. A momentary NO pushbutton (<code>I0.0</code>) seals coil $Q_{0.0}$ through its own auxiliary branch:</p>
+          <div class="katex-box" data-tex="Q_{0.0} = \bigl(I_{0.0} + Q_{0.0}\bigr)\cdot \overline{I_{0.1}}\cdot \overline{I_{0.2}},\qquad T_{\text{scan}} = T_{\text{in}} + T_{\text{exec}} + T_{\text{out}}"></div>
+          <p>Writing <code>Stop-Dominant</code> series interlocks (<code>NOT I0.1</code>) guarantees immediate de-energization even if <code>START</code> fails welded closed.</p>
+        </article>
+        <article class="theory-card">
+          <h3>2. Fail-Safe Normally-Closed (NC) Field Wiring &amp; Thermal Interlock</h3>
+          <p>Field <code>STOP</code> pushbuttons and thermal overload auxiliary contacts (<code>95–96 NC</code>) MUST be wired physically as Normally Closed (yielding logic <code>TRUE</code> at terminal <code>I0.1</code> / <code>I0.2</code> during healthy run) and interrogated in Ladder so a broken conductor cleanly drops power ($0\text{ V}$):</p>
+          <div class="katex-box" data-tex="I_{\text{healthy}} = 1\;(24\text{ V DC}),\qquad I_{\text{wire-open}} = 0 \implies Q_{0.0} \to 0\;\text{(Fail-Safe Drop)}"></div>
+          <p>Wiring an Emergency Stop or Stop button with a physical NO contact leaves the machine unable to stop if a wire breaks inside conduit.</p>
+        </article>
+        <article class="theory-card">
+          <h3>3. IEC 61131-3 Timers (<code>TON</code>) &amp; Up-Counters (<code>CTU</code>)</h3>
+          <p>An On-Delay Timer (<code>TON</code>) accumulates elapsed time $ET$ only while enable input $\text{IN}=1$ and asserts Done ($Q = 1$) once $ET \ge PT$, resetting immediately when $\text{IN}$ drops. Up-Counters (<code>CTU</code>) increment on positive edges ($\uparrow CU$) and hold until reset input $R=1$:</p>
+          <div class="katex-box" data-tex="Q_{\text{TON}} = (ET \ge PT),\qquad CV_{k} = CV_{k-1} + 1\;\text{on }\uparrow CU,\qquad Q_{\text{CTU}} = (CV \ge PV)"></div>
+          <p>Sticking Reset contacts (<code>R = TRUE</code>) hold $CV = 0$ permanently regardless of incoming proximity pulses.</p>
+        </article>
+        <article class="theory-card">
+          <h3>4. Industrial Networks, SCADA HMI &amp; Hardware Architecture</h3>
+          <p>Modern automation links DIN-rail CPU racks (<code>24 V DC</code> SMPS, isolated optical DI, relay/transistor DO) via <code>PROFINET IO</code> and <code>Modbus TCP</code> to operator SCADA panels. Isochronous cycles update coil statuses, analog process values, alarms, and pneumatic <code>5/2</code> solenoid manifolds with millisecond determinism.</p>
+          <div class="katex-box" data-tex="P_{\text{coil}} = V_{\text{DC}}\cdot I_{\text{coil}} \le 2.4\text{ W},\qquad \tau_{\text{filter}} \approx 0.2\text{–}3.2\text{ ms (DI Debounce)}"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="ia-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Routine:</label>
-        <select id="plc-routine-select" class="ia-select">
-          <option value="start_stop">1. Direct-on-Line Motor Start/Stop Latching Rung</option>
-          <option value="ton_delay">2. Conveyor Belt Timer-On Delay (TON PT=5.0s)</option>
-          <option value="batch_count">3. Part Packaging Counter (CTU PV=10)</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-actions">
-        <button class="btn-action success" id="btn-pb-start">START (I0.0) 🟢</button>
-        <button class="btn-action danger" id="btn-pb-stop">STOP (I0.1) 🔴</button>
-        <button class="btn-action warning" id="btn-pb-trip">Overload (I0.2) ⚡</button>
-      </div>
-    </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mod = (a, m) => ((a % m) + m) % m;
 
-    <!-- Dual Canvas & Ladder Logic Runner -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">IEC 61131-3 Real-Time Animated Ladder Logic Rung</span>
-          <span class="badge" id="plc-badge" style="background:#10b981;">PLC RUN MODE (Scan = 1.45 ms)</span>
+    /* ── Application State (Boots Live on DOL Start/Stop Latching Rung RUN Mode) ── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'start_stop',   // 'start_stop' | 'ton_delay' | 'batch_count'
+      plotType: 'io',         // 'io' | 'ton' | 'scan'
+      cpuRun: true,
+      scanMs: 1.45,
+      sfx: true,
+      hum: false,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, lx: 0, ly: 0, downX: 0, downY: 0, moved: false, spaceDown: false },
+      timeSec: 0,
+      io: {
+        i0Start: false,       // I0.0 NO momentary PB
+        i1StopWireOK: true,   // Physical NC contact health (true = closed / healthy; pressing Stop opens circuit)
+        i1StopPressed: false, // Stop PB depressed
+        i2OverloadTrip: false,// Thermal O/L tripped
+        i3Sensor: false,      // Photo/Proximity sensor I0.3
+        i4Reset: false,       // CTU Reset bit I0.4
+        stopWiringTrap: false,// Unsafe NO-stop simulation trap
+        resetStuckTrap: false,// Broken CTU reset latch bug
+        q0Latch: true,        // Q0.0 DOL / Master Relay Energized on boot!
+        q1Conveyor: false,    // Q0.1 Conveyor Run (after TON)
+        q2Diverter: false     // Q0.2 Pneumatic Batch Diverter (after CTU DN)
+      },
+      ton: {
+        pt: 5.0,              // Preset 5.0 s (V1 default)
+        et: 5.0,              // Elapsed Time
+        inBit: true,
+        dnBit: true
+      },
+      ctu: {
+        pv: 10,               // Preset PV = 10 (V1 default)
+        cv: 4,                // Initial part count
+        dnBit: false,
+        autoFeed: true,
+        feedAccum: 0
+      },
+      beltPos: 0,             // Conveyor animation phase (0..1)
+      divertAnim: 0,          // Pneumatic cylinder extension (0..1)
+      trace: [],              // Scrolling I/O waveform samples
+      hitBoxes: [],           // Clickable ladder contacts & sensors on 2D canvas
+      cad: { view: 'plc-cabinet', viewer: null, angle: 0, playing: true, explode: false },
+      activeLabIdx: 0,
+      passedLabs: new Set(),
+      logs: []
+    };
+
+    /* ── Discrete Web Audio Synthesizer ── */
+    let actx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!actx && (window.AudioContext || window.webkitAudioContext)) {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (actx && actx.state === 'suspended') actx.resume();
+    }
+    function playTone(freq, dur = 0.05, type = 'triangle', gainVal = 0.055) {
+      if (!S.sfx) return;
+      try {
+        ensureAudio();
+        const t = actx.currentTime;
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gainVal, t);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t); o.stop(t + dur);
+      } catch (_) {}
+    }
+    function playContactorClack(on = true) {
+      playTone(on ? 190 : 135, 0.065, 'square', 0.07);
+      setTimeout(() => playTone(on ? 520 : 280, 0.04, 'triangle', 0.04), 16);
+    }
+    function playChime() {
+      if (!S.sfx) return;
+      [523.25, 659.25, 783.99].forEach((f, idx) => setTimeout(() => playTone(f, 0.13, 'triangle', 0.05), idx * 55));
+    }
+    function updateHumAudio() {
+      try {
+        const motorActive = S.cpuRun && (S.io.q0Latch || S.io.q1Conveyor);
+        if (!S.hum || !motorActive) {
+          if (humGain && actx) humGain.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+          return;
+        }
+        ensureAudio();
+        if (!humOsc) {
+          humOsc = actx.createOscillator(); humGain = actx.createGain();
+          humOsc.type = 'sawtooth'; humOsc.frequency.value = 100;
+          humGain.gain.value = 0; humOsc.connect(humGain); humGain.connect(actx.destination); humOsc.start();
+        }
+        humGain.gain.setTargetAtTime(0.018, actx.currentTime, 0.05);
+      } catch (_) {}
+    }
+
+    function addLog(msg, cls = '') {
+      const ts = S.timeSec.toFixed(1).padStart(5, '0');
+      S.logs.unshift({ msg: `[${ts}s] ${msg}`, cls });
+      if (S.logs.length > 26) S.logs.pop();
+      const el = $('console-log');
+      if (el) {
+        el.innerHTML = S.logs.map(l => `<div style="color:${l.cls === 'err' ? '#fda4af' : l.cls === 'ok' ? '#34d399' : '#a5c7d3'}">&gt; ${l.msg}</div>`).join('');
+      }
+    }
+
+    /* ── Deterministic IEC 61131-3 Scan Cycle Solver ── */
+    function runScanStep(dt) {
+      if (!S.cpuRun) {
+        S.io.q0Latch = false;
+        S.io.q1Conveyor = false;
+        S.io.q2Diverter = false;
+        S.ton.et = 0; S.ton.dnBit = false;
+        return;
+      }
+
+      // Compute Stop effective input (Physical NC stops circuit when pressed or broken!)
+      const stopHealthy = S.io.stopWiringTrap ? !S.io.i1StopPressed : (!S.io.i1StopPressed && S.io.i1StopWireOK);
+      const stopBrokenSafeDrop = S.io.stopWiringTrap ? false : !S.io.i1StopWireOK;
+      const olHealthy = !S.io.i2OverloadTrip;
+
+      // Rung 1: Q0.0 = (I0.0 OR Q0.0) AND stopHealthy AND olHealthy
+      const prevQ0 = S.io.q0Latch;
+      if (stopBrokenSafeDrop || !olHealthy || S.io.i1StopPressed) {
+        S.io.q0Latch = false;
+      } else {
+        S.io.q0Latch = (S.io.i0Start || S.io.q0Latch) && stopHealthy && olHealthy;
+      }
+      if (prevQ0 !== S.io.q0Latch) playContactorClack(S.io.q0Latch);
+
+      // Rung 2: TON Timer T0 enabled by Q0.0 (Conveyor master enable)
+      S.ton.inBit = S.io.q0Latch;
+      if (S.ton.inBit) {
+        S.ton.et = Math.min(S.ton.pt, S.ton.et + dt);
+        S.ton.dnBit = S.ton.et >= S.ton.pt - 1e-4;
+      } else {
+        S.ton.et = 0;
+        S.ton.dnBit = false;
+      }
+
+      // Conveyor output Q0.1: Active immediately in DOL mode when Q0.0=1, or after TON DN=1 in TON mode / CTU auto mode
+      S.io.q1Conveyor = S.pillar === 'ton_delay' ? (S.io.q0Latch && S.ton.dnBit) : S.io.q0Latch;
+
+      // Rung 3: CTU Counter C0 (handles sticky Reset trap too)
+      const effReset = S.io.i4Reset || S.io.resetStuckTrap;
+      if (effReset) {
+        S.ctu.cv = 0;
+        S.ctu.dnBit = false;
+        S.io.q2Diverter = false;
+      } else {
+        S.ctu.dnBit = S.ctu.cv >= S.ctu.pv;
+        S.io.q2Diverter = S.ctu.dnBit && S.io.q0Latch;
+      }
+
+      // Advance conveyor belt + auto-pulse parts for CTU demo
+      if (S.io.q1Conveyor) {
+        S.beltPos = (S.beltPos + dt * 0.42) % 1;
+        if (S.pillar === 'batch_count' && S.ctu.autoFeed && !effReset && !S.ctu.dnBit) {
+          S.ctu.feedAccum += dt;
+          S.io.i3Sensor = (S.ctu.feedAccum % 1.2) > 0.92;
+          if (S.ctu.feedAccum >= 1.2) {
+            S.ctu.feedAccum = 0;
+            pulseCounterUp();
+          }
+        }
+      }
+
+      // Smooth pneumatic diverter rod animation
+      const divTgt = S.io.q2Diverter ? 1 : 0;
+      S.divertAnim += (divTgt - S.divertAnim) * Math.min(1, dt * 10);
+
+      // Telemetry trace buffer
+      S.timeSec += dt;
+      S.trace.push({
+        t: S.timeSec,
+        i0: S.io.i0Start ? 1 : 0,
+        i1: stopHealthy ? 1 : 0,
+        i2: olHealthy ? 1 : 0,
+        q0: S.io.q0Latch ? 1 : 0,
+        q1: S.io.q1Conveyor ? 1 : 0,
+        etNorm: S.ton.pt > 0 ? clamp(S.ton.et / S.ton.pt, 0, 1) : 0
+      });
+      if (S.trace.length > 160) S.trace.shift();
+
+      updateHumAudio();
+    }
+
+    function triggerStartPB(holdMs = 380) {
+      if (!S.cpuRun) { addLog('CPU in STOP mode. Switch CPU to RUN first!', 'err'); playTone(180, 0.08, 'sawtooth'); return; }
+      S.io.i0Start = true;
+      S.io.i1StopPressed = false;
+      runScanStep(0.016);
+      addLog(`[I0.0 START] Momentary NO contact closed -> Q0.0 = ${S.io.q0Latch ? 'TRUE (Latched)' : 'BLOCKED'}`, S.io.q0Latch ? 'ok' : 'err');
+      updateUI();
+      setTimeout(() => { S.io.i0Start = false; updateUI(); }, holdMs);
+    }
+
+    function triggerStopPB() {
+      if (S.io.stopWiringTrap) {
+        S.io.i1StopPressed = !S.io.i1StopPressed;
+        if (!S.io.i1StopWireOK) {
+          addLog('WIRING TRAP ACTIVE: Field wire broken on NO Stop circuit — PLC cannot detect Stop command!', 'err');
+          playTone(170, 0.12, 'sawtooth');
+          updateUI();
+          return;
+        }
+      } else {
+        S.io.i1StopPressed = true;
+        setTimeout(() => { S.io.i1StopPressed = false; updateUI(); }, 450);
+      }
+      runScanStep(0.016);
+      addLog(`[I0.1 STOP] Interrupt received -> Q0.0 coil de-energized (${S.io.q0Latch ? 'FAIL' : 'SAFE OFF'}).`, 'err');
+      updateUI();
+    }
+
+    function toggleOverloadTrip() {
+      S.io.i2OverloadTrip = !S.io.i2OverloadTrip;
+      runScanStep(0.016);
+      addLog(`[I0.2 O/L 95-96] Thermal Overload Relay ${S.io.i2OverloadTrip ? 'TRIPPED -> Interlock Lockout' : 'RESET Healthy'}`, S.io.i2OverloadTrip ? 'err' : 'ok');
+      playTone(S.io.i2OverloadTrip ? 140 : 540, 0.08);
+      updateUI();
+    }
+
+    function pulseCounterUp() {
+      if (!S.cpuRun) return;
+      if (S.io.i4Reset || S.io.resetStuckTrap) {
+        S.ctu.cv = 0; S.ctu.dnBit = false;
+        addLog('[C0 CTU] Rising edge on I0.3 ignored because Reset R=1 is active!', 'err');
+        playTone(175, 0.08, 'sawtooth');
+        updateUI();
+        return;
+      }
+      S.io.i3Sensor = true;
+      S.ctu.cv = Math.min(S.ctu.pv + 2, S.ctu.cv + 1);
+      S.ctu.dnBit = S.ctu.cv >= S.ctu.pv;
+      S.io.q2Diverter = S.ctu.dnBit && S.io.q0Latch;
+      playTone(S.ctu.dnBit ? 780 : 620, 0.05);
+      addLog(`[I0.3 ↑CU] Part #${S.ctu.cv}/${S.ctu.pv} counted${S.ctu.dnBit ? ' -> C0.DN=1 Diverter Q0.2 ON!' : ''}`, S.ctu.dnBit ? 'ok' : '');
+      updateUI();
+      setTimeout(() => { S.io.i3Sensor = false; }, 180);
+    }
+
+    function triggerCounterReset() {
+      S.io.i4Reset = true;
+      S.ctu.cv = 0; S.ctu.dnBit = false; S.io.q2Diverter = false;
+      addLog('[I0.4 R] Counter C0 reset to CV = 0 (DN cleared).', 'ok');
+      playTone(420, 0.05);
+      updateUI();
+      setTimeout(() => { S.io.i4Reset = false; updateUI(); }, 320);
+    }
+
+    /* ── Evaluation Snapshot for Metrics, Labs & LEDs ── */
+    function getAudit() {
+      const stopHealthy = S.io.stopWiringTrap ? !S.io.i1StopPressed : (!S.io.i1StopPressed && S.io.i1StopWireOK);
+      const olHealthy = !S.io.i2OverloadTrip;
+      const pctTon = S.ton.pt > 0 ? Math.round((S.ton.et / S.ton.pt) * 100) : 0;
+      const faultState = !S.cpuRun || S.io.i2OverloadTrip || !S.io.i1StopWireOK || S.io.stopWiringTrap || S.io.resetStuckTrap;
+      return { stopHealthy, olHealthy, pctTon, faultState };
+    }
+
+    /* ── 9 Progressive Industrial Automation Labs ── */
+    const LABS = [
+      {
+        track: 'Track 1 · Scan Cycle & Latching',
+        title: 'Lab 1: DOL Start/Stop Seal-In Latching Rung',
+        brief: 'Boot CPU in RUN mode with I0.1 Stop NC closed and I0.2 O/L healthy; seal coil Q0.0 via (I0.0 + Q0.0) branch.',
+        checks: () => [
+          { ok: S.cpuRun && S.io.q0Latch, txt: `Latch Q0.0 energized (${S.io.q0Latch ? 'TRUE 24V' : 'FALSE'}) in ${S.scanMs.toFixed(2)} ms scan` },
+          { ok: !S.io.i2OverloadTrip && S.io.i1StopWireOK, txt: `Interlocks I0.1 Stop NC & I0.2 O/L healthy` }
+        ],
+        note: 'Verified: Seal-in auxiliary contact Q0.0 maintains motor run after momentary I0.0 release!',
+        load() { setPillar('start_stop'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i1StopPressed = false; S.io.i2OverloadTrip = false; S.io.stopWiringTrap = false; S.io.q0Latch = true; updateUI(); },
+        fix() { LABS[0].load(); triggerStartPB(150); }
+      },
+      {
+        track: 'Track 1 · Scan Cycle & Latching',
+        title: 'Lab 2: Stop-Dominant Priority Verification',
+        brief: 'Press STOP (I0.1) to prove series NC logic immediately overrides seal-in holding current Q0.0 -> FALSE.',
+        checks: () => [
+          { ok: S.pillar === 'start_stop' && !S.io.q0Latch, txt: `Motor coil Q0.0 de-energized (${S.io.q0Latch ? 'STILL ON' : 'FALSE SAFE'})` },
+          { ok: !S.io.stopWiringTrap && S.io.i1StopWireOK, txt: 'Fail-safe Stop-Dominant branch unlatched cleanly' }
+        ],
+        note: 'Confirmed: Series NOT I0.1 always overrides parallel Start + Q0.0 branches.',
+        load() { setPillar('start_stop'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.stopWiringTrap = false; S.io.q0Latch = true; updateUI(); },
+        fix() { setPillar('start_stop'); S.io.stopWiringTrap = false; S.io.i1StopWireOK = true; triggerStopPB(); }
+      },
+      {
+        track: 'Track 1 · Scan Cycle & Latching',
+        title: 'Lab 3: Fail-Safe NC Stop vs Broken-Wire Trap',
+        brief: 'With the Unsafe NO-Stop trap active and wire cut, rewire I0.1 back to Standard NC Fail-Safe so broken wiring halts motor.',
+        checks: () => [
+          { ok: !S.io.stopWiringTrap, txt: `I0.1 physical wiring = ${S.io.stopWiringTrap ? 'UNSAFE NO TRAP' : 'Fail-Safe NC Standard'}` },
+          { ok: !S.io.q0Latch, txt: `Motor safely dropped (${S.io.q0Latch ? 'RUN HAZ!' : 'OFF'}) during open-wire test` }
+        ],
+        note: 'Audited: Standard 24V NC wiring turns conductor breakage into an instant fail-safe stop!',
+        load() { setPillar('start_stop'); S.cpuRun = true; S.io.stopWiringTrap = true; S.io.i1StopWireOK = false; S.io.q0Latch = true; updateUI(); },
+        fix() { setPillar('start_stop'); S.io.stopWiringTrap = false; S.io.i1StopWireOK = false; S.io.q0Latch = false; runScanStep(0.02); updateUI(); }
+      },
+      {
+        track: 'Track 2 · Conveyor TON Sequencing',
+        title: 'Lab 4: Conveyor On-Delay Startup (PT = 5.0 s)',
+        brief: 'Energize Q0.0 master enable and allow TON T0 (PT = 5.0 s) to count ET -> 5.0 s so Conveyor Output Q0.1 starts.',
+        checks: () => [
+          { ok: S.pillar === 'ton_delay' && Math.abs(S.ton.pt - 5.0) < 0.25, txt: `TON Preset PT = ${S.ton.pt.toFixed(1)} s (Target 5.0 s)` },
+          { ok: S.io.q1Conveyor && S.ton.dnBit, txt: `Timer Done Q0.1 = ${S.io.q1Conveyor ? 'TRUE (Belt Running)' : 'Waiting ET...'}` }
+        ],
+        note: 'Verified: Pre-start alarm clears and conveyor drive Q0.1 energizes cleanly at ET = PT = 5.0 s!',
+        load() { setPillar('ton_delay'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.stopWiringTrap = false; S.ton.pt = 5.0; S.ton.et = 1.8; S.ton.dnBit = false; S.io.q0Latch = true; S.io.q1Conveyor = false; updateUI(); },
+        fix() { setPillar('ton_delay'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.ton.pt = 5.0; S.io.q0Latch = true; S.ton.et = 5.0; S.ton.dnBit = true; S.io.q1Conveyor = true; updateUI(); }
+      },
+      {
+        track: 'Track 2 · Conveyor TON Sequencing',
+        title: 'Lab 5: Thermal Overload Trip & TON Zero-Reset',
+        brief: 'Simulate a conveyor motor jam by tripping Thermal O/L (I0.2) and verify non-retentive TON clears ET -> 0.0 s.',
+        checks: () => [
+          { ok: S.io.i2OverloadTrip && !S.io.q1Conveyor, txt: `Overload Trip active -> Q0.1 Belt = ${S.io.q1Conveyor ? 'RUNNING!' : 'STOPPED'}` },
+          { ok: S.ton.et < 0.05 && !S.ton.dnBit, txt: `Non-retentive TON ET cleared (${S.ton.et.toFixed(1)} s)` }
+        ],
+        note: 'Confirmed: Non-retentive TON resets ET immediately to 0.0 s when master rung Q0.0 drops.',
+        load() { setPillar('ton_delay'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.ton.pt = 5.0; S.ton.et = 5.0; S.io.q0Latch = true; S.io.q1Conveyor = true; updateUI(); },
+        fix() { setPillar('ton_delay'); S.io.i2OverloadTrip = false; toggleOverloadTrip(); }
+      },
+      {
+        track: 'Track 2 · Conveyor TON Sequencing',
+        title: 'Lab 6: Short Pre-Purge Timer Tuning (PT = 3.0 s)',
+        brief: 'Retune TON Preset Time to PT = 3.0 s for rapid belt changeover and verify ET reaches 3.0 s with Q0.1 active.',
+        checks: () => [
+          { ok: Math.abs(S.ton.pt - 3.0) < 0.15, txt: `Tuned Preset PT = ${S.ton.pt.toFixed(1)} s (Target 3.0 s)` },
+          { ok: S.io.q1Conveyor && S.ton.dnBit, txt: `Drive Q0.1 energized after 3.0 s delay` }
+        ],
+        note: 'Completed: Faster 3.0 s TON startup sequence tuned without conveyor surge.',
+        load() { setPillar('ton_delay'); S.cpuRun = true; S.io.i2OverloadTrip = false; S.ton.pt = 6.5; S.ton.et = 0; S.io.q0Latch = true; S.io.q1Conveyor = false; updateUI(); },
+        fix() { setPillar('ton_delay'); S.cpuRun = true; S.io.i2OverloadTrip = false; S.ton.pt = 3.0; S.io.q0Latch = true; S.ton.et = 3.0; S.ton.dnBit = true; S.io.q1Conveyor = true; updateUI(); }
+      },
+      {
+        track: 'Track 3 · Batch CTU Packaging',
+        title: 'Lab 7: 10-Part Batch Counter & Diverter (PV = 10)',
+        brief: 'Configure Counter C0 to PV = 10 parts, accumulate CV = 10 rising sensor edges on I0.3, and fire Diverter Q0.2.',
+        checks: () => [
+          { ok: S.pillar === 'batch_count' && S.ctu.pv === 10, txt: `Counter PV = ${S.ctu.pv} (Target 10 parts)` },
+          { ok: S.ctu.dnBit && S.io.q2Diverter, txt: `CV = ${S.ctu.cv}/${S.ctu.pv} -> Q0.2 Diverter Solenoid ON` }
+        ],
+        note: 'Verified: 10/10 crate count triggered pneumatic diverter paddle Q0.2!',
+        load() { setPillar('batch_count'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.resetStuckTrap = false; S.ctu.pv = 10; S.ctu.cv = 6; S.ctu.dnBit = false; S.io.q0Latch = true; updateUI(); },
+        fix() { setPillar('batch_count'); S.cpuRun = true; S.io.i2OverloadTrip = false; S.io.resetStuckTrap = false; S.io.i4Reset = false; S.ctu.pv = 10; S.ctu.cv = 10; S.ctu.dnBit = true; S.io.q0Latch = true; S.io.q2Diverter = true; updateUI(); }
+      },
+      {
+        track: 'Track 3 · Batch CTU Packaging',
+        title: 'Lab 8: Sticking Counter Reset (I0.4) Fault Hunt',
+        brief: 'Diagnose why CV stays stuck at 0 despite I0.3 pulses: clear the Sticking Reset Lock (I0.4) and resume counting (>= 4).',
+        checks: () => [
+          { ok: !S.io.resetStuckTrap && !S.io.i4Reset, txt: `Reset Input I0.4 = ${S.io.resetStuckTrap ? 'STUCK TRUE' : 'Released (FALSE)'}` },
+          { ok: S.ctu.cv >= 4, txt: `Counter C0 counting cleanly (CV = ${S.ctu.cv})` }
+        ],
+        note: 'Fixed: Unlatching stuck I0.4 Reset restored rising-edge accumulation on C0.',
+        load() { setPillar('batch_count'); S.cpuRun = true; S.io.resetStuckTrap = true; S.ctu.cv = 0; S.ctu.dnBit = false; S.io.q0Latch = true; updateUI(); },
+        fix() { setPillar('batch_count'); S.io.resetStuckTrap = false; S.io.i4Reset = false; S.ctu.cv = 5; S.ctu.dnBit = S.ctu.cv >= S.ctu.pv; S.io.q2Diverter = S.ctu.dnBit && S.io.q0Latch; updateUI(); }
+      },
+      {
+        track: 'Track 3 · Batch CTU Packaging',
+        title: 'Lab 9: High-Speed 12-Part Packaging Line Handover',
+        brief: 'Commission a 12-part batch (PV = 12) with zero active faults, CV >= 12, and Diverter Q0.2 holding active gate.',
+        checks: () => [
+          { ok: S.ctu.pv === 12 && S.ctu.cv >= 12 && S.io.q2Diverter, txt: `PV = ${S.ctu.pv}, CV = ${S.ctu.cv} -> Q0.2 Diverter Active` },
+          { ok: S.cpuRun && !S.io.i2OverloadTrip && !S.io.stopWiringTrap && !S.io.resetStuckTrap, txt: 'Zero PLC faults; plant commissioned for RUN' }
+        ],
+        note: 'Commissioned: Full EE/S6/IA PLC & SCADA Automation Cell accepted at 100%!',
+        load() { setPillar('batch_count'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.stopWiringTrap = false; S.io.resetStuckTrap = false; S.ctu.pv = 12; S.ctu.cv = 0; S.ctu.dnBit = false; S.io.q0Latch = true; updateUI(); },
+        fix() { setPillar('batch_count'); S.cpuRun = true; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.stopWiringTrap = false; S.io.resetStuckTrap = false; S.io.i4Reset = false; S.ctu.pv = 12; S.ctu.cv = 12; S.ctu.dnBit = true; S.io.q0Latch = true; S.io.q2Diverter = true; updateUI(); }
+      }
+    ];
+
+    /* ── 10-Question Industrial Automation & PLC Quiz ── */
+    const QUIZ = [
+      { q: 'Which three sequential phases repeat continuously inside an IEC 61131-3 PLC scan cycle?', opts: ['Boot, Compile, Archive', 'Input Image Scan, Program Logic Execution, Physical Output Update', 'PWM Modulation, Triac Triggering, V/f Ramp', 'EEPROM Dump, Interrupt Lock, Relay Debounce'], ans: 1, exp: 'Every PLC CPU snapshots physical inputs into the Process Input Image, evaluates ladder rungs left-to-right, and writes physical outputs once per scan.' },
+      { q: 'Why does a standard DOL Start/Stop ladder rung place coil contact Q0.0 in parallel with momentary Start PB I0.0?', opts: ['To double motor starting voltage', 'To seal in (latch) holding current after the operator releases I0.0', 'To short-circuit the overload relay', 'To invert phase sequence on startup'], ans: 1, exp: 'Without the parallel Q0.0 seal-in branch, coil Q0.0 would drop immediately upon releasing momentary Start button I0.0.' },
+      { q: 'Why MUST physical field STOP pushbuttons and Thermal Overload 95-96 contacts be wired Normally Closed (NC) into PLC inputs?', opts: ['Because NC contacts save copper wire', 'So a broken wire or open terminal de-energizes the PLC input for Fail-Safe shutdown', 'Because 24V DC cannot flow through NO contacts', 'To keep the motor running permanently'], ans: 1, exp: 'Fail-safe NC wiring causes any broken conductor or lost 24V control fuse to register FALSE at the DI module, safely halting the drive.' },
+      { q: 'In a non-retentive TON (On-Delay) timer configured for PT = 5.0 s, what happens if input IN drops to FALSE at ET = 3.2 s?', opts: ['Q turns ON briefly for 1.8 s', 'ET freezes at 3.2 s forever', 'ET resets immediately to 0.0 s and Done Q remains FALSE', 'The PLC enters STOP fault'], ans: 2, exp: 'Non-retentive TON requires continuous IN = TRUE for ET to reach PT; losing IN resets ET to zero without ever asserting Done Q.' },
+      { q: 'For an IEC 61131-3 Up-Counter (CTU) with PV = 10, on what signal transition does CV increment from 4 to 5?', opts: ['Every scan cycle while I0.3 stays TRUE', 'Only on a rising edge (0 -> 1 transition) of count input CU', 'When Reset R turns TRUE', 'When motor power frequency hits 50 Hz'], ans: 1, exp: 'CTU triggers once per FALSE -> TRUE rising edge so a slow box passing sensor I0.3 counts once instead of hundreds of scans.' },
+      { q: 'If a CTU block shows CV stuck at 0 while parts repeatedly trigger sensor I0.3, what is the first Ladder fault to check?', opts: ['Timer PT too small', 'Reset input (I0.4 / R) accidentally stuck TRUE, holding CV = 0', 'Wrong 3-phase rotation', 'Contactor shaded pole cracked'], ans: 1, exp: 'Counter Reset R dominates over CU pulses in IEC 61131-3 CTU blocks, locking CV = 0 whenever R = 1.' },
+      { q: 'Which programming language of IEC 61131-3 closely mimics electromechanical relay control wiring between +24V and 0V rails?', opts: ['Structured Text (ST)', 'Ladder Diagram (LD)', 'Instruction List (IL)', 'Sequential Function Chart (SFC)'], ans: 1, exp: 'Ladder Diagram (LD) represents contacts and coils across vertical power rails for intuitive electrical troubleshooting.' },
+      { q: 'On a 35 mm DIN-rail PLC rack, what is the standard nominal field control & sensor bus voltage powering Digital I/O?', opts: ['230 V AC unregulated', '24 V DC regulated SMPS', '415 V 3-phase', '3.3 V TTL only'], ans: 1, exp: 'Industrial automation racks standardize on 24 V DC SELV power supplies for safe operator panels, sensors, and DI/DO modules.' },
+      { q: 'How does an industrial 5/2-way single-solenoid spring-return valve shift when PLC output Q0.2 energizes?', opts: ['Both cylinder ports vent to atmosphere', 'Pressurized 6 bar air routes to the extend chamber while return air exhausts until Q0.2 drops', 'It rotates the induction motor backward', 'It isolates the 24V SMPS'], ans: 1, exp: 'Energizing the 24V DC solenoid coil shifts the internal spool against its return spring, routing air to extend the ISO tie-rod actuator.' },
+      { q: 'What industrial Ethernet protocol links modular S7 PLC racks with remote I/O islands and SCADA HMI operator panels?', opts: ['PROFINET IO / Modbus TCP', 'SPI over coaxial', 'RS-232 parallel', 'Analog 4-20 mA only'], ans: 0, exp: 'PROFINET and Modbus TCP provide deterministic real-time cyclic I/O exchange and alarm diagnostics across PLCs and HMIs.' }
+    ];
+
+    /* ── Helper Drawing Functions (2D Ladder & SCADA Canvas) ── */
+    function drawWire(ctx, x1, y1, x2, y2, hot) {
+      ctx.strokeStyle = hot ? '#34d399' : '#475569';
+      ctx.lineWidth = hot ? 3.2 : 2.4;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    function drawContact2D(ctx, cx, cy, isNC, closed, tag, sub, hitId, optRising = false) {
+      const w = 44, h = 28;
+      S.hitBoxes.push({ id: hitId, x: cx - 34, y: cy - 30, w: 68, h: 62 });
+      drawWire(ctx, cx - 32, cy, cx - 11, cy, closed);
+      drawWire(ctx, cx + 11, cy, cx + 32, cy, closed);
+
+      ctx.strokeStyle = closed ? '#34d399' : '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, cy - 14); ctx.lineTo(cx - 11, cy + 14);
+      ctx.moveTo(cx + 11, cy - 14); ctx.lineTo(cx + 11, cy + 14);
+      if (isNC) { ctx.moveTo(cx - 14, cy + 14); ctx.lineTo(cx + 14, cy - 14); }
+      ctx.stroke();
+
+      if (optRising) {
+        ctx.fillStyle = closed ? '#38bdf8' : '#a5c7d3';
+        ctx.font = '700 12px "JetBrains Mono",monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('P', cx, cy + 4);
+      } else if (closed) {
+        ctx.fillStyle = 'rgba(52,211,153,0.16)';
+        ctx.fillRect(cx - 9, cy - 11, 18, 22);
+      }
+
+      ctx.fillStyle = closed ? '#34d399' : '#e2f1f6';
+      ctx.font = '700 10.5px "JetBrains Mono",monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(tag, cx, cy - 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px "Inter",sans-serif';
+      ctx.fillText(sub, cx, cy + 25);
+    }
+    function drawCoil2D(ctx, cx, cy, active, tag, sub) {
+      drawWire(ctx, cx - 32, cy, cx - 15, cy, active);
+      drawWire(ctx, cx + 15, cy, cx + 32, cy, active);
+      ctx.strokeStyle = active ? '#34d399' : '#64748b';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx - 6, cy, 14, Math.PI * 0.62, Math.PI * 1.38); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + 6, cy, 14, -Math.PI * 0.38, Math.PI * 0.38); ctx.stroke();
+      if (active) {
+        ctx.fillStyle = 'rgba(52,211,153,0.22)';
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = active ? '#34d399' : '#e2f1f6';
+      ctx.font = '700 10.5px "JetBrains Mono",monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(tag, cx, cy - 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 9.5px "Inter",sans-serif';
+      ctx.fillText(sub, cx, cy + 26);
+    }
+
+    function drawMainCanvas() {
+      const cv = $('plc-canvas');
+      if (!cv || !cv.width) return;
+      const ctx = cv.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const W = cv.width / dpr, H = cv.height / dpr;
+      const A = getAudit();
+      S.hitBoxes = [];
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#00171f';
+      ctx.fillRect(0, 0, W, H);
+
+      // Apply Pan + Zoom Transform around Canvas Center
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+
+      if (S.cam.grid) {
+        ctx.strokeStyle = 'rgba(56,189,248,0.065)'; ctx.lineWidth = 1;
+        for (let gx = -240; gx < W + 240; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, -240); ctx.lineTo(gx, H + 240); ctx.stroke(); }
+        for (let gy = -240; gy < H + 240; gy += 28) { ctx.beginPath(); ctx.moveTo(-240, gy); ctx.lineTo(W + 240, gy); ctx.stroke(); }
+      }
+
+      const xL = 56, xR = W - 56;
+      // Power Rails (clear below top-left SCADA HUD y=12..58)
+      ctx.strokeStyle = S.cpuRun ? '#38bdf8' : '#f43f5e';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xL, 76); ctx.lineTo(xL, H - 148); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xR, 76); ctx.lineTo(xR, H - 148); ctx.stroke();
+      ctx.font = '700 11px "JetBrains Mono",monospace';
+      ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'center';
+      ctx.fillText('+24V DC', xL, 69);
+      ctx.fillText('0V COM', xR, 69);
+
+      if (S.pillar === 'start_stop') {
+        const y1 = 104, y2 = 176;
+        const pwrL = S.cpuRun;
+        const branchOn = pwrL && (S.io.i0Start || S.io.q0Latch);
+        const postStop = branchOn && A.stopHealthy;
+        const coilOn = S.io.q0Latch;
+
+        drawWire(ctx, xL, y1, 130, y1, pwrL);
+        drawContact2D(ctx, 162, y1, false, S.io.i0Start, 'I0.0 (START)', 'Click: Pulse NO', 'i0Start');
+        drawWire(ctx, xL + 42, y1, xL + 42, y2, pwrL);
+        drawWire(ctx, xL + 42, y2, 130, y2, pwrL);
+        drawContact2D(ctx, 162, y2, false, S.io.q0Latch, 'Q0.0 (LATCH)', 'Seal-In Aux', 'q0LatchInfo');
+        drawWire(ctx, 194, y2, 232, y2, S.io.q0Latch && pwrL);
+        drawWire(ctx, 232, y2, 232, y1, S.io.q0Latch && pwrL);
+
+        const xStop = xL + (xR - xL) * 0.44;
+        const xOL = xL + (xR - xL) * 0.65;
+        const xCoil = xR - 72;
+
+        drawWire(ctx, 194, y1, xStop - 32, y1, branchOn);
+        drawContact2D(ctx, xStop, y1, S.io.stopWiringTrap, A.stopHealthy, S.io.stopWiringTrap ? 'I0.1 (NO TRAP)' : 'I0.1 (STOP NC)', S.io.i1StopWireOK ? 'Click: Press Stop' : 'WIRE CUT!', 'i1Stop');
+        drawWire(ctx, xStop + 32, y1, xOL - 32, y1, postStop);
+        drawContact2D(ctx, xOL, y1, false, A.olHealthy, 'I0.2 (O/L 95-96)', S.io.i2OverloadTrip ? 'TRIPPED!' : 'Click: Test O/L', 'i2OL');
+        drawWire(ctx, xOL + 32, y1, xCoil - 32, y1, coilOn);
+        drawCoil2D(ctx, xCoil, y1, coilOn, 'Q0.0 (KM1)', coilOn ? 'ENERGIZED' : 'DROPPED');
+        drawWire(ctx, xCoil + 32, y1, xR, y1, coilOn);
+      } else if (S.pillar === 'ton_delay') {
+        const y1 = 104, y2 = 194;
+        // Compact Master Enable Rung
+        drawWire(ctx, xL, y1, 130, y1, S.cpuRun);
+        drawContact2D(ctx, 162, y1, false, S.io.q0Latch, 'Q0.0 MASTER', 'Toggle Master', 'toggleMaster');
+        drawWire(ctx, 194, y1, xL + (xR - xL) * 0.45 - 32, y1, S.io.q0Latch);
+        drawContact2D(ctx, xL + (xR - xL) * 0.45, y1, false, A.stopHealthy, 'I0.1 STOP', 'Fail-Safe NC', 'i1Stop');
+        drawWire(ctx, xL + (xR - xL) * 0.45 + 32, y1, xR - 72 - 32, y1, S.io.q0Latch);
+        drawCoil2D(ctx, xR - 72, y1, S.io.q0Latch, 'Q0.0 ENABLE', S.io.q0Latch ? 'ON' : 'OFF');
+        drawWire(ctx, xR - 40, y1, xR, y1, S.io.q0Latch);
+
+        // Rung 2: TON Block T0
+        drawWire(ctx, xL, y2, 130, y2, S.cpuRun);
+        drawContact2D(ctx, 162, y2, false, S.io.q0Latch, 'Q0.0 EN', 'Timer Enable', 'toggleMaster');
+        const bx = xL + (xR - xL) * 0.42, bw = 176, bh = 74;
+        drawWire(ctx, 194, y2, bx, y2, S.ton.inBit);
+        ctx.fillStyle = '#002b38'; ctx.strokeStyle = S.ton.dnBit ? '#34d399' : '#38bdf8'; ctx.lineWidth = 2;
+        ctx.fillRect(bx, y2 - 22, bw, bh); ctx.strokeRect(bx, y2 - 22, bw, bh);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '700 10.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+        ctx.fillText('TON T0 (ON-DELAY)', bx + bw / 2, y2 - 6);
+        ctx.fillStyle = '#e2f1f6'; ctx.font = '600 10px "JetBrains Mono",monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`PT = ${S.ton.pt.toFixed(1)} s`, bx + 10, y2 + 12);
+        ctx.fillStyle = S.ton.dnBit ? '#34d399' : '#fbbf24';
+        ctx.fillText(`ET = ${S.ton.et.toFixed(2)} s`, bx + 92, y2 + 12);
+        // Internal ET progress bar
+        ctx.fillStyle = '#00171f'; ctx.fillRect(bx + 10, y2 + 24, bw - 20, 12);
+        ctx.fillStyle = S.ton.dnBit ? '#34d399' : '#fbbf24';
+        const frac = S.ton.pt > 0 ? clamp(S.ton.et / S.ton.pt, 0, 1) : 0;
+        ctx.fillRect(bx + 10, y2 + 24, (bw - 20) * frac, 12);
+
+        const xCoil2 = xR - 72;
+        drawWire(ctx, bx + bw, y2, xCoil2 - 32, y2, S.io.q1Conveyor);
+        drawCoil2D(ctx, xCoil2, y2, S.io.q1Conveyor, 'Q0.1 BELT', S.io.q1Conveyor ? 'RUNNING' : 'DELAY');
+        drawWire(ctx, xCoil2 + 32, y2, xR, y2, S.io.q1Conveyor);
+      } else {
+        // CTU Batch Counter Rung
+        const y1 = 112, y2 = 182;
+        drawWire(ctx, xL, y1, 130, y1, S.cpuRun);
+        drawContact2D(ctx, 162, y1, false, S.io.i3Sensor, 'I0.3 SENSOR', 'Click: Pulse Box', 'pulsePart', true);
+        drawWire(ctx, xL, y2, 130, y2, S.cpuRun);
+        const resetActive = S.io.i4Reset || S.io.resetStuckTrap;
+        drawContact2D(ctx, 162, y2, false, resetActive, 'I0.4 RESET R', S.io.resetStuckTrap ? 'STUCK TRUE!' : 'Click: Reset CV', 'pulseReset');
+
+        const bx = xL + (xR - xL) * 0.41, bw = 180, bh = 86;
+        drawWire(ctx, 194, y1, bx, y1, S.io.i3Sensor);
+        drawWire(ctx, 194, y2, bx, y2, resetActive);
+        ctx.fillStyle = '#002b38'; ctx.strokeStyle = S.ctu.dnBit ? '#34d399' : '#fbbf24'; ctx.lineWidth = 2;
+        ctx.fillRect(bx, y1 - 18, bw, bh); ctx.strokeRect(bx, y1 - 18, bw, bh);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 10.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+        ctx.fillText('CTU C0 (UP COUNTER)', bx + bw / 2, y1 - 2);
+        ctx.fillStyle = '#e2f1f6'; ctx.textAlign = 'left'; ctx.font = '600 10px "JetBrains Mono",monospace';
+        ctx.fillText(`PV = ${S.ctu.pv} pcs`, bx + 12, y1 + 18);
+        ctx.fillStyle = S.ctu.dnBit ? '#34d399' : '#38bdf8';
+        ctx.fillText(`CV = ${S.ctu.cv} pcs`, bx + 98, y1 + 18);
+        ctx.fillText(`Q_DN = ${S.ctu.dnBit ? 1 : 0}`, bx + 12, y1 + 42);
+        // Crate count progress bar
+        ctx.fillStyle = '#00171f'; ctx.fillRect(bx + 12, y1 + 50, bw - 24, 10);
+        ctx.fillStyle = S.ctu.dnBit ? '#34d399' : '#38bdf8';
+        ctx.fillRect(bx + 12, y1 + 50, (bw - 24) * clamp(S.ctu.cv / S.ctu.pv, 0, 1), 10);
+
+        const xCoil2 = xR - 72;
+        drawWire(ctx, bx + bw, y1, xCoil2 - 32, y1, S.io.q2Diverter);
+        drawCoil2D(ctx, xCoil2, y1, S.io.q2Diverter, 'Q0.2 DIVERT', S.io.q2Diverter ? 'EXTENDED' : 'RETRACTED');
+        drawWire(ctx, xCoil2 + 32, y1, xR, y1, S.io.q2Diverter);
+      }
+
+      // Live SCADA Field Conveyor & Actuator Bay (Bottom 125 px inside Canvas)
+      const sy = H - 134, sx = 54, sw = W - 108, sh = 114;
+      ctx.fillStyle = '#002430'; ctx.strokeStyle = S.io.i2OverloadTrip ? '#f43f5e' : S.io.q1Conveyor ? '#34d399' : '#147491';
+      ctx.lineWidth = 1.6; ctx.fillRect(sx, sy, sw, sh); ctx.strokeRect(sx, sy, sw, sh);
+
+      ctx.fillStyle = '#a5c7d3'; ctx.font = '700 10.5px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+      const plantTxt = !S.cpuRun ? 'SCADA: CPU HALTED (STOP MODE)' : S.io.i2OverloadTrip ? 'SCADA ALARM: THERMAL OVERLOAD TRIP ON KM1!' : S.io.q1Conveyor ? 'SCADA PLANT RUN: 3-PHASE CONVEYOR MOTOR ACTIVE' : S.pillar === 'ton_delay' && S.io.q0Latch ? `PRE-START DELAY: ET = ${S.ton.et.toFixed(1)} / ${S.ton.pt.toFixed(1)} s` : 'SCADA PLANT IDLE / AWAITING START';
+      ctx.fillStyle = S.io.i2OverloadTrip ? '#fda4af' : S.io.q1Conveyor ? '#34d399' : '#fbbf24';
+      ctx.fillText(plantTxt, sx + 14, sy + 20);
+
+      // Conveyor Belt Geometry
+      const bx0 = sx + 80, bx1 = sx + sw - 120, by = sy + 68;
+      ctx.fillStyle = '#0f2936'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(bx0, by - 12, bx1 - bx0, 24, 12); ctx.fill(); ctx.stroke();
+
+      // Head & Tail Rollers with rotation marks
+      [bx0 + 12, bx1 - 12].forEach(rx => {
+        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(rx, by, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = S.io.q1Conveyor ? '#38bdf8' : '#94a3b8'; ctx.lineWidth = 2;
+        const ang = S.beltPos * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(rx, by); ctx.lineTo(rx + Math.cos(ang) * 9, by + Math.sin(ang) * 9); ctx.stroke();
+      });
+
+      // Moving boxes along conveyor
+      for (let k = 0; k < 4; k++) {
+        const u = (S.beltPos + k * 0.25) % 1;
+        const px = bx0 + 24 + u * (bx1 - bx0 - 52);
+        const py = S.pillar === 'batch_count' && S.divertAnim > 0.3 && u > 0.65 ? by - 36 - S.divertAnim * 12 : by - 30;
+        ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5;
+        ctx.fillRect(px - 11, py, 22, 18); ctx.strokeRect(px - 11, py, 22, 18);
+      }
+
+      // Optical / Inductive Sensor I0.3 + Pneumatic Diverter Paddle
+      const sensX = bx0 + (bx1 - bx0) * 0.62;
+      ctx.fillStyle = S.io.i3Sensor ? '#34d399' : '#38bdf8';
+      ctx.fillRect(sensX - 5, by - 44, 10, 12);
+      ctx.strokeStyle = S.io.i3Sensor ? '#34d399' : 'rgba(56,189,248,0.4)';
+      ctx.beginPath(); ctx.moveTo(sensX, by - 32); ctx.lineTo(sensX, by - 12); ctx.stroke();
+      ctx.fillStyle = '#a5c7d3'; ctx.font = '700 9px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`I0.3 ${S.pillar === 'batch_count' ? S.ctu.cv + '/' + S.ctu.pv : 'OK'}`, sensX, by - 48);
+
+      // Diverter Arm Indicator
+      const divX = bx1 - 56;
+      ctx.fillStyle = S.io.q2Diverter ? '#34d399' : '#475569';
+      ctx.fillRect(divX - 7, by + 18, 14, 14);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(divX, by + 18); ctx.lineTo(divX, by + 10 - S.divertAnim * 26); ctx.stroke();
+
+      // SCADA Diagnostic Canvas HUD Frame
+      ctx.fillStyle = 'rgba(0, 32, 42, 0.94)';
+      ctx.strokeStyle = A.faultState ? '#f43f5e' : S.io.q0Latch ? '#34d399' : '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(14, 10, 412, 46, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = A.faultState ? '#fda4af' : '#38bdf8';
+      ctx.font = '700 10.2px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`CPU: ${S.cpuRun ? 'RUN' : 'STOP'} · Scan=${S.scanMs.toFixed(2)}ms · Q0.0=${S.io.q0Latch ? 1 : 0} · Q0.1=${S.io.q1Conveyor ? 1 : 0} · Q0.2=${S.io.q2Diverter ? 1 : 0}`, 24, 29);
+      ctx.fillStyle = A.faultState ? '#fda4af' : '#a5c7d3';
+      ctx.fillText(`TON T0: ${S.ton.et.toFixed(1)}/${S.ton.pt.toFixed(1)}s · CTU C0: ${S.ctu.cv}/${S.ctu.pv} · PROFINET IO LIVE`, 24, 46);
+
+      ctx.restore();
+    }
+
+    function drawPlotCanvas() {
+      const cv = $('plot-canvas');
+      if (!cv || !cv.width) return;
+      const ctx = cv.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const W = cv.width / dpr, H = cv.height / dpr;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#00161d';
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 62, padR = 16, padT = 18, padB = 24;
+      const pw = W - padL - padR, ph = H - padT - padB;
+
+      // Subtle Grid
+      ctx.strokeStyle = 'rgba(56,189,248,0.1)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const yy = padT + (ph * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      }
+
+      if (S.plotType === 'io') {
+        const ch = [
+          { key: 'i0', lbl: 'I0.0 Start', col: '#38bdf8' },
+          { key: 'i1', lbl: 'I0.1 Stop', col: '#fbbf24' },
+          { key: 'q0', lbl: 'Q0.0 Latch', col: '#34d399' },
+          { key: 'q1', lbl: 'Q0.1 Belt', col: '#fb923c' }
+        ];
+        const laneH = ph / ch.length;
+        const pts = S.trace.length ? S.trace : [{ i0: 0, i1: 1, q0: 1, q1: 1 }];
+        ch.forEach((c, idx) => {
+          const yBot = padT + (idx + 1) * laneH - 7;
+          const yTop = padT + idx * laneH + 7;
+          ctx.fillStyle = c.col; ctx.font = '700 9.5px "JetBrains Mono",monospace'; ctx.textAlign = 'right';
+          ctx.fillText(c.lbl, padL - 7, (yBot + yTop) / 2 + 3);
+          ctx.strokeStyle = c.col; ctx.lineWidth = 2;
+          ctx.beginPath();
+          pts.forEach((p, k) => {
+            const x = padL + (k / Math.max(1, pts.length - 1)) * pw;
+            const y = p[c.key] ? yTop : yBot;
+            if (k === 0) ctx.moveTo(x, y);
+            else {
+              const prevY = pts[k - 1][c.key] ? yTop : yBot;
+              if (prevY !== y) ctx.lineTo(x, prevY);
+              ctx.lineTo(x, y);
+            }
+          });
+          ctx.stroke();
+        });
+      } else if (S.plotType === 'ton') {
+        // TON Ramp ET(t) against PT Threshold
+        const pts = S.trace.length ? S.trace : [{ etNorm: 1, q1: 1 }];
+        const ptY = padT + 14;
+        ctx.setLineDash([5, 4]); ctx.strokeStyle = '#34d399';
+        ctx.beginPath(); ctx.moveTo(padL, ptY); ctx.lineTo(W - padR, ptY); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#34d399'; ctx.font = '700 9.5px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`PT = ${S.ton.pt.toFixed(1)} s (Done Threshold)`, padL + 6, ptY - 4);
+
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        pts.forEach((p, k) => {
+          const x = padL + (k / Math.max(1, pts.length - 1)) * pw;
+          const y = padT + ph - p.etNorm * (ph - 16);
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = '#a5c7d3'; ctx.font = '700 9.5px "JetBrains Mono",monospace'; ctx.textAlign = 'right';
+        ctx.fillText('ET/PT', padL - 8, padT + ph / 2);
+      } else {
+        // Scan Cycle Phases Bar Chart
+        const phases = [
+          { lbl: '1. Input Image', ms: S.scanMs * 0.18, col: '#38bdf8' },
+          { lbl: '2. Rung Exec', ms: S.scanMs * 0.58, col: '#34d399' },
+          { lbl: '3. Output Update', ms: S.scanMs * 0.16, col: '#fbbf24' },
+          { lbl: '4. PROFINET Sync', ms: S.scanMs * 0.08, col: '#fb923c' }
+        ];
+        const maxMs = S.scanMs * 0.7;
+        const bw = pw / phases.length - 18;
+        phases.forEach((phObj, idx) => {
+          const x = padL + idx * (pw / phases.length) + 9;
+          const bh = clamp((phObj.ms / maxMs) * (ph - 24), 8, ph - 24);
+          const y = padT + ph - bh;
+          ctx.fillStyle = phObj.col; ctx.fillRect(x, y, bw, bh);
+          ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+          ctx.fillText(`${phObj.ms.toFixed(2)} ms`, x + bw / 2, y - 5);
+          ctx.fillStyle = '#a5c7d3'; ctx.fillText(phObj.lbl, x + bw / 2, padT + ph + 14);
+        });
+      }
+      ctx.restore();
+    }
+
+    function updateUI() {
+      const A = getAudit();
+      // Header + Simulation Badge
+      const doneCnt = S.passedLabs.size;
+      const pct = Math.round((doneCnt / LABS.length) * 100);
+      const rank = doneCnt >= 9 ? 'Senior PLC Controls Engineer' : doneCnt >= 5 ? 'SCADA Specialist' : doneCnt >= 2 ? 'Control Panel Wireman' : 'Apprentice';
+      $('hdr-progress').textContent = `Completed PLC Labs: ${doneCnt} / ${LABS.length} · Rank: ${rank}`;
+      $('lab-score-text').textContent = `Score: ${pct}% · ${doneCnt} / ${LABS.length} Cleared`;
+      $('sim-top-badge').textContent = `${S.cpuRun ? 'PLC RUN' : 'CPU STOP'} · Scan = ${S.scanMs.toFixed(2)} ms · Q0.0 = ${S.io.q0Latch ? 'TRUE' : 'FALSE'}`;
+      $('plot-tag').textContent = S.pillar === 'ton_delay' ? `ET=${S.ton.et.toFixed(1)}/${S.ton.pt.toFixed(1)}s` : S.pillar === 'batch_count' ? `CV=${S.ctu.cv}/${S.ctu.pv} pcs` : `Q0.0 = ${S.io.q0Latch ? 'TRUE (24V)' : 'FALSE'}`;
+
+      const btnCpu = $('btn-plc-run');
+      btnCpu.textContent = S.cpuRun ? 'CPU: RUN' : 'CPU: STOP';
+      btnCpu.className = S.cpuRun ? 'btn sm ok active' : 'btn sm danger';
+
+      // Status Banner
+      const banner = $('status-banner');
+      banner.className = 'status-banner';
+      if (!S.cpuRun || S.io.i2OverloadTrip || S.io.stopWiringTrap || S.io.resetStuckTrap || !S.io.i1StopWireOK) {
+        banner.classList.add('danger');
+        $('banner-tag').textContent = S.io.i2OverloadTrip ? 'OVERLOAD TRIP' : S.io.stopWiringTrap ? 'WIRING TRAP' : S.io.resetStuckTrap ? 'RESET STUCK' : !S.io.i1StopWireOK ? 'OPEN WIRE SAFE' : 'CPU HALTED';
+        $('banner-msg').textContent = S.io.i2OverloadTrip ? 'Thermal O/L I0.2 Tripped — Contactor KM1 Locked Out' : S.io.stopWiringTrap ? 'WARNING: NO Stop Trap breaks fail-safe shutdown on wire cut!' : S.io.resetStuckTrap ? 'FAULT: Counter Reset I0.4 latched TRUE — CV frozen at 0' : !S.io.i1StopWireOK ? 'Open I0.1 NC conductor detected -> Q0.0 dropped FAIL-SAFE' : 'PLC CPU in STOP mode — outputs cleared';
+      } else if (S.io.q0Latch) {
+        $('banner-tag').textContent = S.pillar === 'batch_count' && S.io.q2Diverter ? 'BATCH COMPLETE' : S.io.q1Conveyor ? 'CONVEYOR ACTIVE' : 'TON TIMING';
+        $('banner-msg').textContent = `(I0.0 OR Q0.0) · NOT I0.1 · NOT I0.2 -> Q0.0=${S.io.q0Latch ? 1 : 0} | Q0.1=${S.io.q1Conveyor ? 1 : 0}`;
+      } else {
+        banner.classList.add('warn');
+        $('banner-tag').textContent = 'IDLE READY';
+        $('banner-msg').textContent = 'Motor stopped cleanly; press START (I0.0) to latch DOL Rung Q0.0.';
+      }
+
+      // 6 KPI Cards
+      $('metrics-grid').innerHTML = [
+        { k: 'Motor Contactor (Q0.0)', v: S.io.q0Latch ? 'TRUE (Energized 24V)' : S.io.i2OverloadTrip ? 'FALSE (O/L TRIP)' : 'FALSE (De-energized)', cls: S.io.q0Latch ? 'ok' : S.io.i2OverloadTrip ? 'bad' : 'warn' },
+        { k: 'Start PB (I0.0 NO) / Stop (I0.1)', v: `I0.0=${S.io.i0Start ? 1 : 0} · I0.1=${A.stopHealthy ? 'CLOSED' : 'OPEN'}`, cls: A.stopHealthy ? '' : 'bad' },
+        { k: 'Overload Relay (I0.2 95-96)', v: S.io.i2OverloadTrip ? 'TRIPPED (Alarm)' : 'NORMAL (Healthy)', cls: S.io.i2OverloadTrip ? 'bad' : 'ok' },
+        { k: 'TON Timer Elapsed (ET / PT)', v: `${S.ton.et.toFixed(1)} / ${S.ton.pt.toFixed(1)} s (DN=${S.ton.dnBit ? 1 : 0})`, cls: S.ton.dnBit ? 'ok' : 'warn' },
+        { k: 'CTU Part Counter (CV / PV)', v: `${S.ctu.cv} / ${S.ctu.pv} pcs (DN=${S.ctu.dnBit ? 1 : 0})`, cls: S.ctu.dnBit ? 'ok' : '' },
+        { k: 'SCADA Plant / Diverter State', v: S.io.i2OverloadTrip ? 'TRIP ALARM' : S.io.q2Diverter ? 'DIVERTING BATCH' : S.io.q1Conveyor ? 'CONVEYOR ACTIVE' : 'STANDBY IDLE', cls: S.io.i2OverloadTrip ? 'bad' : S.io.q1Conveyor ? 'ok' : 'warn' }
+      ].map(m => `<div class="m-card"><span class="k">${m.k}</span><span class="v ${m.cls}">${m.v}</span></div>`).join('');
+
+      // Dynamic KaTeX Equations (Pure LaTeX strings, NO HTML entities!)
+      if (window.katex) {
+        if (S.pillar === 'start_stop') {
+          $('quick-katex').innerHTML = '<div class="k-title">DOL Seal-In Boolean Equation</div><div id="qk-w"></div>';
+          katex.render(`Q_{0.0} = (I_{0.0} + Q_{0.0})\\cdot \\overline{I_{0.1}}\\cdot \\overline{I_{0.2}} = ${S.io.q0Latch ? '1\\;(\\text{24V})' : '0\\;(\\text{OFF})'}`, $('qk-w'), { throwOnError: false });
+          katex.render(`T_{\\text{scan}}=${S.scanMs.toFixed(2)}\\text{ ms},\\quad I_{0.1}=${A.stopHealthy ? '1\\;(\\text{NC OK})' : '0\\;(\\text{OPEN})'}`, $('full-katex'), { throwOnError: false });
+        } else if (S.pillar === 'ton_delay') {
+          $('quick-katex').innerHTML = '<div class="k-title">IEC 61131-3 On-Delay Timer TON</div><div id="qk-w"></div>';
+          katex.render(`ET = ${S.ton.et.toFixed(2)}\\text{ s},\\quad PT = ${S.ton.pt.toFixed(1)}\\text{ s} \\implies Q_{0.1} = ${S.io.q1Conveyor ? '1' : '0'}`, $('qk-w'), { throwOnError: false });
+          katex.render(`\\text{IN}=${S.ton.inBit ? 1 : 0},\\quad Q_{\\text{TON}} = (ET \\ge PT) = ${S.ton.dnBit ? 1 : 0}`, $('full-katex'), { throwOnError: false });
+        } else {
+          $('quick-katex').innerHTML = '<div class="k-title">IEC 61131-3 Batch Counter CTU</div><div id="qk-w"></div>';
+          katex.render(`CV = ${S.ctu.cv},\\quad PV = ${S.ctu.pv} \\implies Q_{0.2} = (${S.ctu.cv} \\ge ${S.ctu.pv}) = ${S.io.q2Diverter ? 1 : 0}`, $('qk-w'), { throwOnError: false });
+          katex.render(`R=${S.io.i4Reset || S.io.resetStuckTrap ? 1 : 0},\\quad \\uparrow I_{0.3}\\;(\\text{CU}) \\to CV=${S.ctu.cv}/${S.ctu.pv}`, $('full-katex'), { throwOnError: false });
+        }
+      }
+
+      // Challenge Lab Audit Cards
+      const curLab = LABS[S.activeLabIdx];
+      const checks = curLab.checks();
+      const allPass = checks.every(c => c.ok);
+      if (allPass) S.passedLabs.add(S.activeLabIdx);
+      $('lab-track-badge').textContent = curLab.track;
+      $('lab-title').textContent = curLab.title;
+      $('lab-brief').textContent = curLab.brief;
+      $('lab-checks').innerHTML = checks.map(c => `<div class="check-item ${c.ok ? 'pass' : ''}"><span>${c.ok ? 'PASS' : 'TODO'}</span><span>${c.txt}</span></div>`).join('');
+      $('lab-status').textContent = allPass ? curLab.note : 'Adjust Ladder controls or use Auto-Solve Demo to pass all checks.';
+      $('lab-status').style.color = allPass ? '#34d399' : '#fbbf24';
+      $('lab-list').innerHTML = LABS.map((_, i) => `<button class="lab-btn ${i === S.activeLabIdx ? 'active' : ''} ${S.passedLabs.has(i) ? 'done' : ''}" data-li="${i}" type="button">${i + 1}${S.passedLabs.has(i) ? ' OK' : ''}</button>`).join('');
+      $('lab-list').querySelectorAll('[data-li]').forEach(b => b.onclick = () => { S.activeLabIdx = Number(b.dataset.li); LABS[S.activeLabIdx].load(); });
+
+      // Refresh Process Image Table
+      $('ledger-body').innerHTML = [
+        ['%I0.0 (Start PB)', S.io.i0Start ? 'TRUE (1)' : 'FALSE (0)', 'Momentary NO Input', S.cpuRun ? 'OK' : 'STOP'],
+        ['%I0.1 (Stop NC)', A.stopHealthy ? 'CLOSED (1)' : 'OPEN (0)', S.io.stopWiringTrap ? 'UNSAFE NO TRAP' : S.io.i1StopWireOK ? 'Fail-Safe NC' : 'Broken Conductor', S.io.stopWiringTrap ? 'TRAP' : 'PASS'],
+        ['%I0.2 (Overload)', S.io.i2OverloadTrip ? 'TRIP (1)' : 'NORMAL (0)', 'Bimetal 95-96 Interlock', S.io.i2OverloadTrip ? 'TRIP' : 'PASS'],
+        ['%Q0.0 / %Q0.1', `Q0=${S.io.q0Latch ? 1 : 0} / Q1=${S.io.q1Conveyor ? 1 : 0}`, `TON ET=${S.ton.et.toFixed(1)}s`, S.io.q1Conveyor ? 'RUN' : 'IDLE'],
+        ['%Q0.2 (CTU C0)', `CV=${S.ctu.cv}/${S.ctu.pv}`, S.io.resetStuckTrap ? 'RESET STUCK=1' : S.io.q2Diverter ? 'Diverter Active' : 'Counting', S.io.resetStuckTrap ? 'FAULT' : 'PASS']
+      ].map(r => `<tr><td class="num">${r[0]}</td><td class="num">${r[1]}</td><td>${r[2]}</td><td style="color:${r[3]==='PASS'||r[3]==='RUN'||r[3]==='OK'?'#34d399':'#f43f5e'};font-weight:700;">${r[3]}</td></tr>`).join('');
+
+      drawMainCanvas();
+      drawPlotCanvas();
+    }
+
+    function renderTrayAndPresets() {
+      const tray = $('canvas-tray'), pre = $('presets-row');
+      if (S.pillar === 'start_stop') {
+        tray.innerHTML = `
+          <button class="btn sm ok active" id="btn-pb-start" type="button">START PB (I0.0)</button>
+          <button class="btn danger sm" id="btn-pb-stop" type="button">STOP PB (I0.1 NC)</button>
+          <button class="btn warn sm" id="btn-pb-trip" type="button">${S.io.i2OverloadTrip ? 'Reset O/L (I0.2)' : 'Overload Trip (I0.2)'}</button>
+          <button class="btn sm" id="btn-wire-cut" type="button">${S.io.i1StopWireOK ? 'Cut Stop Wire' : 'Reconnect I0.1 Wire'}</button>
+        `;
+        pre.innerHTML = `<span class="preset-lbl">DOL Scenarios:</span>
+          <button class="btn sm" id="pre-dol-run" type="button">DOL Run Baseline</button>
+          <button class="btn sm" id="pre-dol-stop" type="button">Stop Interrupt (I0.1)</button>
+          <button class="btn sm" id="pre-dol-trap" type="button">Unsafe NO Stop Trap</button>`;
+        $('btn-pb-start').onclick = () => triggerStartPB(420);
+        $('btn-pb-stop').onclick = () => triggerStopPB();
+        $('btn-pb-trip').onclick = () => toggleOverloadTrip();
+        $('btn-wire-cut').onclick = () => {
+          S.io.i1StopWireOK = !S.io.i1StopWireOK;
+          runScanStep(0.016);
+          addLog(`[FIELD WIRE] I0.1 Conductor ${S.io.i1StopWireOK ? 'RECONNECTED' : 'OPEN/BROKEN'} -> Q0.0=${S.io.q0Latch ? 1 : 0}`, S.io.q0Latch && !S.io.i1StopWireOK ? 'err' : 'ok');
+          renderTrayAndPresets(); updateUI();
+        };
+        $('pre-dol-run').onclick = () => { S.cpuRun = true; S.io.stopWiringTrap = false; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.i1StopPressed = false; S.io.q0Latch = true; renderTrayAndPresets(); updateUI(); };
+        $('pre-dol-stop').onclick = () => { S.io.stopWiringTrap = false; S.io.i1StopWireOK = true; triggerStopPB(); };
+        $('pre-dol-trap').onclick = () => { S.cpuRun = true; S.io.stopWiringTrap = true; S.io.i1StopWireOK = false; S.io.q0Latch = true; renderTrayAndPresets(); updateUI(); };
+      } else if (S.pillar === 'ton_delay') {
+        tray.innerHTML = `
+          <button class="btn sm ok active" id="btn-pb-start" type="button">Enable Q0.0 / Run TON</button>
+          <button class="btn danger sm" id="btn-pb-stop" type="button">Drop Enable (I0.1)</button>
+          <button class="btn warn sm" id="btn-pb-trip" type="button">${S.io.i2OverloadTrip ? 'Reset O/L (I0.2)' : 'Overload Trip (I0.2)'}</button>
+        `;
+        pre.innerHTML = `<span class="preset-lbl">TON Timers:</span>
+          <button class="btn sm" id="pre-ton-5" type="button">TON PT=5.0s (Baseline)</button>
+          <button class="btn sm" id="pre-ton-2" type="button">Short Pre-Purge (2.0s)</button>
+          <button class="btn sm" id="pre-ton-start" type="button">Restart Delay Sweep</button>`;
+        $('btn-pb-start').onclick = () => { S.cpuRun = true; S.io.i2OverloadTrip = false; S.io.i1StopWireOK = true; S.io.q0Latch = true; updateUI(); };
+        $('btn-pb-stop').onclick = () => triggerStopPB();
+        $('btn-pb-trip').onclick = () => toggleOverloadTrip();
+        $('pre-ton-5').onclick = () => { S.ton.pt = 5.0; S.ton.et = 5.0; S.ton.dnBit = true; S.io.q0Latch = true; S.io.q1Conveyor = true; updateUI(); };
+        $('pre-ton-2').onclick = () => { S.ton.pt = 2.0; S.ton.et = 0; S.ton.dnBit = false; S.io.q0Latch = true; updateUI(); };
+        $('pre-ton-start').onclick = () => { S.ton.et = 0; S.ton.dnBit = false; S.io.q0Latch = true; S.io.q1Conveyor = false; updateUI(); };
+      } else {
+        tray.innerHTML = `
+          <button class="btn sm ok active" id="btn-pulse-box" type="button">Pulse Part (I0.3 &uarr;)</button>
+          <button class="btn sm" id="btn-auto-feed" type="button">${S.ctu.autoFeed ? 'Auto-Belt Feed: ON' : 'Auto-Belt Feed: OFF'}</button>
+          <button class="btn danger sm" id="btn-ctu-reset" type="button">Reset Counter (I0.4)</button>
+        `;
+        pre.innerHTML = `<span class="preset-lbl">Batch Packaging:</span>
+          <button class="btn sm" id="pre-ctu-10" type="button">Batch PV=10 (Active)</button>
+          <button class="btn sm" id="pre-ctu-done" type="button">Full Batch 10/10 DN=1</button>
+          <button class="btn sm" id="pre-ctu-trap" type="button">Stuck Reset Fault</button>`;
+        $('btn-pulse-box').onclick = () => pulseCounterUp();
+        $('btn-auto-feed').onclick = () => { S.ctu.autoFeed = !S.ctu.autoFeed; renderTrayAndPresets(); updateUI(); };
+        $('btn-ctu-reset').onclick = () => { S.io.resetStuckTrap = false; triggerCounterReset(); renderTrayAndPresets(); };
+        $('pre-ctu-10').onclick = () => { S.io.resetStuckTrap = false; S.ctu.pv = 10; S.ctu.cv = 4; S.ctu.dnBit = false; S.io.q0Latch = true; S.io.q2Diverter = false; updateUI(); };
+        $('pre-ctu-done').onclick = () => { S.io.resetStuckTrap = false; S.ctu.pv = 10; S.ctu.cv = 10; S.ctu.dnBit = true; S.io.q0Latch = true; S.io.q2Diverter = true; updateUI(); };
+        $('pre-ctu-trap').onclick = () => { S.io.resetStuckTrap = true; S.ctu.cv = 0; S.ctu.dnBit = false; updateUI(); };
+      }
+
+      // Render Right-Pane Parameter Controls Tab
+      $('param-controls').innerHTML = `
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>PLC CPU Scan Cycle Time (T_scan)</span><span class="val" id="val-scan">${S.scanMs.toFixed(2)} ms</span></div>
+          <input id="sl-scan" type="range" min="0.50" max="5.00" step="0.05" value="${S.scanMs}">
         </div>
-        <canvas id="ia-canvas" width="700" height="420"></canvas>
-      </div>
-
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">PLC Memory Bits &amp; SCADA HMI Telemetry</span>
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>Timer On-Delay Preset (TON PT)</span><span class="val" id="val-pt">${S.ton.pt.toFixed(1)} s</span></div>
+          <input id="sl-pt" type="range" min="1.0" max="10.0" step="0.5" value="${S.ton.pt}">
         </div>
-        <div class="ia-grid">
-          <div class="ia-box"><span class="ia-lbl">Motor Contactor (Q0.0)</span><span class="ia-val" id="disp-q0" style="color:#10b981;font-weight:700;">TRUE (Energized 24V)</span></div>
-          <div class="ia-box"><span class="ia-lbl">Start PB (I0.0 NO)</span><span class="ia-val" id="disp-i0">FALSE (Released)</span></div>
-          <div class="ia-box"><span class="ia-lbl">Stop PB (I0.1 NC)</span><span class="ia-val" id="disp-i1">TRUE (Closed / Normal)</span></div>
-          <div class="ia-box"><span class="ia-lbl">Overload O/L (I0.2)</span><span class="ia-val" id="disp-i2" style="color:#10b981;">NORMAL (Healthy)</span></div>
-          <div class="ia-box"><span class="ia-lbl">TON Timer Elapsed (ET)</span><span class="ia-val" id="disp-et">5.0 / 5.0 s (DN = 1)</span></div>
-          <div class="ia-box"><span class="ia-lbl">SCADA Plant State</span><span class="ia-val" id="disp-scada" style="color:#10b981;font-weight:700;">CONVEYOR ACTIVE</span></div>
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>Batch Counter Preset (CTU PV)</span><span class="val" id="val-pv">${S.ctu.pv} pcs</span></div>
+          <input id="sl-pv" type="range" min="4" max="20" step="1" value="${S.ctu.pv}">
         </div>
-
-        <div class="console-box">
-          <div class="console-title">Siemens S7 / Allen-Bradley PLC Scan Diagnostics:</div>
-          <div class="console-log" id="ia-log">
-            &gt; Initialized Industrial Automation &amp; PLC Virtual Lab.<br>
-            &gt; CPU in RUN mode. Ladder logic scan cycle time = 1.45 ms.<br>
-            &gt; Rung 1: (I0.0 OR Q0.0) AND (NOT I0.1) AND (NOT I0.2) &rarr; Output coil Q0.0 energized.<br>
-            &gt; SCADA HMI: Animation state set to RUNNING. Profinet telemetry live.
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>I0.1 Stop Wiring Integrity</span><span class="val">${S.io.stopWiringTrap ? 'NO Trap' : 'NC Fail-Safe'}</span></div>
+          <div class="pill-row">
+            <button class="btn sm ${!S.io.stopWiringTrap ? 'primary' : ''}" id="w-nc" type="button">NC Standard</button>
+            <button class="btn sm ${S.io.stopWiringTrap ? 'danger' : ''}" id="w-trap" type="button">Unsafe NO Trap</button>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
+      `;
+      $('sl-scan').oninput = e => { S.scanMs = Number(e.target.value); $('val-scan').textContent = `${S.scanMs.toFixed(2)} ms`; updateUI(); };
+      $('sl-pt').oninput = e => { S.ton.pt = Number(e.target.value); $('val-pt').textContent = `${S.ton.pt.toFixed(1)} s`; updateUI(); };
+      $('sl-pv').oninput = e => { S.ctu.pv = Number(e.target.value); S.ctu.dnBit = S.ctu.cv >= S.ctu.pv; $('val-pv').textContent = `${S.ctu.pv} pcs`; updateUI(); };
+      $('w-nc').onclick = () => { S.io.stopWiringTrap = false; S.io.i1StopWireOK = true; renderTrayAndPresets(); updateUI(); };
+      $('w-trap').onclick = () => { S.io.stopWiringTrap = true; renderTrayAndPresets(); updateUI(); };
+    }
 
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S6/IA Industrial Automation &amp; PLC</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. IEC 61131-3 Programming Languages</h3>
-          <p>Ladder Diagram (LD), Function Block Diagram (FBD), Structured Text (ST), Instruction List (IL), and Sequential Function Chart (SFC).</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Timer &amp; Counter Instructions</h3>
-          <p><strong>TON (Timer On-Delay):</strong> Starts timing when input is true; sets Done bit when $ET \ge PT$.<br><strong>TOF (Timer Off-Delay)</strong> &amp; <strong>CTU/CTD</strong> (Up/Down Pulse Counters).</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. PLC Hardware &amp; Scan Cycle</h3>
-          <p>Three cyclic phases: 1. Input Scan (Image table update), 2. Program Execution (Rung logic evaluation), 3. Output Update (Field actuator switching). Typical scan time $1-5\text{ms}$.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. SCADA &amp; Industrial Networks</h3>
-          <p>Human-Machine Interface (HMI) screens, Alarming, Trend logging, Modbus RTU/TCP, Profinet, and OPC UA integration.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('.pillar-pill[data-pillar]').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      if (p === 'ton_delay') setPlotType('ton'); else setPlotType('io');
+      S.cad.view = p === 'ton_delay' ? 'conveyor-hmi' : p === 'batch_count' ? 'pneumatic-cell' : 'plc-cabinet';
+      document.querySelectorAll('[data-cad]').forEach(b => b.classList.toggle('active', b.dataset.cad === S.cad.view));
+      renderTrayAndPresets();
+      updateUI();
+    }
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
+    function setPlotType(pt) {
+      S.plotType = pt;
+      document.querySelectorAll('[data-plot]').forEach(b => b.classList.toggle('active', b.dataset.plot === pt));
+      drawPlotCanvas();
+    }
 
-const canvas = document.getElementById('ia-canvas');
-const ctx = canvas.getContext('2d');
+    /* ═══════════════════════════════════════════════════════════════════════
+     * HIGH-PRECISION INKWORKS V2 3D HARDWARE CAD ASSEMBLIES
+     * ═══════════════════════════════════════════════════════════════════════ */
+    function mkDinRailGeo(T, length = 6.2) {
+      // Exact TS35x7.5 slotted steel omega DIN rail profile extruded cleanly
+      const pts = [[-0.42, -0.02], [-0.42, 0.04], [-0.26, 0.04], [-0.24, 0.19], [0.24, 0.19], [0.26, 0.04], [0.42, 0.04], [0.42, -0.02], [0.21, -0.02], [0.19, 0.13], [-0.19, 0.13], [-0.21, -0.02]];
+      const s = new T.Shape();
+      pts.forEach((p, i) => i === 0 ? s.moveTo(p[0], p[1]) : s.lineTo(p[0], p[1]));
+      s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: length, bevelEnabled: false });
+      g.translate(0, 0, -length / 2);
+      g.rotateY(Math.PI / 2);
+      return g;
+    }
 
-let isQ0On = true;
-let isStartPressed = false;
-let isStopPressed = false;
-let isOverload = false;
+    function mkChamferBlock(T, w, h, d, bev = 0.04) {
+      const s = new T.Shape();
+      const hw = w / 2 - bev, hh = h / 2 - bev;
+      s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.02, d - bev * 2), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2 });
+      g.center();
+      return g;
+    }
 
-function drawLadder() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function buildPlcCabinet3dSpec() {
+      return {
+        id: 'plc-cabinet',
+        fig: 'Fig. 01',
+        title: '35mm DIN-Rail Modular PLC Rack, 24V SMPS & 3-Pole Contactor/OLR Cabinet',
+        caption: 'TS35 Omega DIN Rails · 24V DC SMPS · S7 CPU & OLED · 16-ch DI/DO · KM1 Contactor & Bimetal OLR',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0, 0.4, 0], dir: [4.8, 3.1, 8.8], dist: 9.8, minDist: 4, maxDist: 24 },
+        instances: { label: 'Scan Units', short: 'PLC', offsets: [0] },
+        phases: [
+          { name: 'Input Image Scan', nick: 'DI Scan', key: 'IN', color: 'blue', text: 'CPU samples optical DI terminals I0.0–I0.7 (24V DC field pushbuttons & NC interlocks) into image memory.' },
+          { name: 'Ladder Rung Exec', nick: 'CPU Eval', key: 'EXEC', color: 'amber', text: 'Deterministic Boolean scan solves (I0.0 OR Q0.0) AND I0.1 AND I0.2 within 1.45 ms.' },
+          { name: 'Contactor Pull-In', nick: 'KM1 Out', key: 'OUT', color: 'green', text: 'DO relay fires KM1 coil A1-A2; laminated E-core armature compresses twin return springs cleanly.' }
+        ],
+        actions: [
+          { key: 'run', label: S.cpuRun ? 'CPU: RUN' : 'CPU: STOP', active: S.cpuRun, onClick(btn) { S.cpuRun = !S.cpuRun; btn.textContent = S.cpuRun ? 'CPU: RUN' : 'CPU: STOP'; btn.classList.toggle('on', S.cpuRun); runScanStep(0.02); updateUI(); } },
+          { key: 'explode', label: 'Explode Housing', active: S.cad.explode, onClick(btn) { S.cad.explode = !S.cad.explode; btn.classList.toggle('on', S.cad.explode); } }
+        ],
+        readouts: () => [
+          { label: 'Scan Cycle', value: `${S.scanMs.toFixed(2)} ms`, cls: 'on' },
+          { label: 'Motor KM1', value: S.io.q0Latch ? 'CLOSED (24V)' : 'OPEN', cls: S.io.q0Latch ? 'on' : '' },
+          { label: '24V Bus', value: '24.0 V DC', cls: 'on' },
+          { label: 'O/L Trip', value: S.io.i2OverloadTrip ? 'TRIPPED' : 'NORMAL', cls: '' }
+        ],
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostG = new T.Group(), streamG = new T.Group();
+          // Backplate + Stand-offs + Slotted Wire Ducts
+          const plate = kit.part(mkChamferBlock(T, 6.8, 4.4, 0.14, 0.04), kit.M.dark, { edges: 25 });
+          plate.position.set(0, 0.45, -1.05); root.add(plate);
+          [[-3.1, 2.4], [3.1, 2.4], [-3.1, -1.5], [3.1, -1.5]].forEach(([bx, by]) => {
+            const bolt = kit.part(new T.CylinderGeometry(0.11, 0.11, 0.24, 6), kit.M.brass, { edges: 20 });
+            bolt.rotation.x = Math.PI / 2; bolt.position.set(bx, by, -0.94); root.add(bolt);
+          });
+          // Top & Mid Slotted Panduit Wire Trunking Channels
+          [2.15, 0.22].forEach(wy => {
+            const duct = kit.part(new T.BoxGeometry(6.4, 0.28, 0.34), kit.M.steel, { edges: 25 });
+            duct.position.set(0, wy, -0.82); root.add(duct);
+            for (let rx = -2.8; rx <= 2.8; rx += 0.35) {
+              const tooth = kit.part(new T.BoxGeometry(0.10, 0.22, 0.36), kit.M.alloy, { edges: 35 });
+              tooth.position.set(rx, wy, -0.80); root.add(tooth);
+            }
+          });
 
-  // Left & Right Power Rails (L1 & L2)
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(50, 40); ctx.lineTo(50, 380); ctx.stroke(); // Left Power Rail (24V)
-  ctx.beginPath(); ctx.moveTo(650, 40); ctx.lineTo(650, 380); ctx.stroke(); // Right Power Rail (0V)
+          // Twin 35mm TS35 DIN Rails
+          const topRail = kit.part(mkDinRailGeo(T, 6.2), kit.M.alloy, { edges: 20 });
+          topRail.rotation.x = -Math.PI / 2; topRail.position.set(0, 1.25, -0.92); root.add(topRail);
+          const botRail = kit.part(mkDinRailGeo(T, 5.2), kit.M.alloy, { edges: 20 });
+          botRail.rotation.x = -Math.PI / 2; botRail.position.set(0, -0.68, -0.92); root.add(botRail);
 
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 12px monospace';
-  ctx.fillText('+24V', 35, 30);
-  ctx.fillText('0V', 640, 30);
+          // 1. 24V DC SMPS Power Supply Module (x = -2.25)
+          const smps = new T.Group(); smps.position.set(-2.25, 1.25, -0.35);
+          smps.add(kit.part(mkChamferBlock(T, 1.05, 1.48, 0.98, 0.04), kit.M.steel, { edges: 24 }));
+          for (let fx = -0.36; fx <= 0.36; fx += 0.18) {
+            const louver = kit.part(new T.BoxGeometry(0.06, 0.22, 0.65), kit.M.dark, { edges: 30 });
+            louver.position.set(fx, 0.75, 0); smps.add(louver);
+          }
+          const ledDcOk = kit.part(new T.BoxGeometry(0.14, 0.08, 0.05), kit.toon(0x10b981), { edges: 40 });
+          ledDcOk.position.set(-0.22, 0.35, 0.50); smps.add(ledDcOk);
+          const potKnob = kit.part(new T.CylinderGeometry(0.08, 0.08, 0.08, 12), kit.M.brass, { edges: 24 });
+          potKnob.rotation.x = Math.PI / 2; potKnob.position.set(0.18, 0.35, 0.50); smps.add(potKnob);
+          for (let tx = -0.32; tx <= 0.32; tx += 0.21) {
+            const scr = kit.part(new T.CylinderGeometry(0.055, 0.055, 0.08, 6), kit.M.brass, { edges: 24 });
+            scr.position.set(tx, -0.58, 0.44); smps.add(scr);
+          }
+          root.add(smps);
 
-  // Rung 1: Start (I0.0) in parallel with Q0.0, in series with Stop (I0.1 NC) and OL (I0.2 NC) -> Coil Q0.0
-  const rungY = 130;
-  const isPowered = isQ0On && !isStopPressed && !isOverload;
+          // 2. Modular S7/AB PLC CPU Module (x = -0.65)
+          const cpu = new T.Group(); cpu.position.set(-0.65, 1.25, -0.32);
+          cpu.add(kit.part(mkChamferBlock(T, 1.55, 1.52, 1.05, 0.05), kit.M.alloy, { edges: 24 }));
+          const oled = kit.part(new T.BoxGeometry(0.95, 0.48, 0.06), kit.M.glass, { edges: 25 });
+          oled.position.set(0, 0.28, 0.53); cpu.add(oled);
+          // Status LEDs (RUN, ERR, LINK)
+          const ledRun = kit.part(new T.BoxGeometry(0.14, 0.10, 0.05), kit.toon(0x10b981), { edges: 40 });
+          ledRun.position.set(-0.52, 0.32, 0.54); cpu.add(ledRun);
+          const ledErr = kit.part(new T.BoxGeometry(0.14, 0.10, 0.05), kit.toon(0xf43f5e), { edges: 40 });
+          ledErr.position.set(-0.52, 0.14, 0.54); cpu.add(ledErr);
+          // Hinged translucent cover (Ghost cutaway)
+          const cpuDoor = kit.ghost(new T.BoxGeometry(1.42, 0.62, 0.08), 25);
+          cpuDoor.position.set(0, -0.32, 0.56); ghostG.add(cpuDoor);
+          cpu.add(ghostG);
+          // Bottom Profinet RJ45 Port + Selector Switch
+          const rj45 = kit.part(new T.BoxGeometry(0.32, 0.24, 0.14), kit.M.dark, { edges: 20 });
+          rj45.position.set(0.35, -0.65, 0.42); cpu.add(rj45);
+          const runSwitch = kit.part(new T.CylinderGeometry(0.10, 0.12, 0.16, 12), kit.M.copper, { edges: 20 });
+          runSwitch.rotation.x = Math.PI / 2; runSwitch.position.set(-0.40, -0.32, 0.56); cpu.add(runSwitch);
+          root.add(cpu);
 
-  // Power flow left line
-  ctx.strokeStyle = isPowered ? '#10b981' : '#64748b';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(50, rungY); ctx.lineTo(120, rungY); ctx.stroke();
+          // 3. 16-Channel DI + 16-Channel DO Expansion Modules (x = +0.78 and +1.98)
+          const diLeds = [], doLeds = [];
+          [[0.78, 'DI', diLeds], [1.98, 'DO', doLeds]].forEach(([mx, lbl, arr]) => {
+            const modGrp = new T.Group(); modGrp.position.set(mx, 1.25, -0.34);
+            modGrp.add(kit.part(mkChamferBlock(T, 1.02, 1.48, 0.98, 0.04), kit.M.steel, { edges: 24 }));
+            const cover = kit.ghost(new T.BoxGeometry(0.92, 1.38, 0.06), 28);
+            cover.position.set(0, 0, 0.54); ghostG.add(cover);
+            for (let k = 0; k < 4; k++) {
+              const ly = 0.42 - k * 0.26;
+              const lMesh = kit.part(new T.BoxGeometry(0.16, 0.10, 0.06), kit.toon(lbl === 'DI' ? 0x38bdf8 : 0x10b981), { edges: 40 });
+              lMesh.position.set(-0.22, ly, 0.50); modGrp.add(lMesh); arr.push(lMesh);
+              const tScrew = kit.part(new T.CylinderGeometry(0.055, 0.055, 0.08, 6), kit.M.brass, { edges: 24 });
+              tScrew.rotation.x = Math.PI / 2; tScrew.position.set(0.22, ly, 0.50); modGrp.add(tScrew);
+            }
+            root.add(modGrp);
+          });
 
-  // Contact 1: I0.0 (NO) Top Branch
-  drawContact(ctx, 120, rungY, isStartPressed, 'I0.0 (START)');
+          // 4. Lower DIN Rail: 3-Pole AC Contactor KM1 + Helical Springs + Bimetal OLR (x = -0.35)
+          const km = new T.Group(); km.position.set(-0.45, -0.68, -0.30);
+          km.add(kit.part(mkChamferBlock(T, 1.65, 1.18, 1.12, 0.05), kit.M.dark, { edges: 24 }));
+          const kmHood = kit.ghost(new T.BoxGeometry(1.58, 1.12, 0.24), 25);
+          kmHood.position.set(0, 0, 0.56); ghostG.add(kmHood);
+          // 3 copper phase pole lugs (L1-T1, L2-T2, L3-T3)
+          [-0.48, 0, 0.48].forEach(px => {
+            const topLug = kit.part(new T.BoxGeometry(0.24, 0.22, 0.34), kit.M.copper, { edges: 20 });
+            topLug.position.set(px, 0.52, 0.28); km.add(topLug);
+            const botLug = kit.part(new T.BoxGeometry(0.24, 0.22, 0.34), kit.M.copper, { edges: 20 });
+            botLug.position.set(px, -0.52, 0.28); km.add(botLug);
+          });
+          // Moving Magnet Armature Carrier & Return Springs
+          const armGrp = new T.Group(); armGrp.position.set(0, 0, 0.34);
+          armGrp.add(kit.part(new T.BoxGeometry(1.18, 0.42, 0.22), kit.M.ceramic, { edges: 22 }));
+          [-0.48, 0, 0.48].forEach(px => {
+            const bridge = kit.part(new T.BoxGeometry(0.26, 0.08, 0.28), kit.M.brass, { edges: 22 });
+            bridge.position.set(px, 0, 0.06); armGrp.add(bridge);
+          });
+          km.add(armGrp);
+          const springL = kit.part(kit.springGeometry(0.08, 5, 0.018, 0.38), kit.M.alloy, { edges: 45 });
+          springL.rotation.x = Math.PI / 2; springL.position.set(-0.56, 0, 0.02); km.add(springL);
+          const springR = kit.part(kit.springGeometry(0.08, 5, 0.018, 0.38), kit.M.alloy, { edges: 45 });
+          springR.rotation.x = Math.PI / 2; springR.position.set(0.56, 0, 0.02); km.add(springR);
+          const arcFlash = kit.flash(0.95); arcFlash.position.set(0, 0, 0.52); km.add(arcFlash);
+          root.add(km);
 
-  // Contact 2: Q0.0 Seal-in (NO) Bottom Branch
-  ctx.beginPath(); ctx.moveTo(120, rungY); ctx.lineTo(120, rungY + 70); ctx.lineTo(140, rungY + 70); ctx.stroke();
-  drawContact(ctx, 140, rungY + 70, isQ0On, 'Q0.0 (LATCH)');
-  ctx.beginPath(); ctx.moveTo(200, rungY + 70); ctx.lineTo(220, rungY + 70); ctx.lineTo(220, rungY); ctx.stroke();
+          // Bimetal Thermal Overload Relay (F2) on Lower Rail Right (x = +1.45) + 3-Phase Copper Busbars + Ground PE Bar
+          const olr = new T.Group(); olr.position.set(1.45, -0.68, -0.32);
+          olr.add(kit.part(mkChamferBlock(T, 1.35, 1.15, 0.98, 0.04), kit.M.steel, { edges: 24 }));
+          const olDial = kit.part(new T.CylinderGeometry(0.20, 0.20, 0.12, 16), kit.M.brass, { edges: 22 });
+          olDial.rotation.x = Math.PI / 2; olDial.position.set(-0.24, 0.12, 0.50); olr.add(olDial);
+          const tripFlag = kit.part(new T.BoxGeometry(0.26, 0.18, 0.16), kit.toon(0xf43f5e), { edges: 20 });
+          tripFlag.position.set(0.32, 0.12, 0.52); olr.add(tripFlag);
+          root.add(olr);
+          // 3-Phase Copper Busbars coupling KM1 (x=-0.45) into F2 OLR (x=+1.45)
+          [-0.26, 0, 0.26].forEach(by => {
+            const bus = kit.part(new T.BoxGeometry(1.45, 0.11, 0.14), kit.M.copper, { edges: 22 });
+            bus.position.set(0.50, -0.68 + by, -0.05); root.add(bus);
+          });
+          // Brass PE Ground Busbar at Bottom Backplate
+          const peBar = kit.part(new T.BoxGeometry(2.8, 0.18, 0.16), kit.M.brass, { edges: 20 });
+          peBar.position.set(-1.35, -1.52, -0.82); root.add(peBar);
+          for (let gx = -2.4; gx <= -0.3; gx += 0.52) {
+            const gScr = kit.part(new T.CylinderGeometry(0.055, 0.055, 0.09, 6), kit.M.alloy, { edges: 20 });
+            gScr.rotation.x = Math.PI / 2; gScr.position.set(gx, -1.52, -0.71); root.add(gScr);
+          }
 
-  // Parallel junction continuation
-  ctx.beginPath(); ctx.moveTo(180, rungY); ctx.lineTo(280, rungY); ctx.stroke();
+          // Control Wire Streams (SMPS -> CPU -> DI/DO -> KM1 Coil A1)
+          const sBus = kit.stream([[-2.2, 2.15, -0.58], [-0.65, 2.15, -0.58], [0.78, 2.15, -0.58], [1.98, 2.15, -0.58]], 0x38bdf8, { count: 20, size: 0.17, parent: streamG });
+          const sCoil = kit.stream([[1.98, 0.45, -0.25], [1.98, 0.22, -0.58], [-0.45, 0.22, -0.58], [-0.45, -0.15, 0.05]], 0x10b981, { count: 16, size: 0.19, parent: streamG });
+          root.add(streamG);
 
-  // Contact 3: I0.1 (NC Stop)
-  drawNCContact(ctx, 280, rungY, !isStopPressed, 'I0.1 (STOP)');
+          return {
+            root,
+            pose(theta, dTheta) {
+              const closed = S.cpuRun && S.io.q0Latch;
+              const expZ = S.cad.explode ? 0.85 : 0;
+              ghostG.position.z = expZ * 0.55;
+              kmHood.position.z = 0.56 + expZ;
+              // Armature seats inward along -Z when KM1 energizes, compressing return springs!
+              const zSeat = closed ? 0.18 : 0.36;
+              armGrp.position.z = zSeat;
+              springL.scale.y = closed ? 0.55 : 1.0;
+              springR.scale.y = closed ? 0.55 : 1.0;
+              arcFlash.material.opacity = closed && Math.sin(theta * 3) > 0.85 ? 0.65 : 0;
+              tripFlag.position.z = S.io.i2OverloadTrip ? 0.68 : 0.52;
+              sBus.advance((S.cpuRun ? dTheta : 0) / 140);
+              sCoil.advance((closed ? dTheta : 0) / 110);
+              sCoil.mat.opacity = closed ? 0.92 : 0.12;
+            },
+            callouts: [
+              { n: 1, name: '24V DC SMPS Power Supply', desc: 'Regulated SELV rail powering CPU backplane, proximity sensors & contactor coils.', at: v => smps.localToWorld(v.set(0, 0.3, 0.5)) },
+              { n: 2, name: 'Modular CPU & Status OLED', desc: 'Executes 1.45 ms IEC 61131-3 scan cycle with PROFINET RJ45 uplink.', at: v => cpu.localToWorld(v.set(0, 0.3, 0.55)) },
+              { n: 3, name: '16-Ch DI/DO Field I/O Racks', desc: 'Optical isolated inputs (%I0.x) & relay output banks (%Q0.x) under hinged covers.', at: v => root.localToWorld(v.set(1.38, 1.35, 0.22)) },
+              { n: 4, name: '3-Pole AC Contactor KM1', desc: 'E-core electromagnet pulls copper bridge contacts closed against dual springs.', at: v => km.localToWorld(v.set(0, 0.1, 0.45)) },
+              { n: 5, name: 'Thermal Overload Relay F2', desc: 'Bimetal current dial & manual trip flag tied into NC safety interlock I0.2.', at: v => olr.localToWorld(v.set(0, 0.1, 0.55)) },
+              { n: 6, name: '35mm TS35 Omega DIN Rails', desc: 'Slotted extruded steel mounting rails inside ventilated panduit wire trunking.', at: v => root.localToWorld(v.set(2.90, 1.25, -0.78)) }
+            ],
+            clickables: [
+              { obj: runSwitch, label: 'Toggle CPU RUN/STOP', onClick() { S.cpuRun = !S.cpuRun; runScanStep(0.02); updateUI(); } },
+              { obj: tripFlag, label: 'Toggle Overload Trip I0.2', onClick() { toggleOverloadTrip(); } },
+              { obj: armGrp, label: 'Pulse Start / Stop KM1', onClick() { if (S.io.q0Latch) triggerStopPB(); else triggerStartPB(250); } }
+            ],
+            setGhost(show) { ghostG.visible = show; },
+            setStreams(show) { streamG.visible = show; }
+          };
+        }
+      };
+    }
 
-  // Contact 4: I0.2 (NC Overload)
-  ctx.beginPath(); ctx.moveTo(340, rungY); ctx.lineTo(410, rungY); ctx.stroke();
-  drawNCContact(ctx, 410, rungY, !isOverload, 'I0.2 (O/L)');
+    function buildConveyorHmi3dSpec() {
+      return {
+        id: 'conveyor-hmi',
+        fig: 'Fig. 02',
+        title: 'Geared Conveyor Drive, Photoelectric I0.3 Sensor & 10-Inch SCADA HMI Pedestal',
+        caption: 'Extruded Aluminum T-Slot Frame · Timing Pulley & Motor · Pallet Stream · Inclined HMI Console',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0, 0.35, 0], dir: [5.4, 3.6, 8.6], dist: 10.6, minDist: 4.5, maxDist: 24 },
+        instances: { label: 'Belt Cycles', short: 'Drive', offsets: [0] },
+        phases: [
+          { name: 'TON Enable Delay', nick: 'Pre-Start', key: 'TON', color: 'amber', text: 'Warning beacon strobes while TON timer accumulates ET -> PT = 5.0 s before drive release.' },
+          { name: 'Belt Drive & Feed', nick: 'Q0.1 Run', key: 'RUN', color: 'green', text: 'Geared 3-phase motor rotates timing sprockets and head roller drum smoothly at rated belt speed.' },
+          { name: 'I0.3 Optical Detect', nick: 'Sensor', key: 'SENS', color: 'blue', text: 'Machined pallet interrupts photo-beam I0.3 across aluminum guide rail to trigger downstream logic.' }
+        ],
+        actions: [],
+        readouts: () => [
+          { label: 'Belt Q0.1', value: S.io.q1Conveyor ? 'RUNNING' : 'IDLE', cls: S.io.q1Conveyor ? 'on' : '' },
+          { label: 'TON Timer', value: `${S.ton.et.toFixed(1)}/${S.ton.pt.toFixed(1)}s`, cls: S.ton.dnBit ? 'on' : '' },
+          { label: 'Sensor I0.3', value: S.io.i3Sensor ? 'DETECTED' : 'CLEAR', cls: S.io.i3Sensor ? 'on' : '' },
+          { label: 'Motor State', value: S.io.i2OverloadTrip ? 'O/L TRIP' : 'HEALTHY', cls: '' }
+        ],
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostG = new T.Group(), streamG = new T.Group();
 
-  // Line to Coil
-  ctx.beginPath(); ctx.moveTo(470, rungY); ctx.lineTo(540, rungY); ctx.stroke();
+          // T-Slot Aluminum Conveyor Bed & Legs
+          const bed = kit.part(mkChamferBlock(T, 6.6, 0.36, 1.65, 0.04), kit.M.steel, { edges: 24 });
+          bed.position.set(0, 0.35, 0); root.add(bed);
+          [[-2.8, -0.65], [2.8, -0.65], [-2.8, 0.65], [2.8, 0.65]].forEach(([lx, lz]) => {
+            const leg = kit.part(new T.BoxGeometry(0.18, 1.45, 0.18), kit.M.alloy, { edges: 20 });
+            leg.position.set(lx, -0.45, lz); root.add(leg);
+            const foot = kit.part(new T.CylinderGeometry(0.18, 0.22, 0.10, 12), kit.M.rubber, { edges: 20 });
+            foot.position.set(lx, -1.20, lz); root.add(foot);
+          });
 
-  // Output Coil: Q0.0 ( )
-  drawCoil(ctx, 540, rungY, isPowered, 'Q0.0 (MOTOR)');
-  ctx.beginPath(); ctx.moveTo(600, rungY); ctx.lineTo(650, rungY); ctx.stroke();
+          // Belt Top + Head/Tail Flanged Rollers with Rotating Index Bars
+          const belt = kit.part(new T.BoxGeometry(6.3, 0.08, 1.42), kit.M.rubber, { edges: 35 });
+          belt.position.set(0, 0.56, 0); root.add(belt);
+          const rollers = [];
+          [-3.15, 3.15].forEach(rx => {
+            const rg = new T.Group(); rg.position.set(rx, 0.44, 0);
+            const drum = kit.part(new T.CylinderGeometry(0.24, 0.24, 1.52, 20), kit.M.alloy, { edges: 25 });
+            drum.rotation.x = Math.PI / 2; rg.add(drum);
+            const bar = kit.markLine(0.23, 0.02); bar.position.set(0, 0, 0.78); rg.add(bar);
+            root.add(rg); rollers.push(rg);
+          });
 
-  // Bottom Area: SCADA Graphic Status Box
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(80, 270, 540, 90);
-  ctx.strokeStyle = isPowered ? '#10b981' : '#ef4444';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(80, 270, 540, 90);
+          // Side Geared Induction Motor (Z-axis shaft parallel to head roller) + Coaxial Timing Belt Drive
+          const motor = new T.Group(); motor.position.set(3.15, -0.15, 1.48);
+          const mBody = kit.part(new T.CylinderGeometry(0.40, 0.40, 0.92, 18), kit.M.steel, { edges: 26 });
+          mBody.rotation.x = Math.PI / 2; motor.add(mBody);
+          const mMount = kit.part(new T.BoxGeometry(0.68, 0.34, 0.72), kit.M.dark, { edges: 22 });
+          mMount.position.set(0, -0.40, 0); motor.add(mMount);
+          const motorStand = kit.part(new T.BoxGeometry(0.42, 0.74, 0.42), kit.M.alloy, { edges: 22 });
+          motorStand.position.set(0, -0.78, 0); motor.add(motorStand);
+          const motorPad = kit.part(new T.CylinderGeometry(0.28, 0.32, 0.10, 12), kit.M.rubber, { edges: 20 });
+          motorPad.position.set(0, -1.06, 0); motor.add(motorPad);
+          const fanImp = kit.part(kit.gearGeometry(0.32, 10, 0.10, 0.08), kit.M.brass, { edges: 22 });
+          fanImp.position.set(0, 0, 0.52); motor.add(fanImp);
+          const fanShroud = kit.ghost(new T.CylinderGeometry(0.39, 0.39, 0.24, 18), 26);
+          fanShroud.rotation.x = Math.PI / 2; fanShroud.position.set(3.15, -0.15, 1.98); ghostG.add(fanShroud);
+          const mShaft = kit.part(new T.CylinderGeometry(0.08, 0.08, 0.34, 14), kit.M.ceramic, { edges: 22 });
+          mShaft.rotation.x = Math.PI / 2; mShaft.position.set(0, 0, -0.52); motor.add(mShaft);
+          const pulley = kit.part(kit.gearGeometry(0.22, 14, 0.14, 0.07), kit.M.copper, { edges: 22 });
+          pulley.position.set(0, 0, -0.58); motor.add(pulley);
+          root.add(motor); root.add(ghostG);
+          // Coupled Head Roller Sprocket + Extruded Timing Belt Guard (coaxial Z=0.90)
+          const topPulley = kit.part(kit.gearGeometry(0.22, 14, 0.14, 0.07), kit.M.copper, { edges: 22 });
+          topPulley.position.set(3.15, 0.44, 0.90); root.add(topPulley);
+          const beltLoop = kit.part(kit.hull([[-0.22, -0.59], [0.22, -0.59], [0.22, 0.44], [-0.22, 0.44]], 0.10), kit.M.rubber, { edges: 25 });
+          beltLoop.position.set(3.15, 0.22, 0.90); root.add(beltLoop);
+          const beltGuard = kit.ghost(new T.BoxGeometry(0.64, 1.24, 0.22), 26);
+          beltGuard.position.set(3.15, 0.16, 0.90); ghostG.add(beltGuard);
 
-  ctx.fillStyle = isPowered ? '#10b981' : '#ef4444';
-  ctx.font = 'bold 14px Segoe UI';
-  ctx.textAlign = 'center';
-  ctx.fillText(isPowered ? '● SCADA PLANT STATUS: 3-PHASE CONVEYOR MOTOR RUNNING' : '■ SCADA PLANT STATUS: MOTOR STOPPED / IDLE', 350, 310);
+          // Photoelectric / Inductive Sensor I0.3 + L-Bracket + Beam Flash
+          const sensorGrp = new T.Group(); sensorGrp.position.set(0.65, 0.95, 0.90);
+          sensorGrp.add(kit.part(new T.BoxGeometry(0.16, 0.55, 0.12), kit.M.alloy, { edges: 20 }));
+          const sensHead = kit.part(new T.CylinderGeometry(0.11, 0.11, 0.42, 14), kit.M.brass, { edges: 22 });
+          sensHead.rotation.x = Math.PI / 2; sensHead.position.set(0, 0.10, -0.14); sensorGrp.add(sensHead);
+          const sensGlow = kit.flash(0.70); sensGlow.position.set(0, 0.10, -0.45); sensorGrp.add(sensGlow);
+          root.add(sensorGrp);
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '11px monospace';
-  ctx.fillText(`PROFINET IO-Link: [I0.0=${isStartPressed?1:0}, I0.1=${isStopPressed?1:0}, I0.2=${isOverload?1:0}] → [Q0.0=${isPowered?1:0}]`, 350, 335);
-}
+          // Moving Pallets along Conveyor Top
+          const pallets = [];
+          for (let i = 0; i < 3; i++) {
+            const box = kit.part(mkChamferBlock(T, 0.68, 0.52, 0.68, 0.03), kit.M.copper, { edges: 22 });
+            box.position.set(-2.2 + i * 2.1, 0.86, 0);
+            root.add(box); pallets.push(box);
+          }
 
-function drawContact(ctx, x, y, closed, label) {
-  ctx.strokeStyle = closed ? '#10b981' : '#64748b';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y); ctx.lineTo(x + 15, y);
-  ctx.moveTo(x + 15, y - 18); ctx.lineTo(x + 15, y + 18);
-  ctx.moveTo(x + 35, y - 18); ctx.lineTo(x + 35, y + 18);
-  ctx.moveTo(x + 35, y); ctx.lineTo(x + 50, y);
-  ctx.stroke();
+          // Tilted 10-Inch Operator SCADA HMI Pedestal (Front-Left x = -1.75, z = +1.95)
+          const hmi = new T.Group(); hmi.position.set(-1.85, -0.25, 1.85);
+          hmi.add(kit.part(new T.CylinderGeometry(0.10, 0.12, 1.90, 14), kit.M.alloy, { edges: 25 }));
+          const hmiFlange = kit.part(new T.CylinderGeometry(0.38, 0.42, 0.10, 16), kit.M.dark, { edges: 22 });
+          hmiFlange.position.set(0, -0.92, 0); hmi.add(hmiFlange);
+          const panelTilted = new T.Group(); panelTilted.position.set(0, 0.98, 0.08); panelTilted.rotation.x = -0.52;
+          panelTilted.add(kit.part(mkChamferBlock(T, 1.85, 1.32, 0.24, 0.04), kit.M.dark, { edges: 24 }));
+          const screen = kit.part(new T.BoxGeometry(1.48, 0.92, 0.04), kit.M.glass, { edges: 30 });
+          screen.position.set(0, 0.10, 0.13); panelTilted.add(screen);
+          const pbGreen = kit.part(new T.CylinderGeometry(0.09, 0.09, 0.09, 12), kit.toon(0x10b981), { edges: 24 });
+          pbGreen.rotation.x = Math.PI / 2; pbGreen.position.set(-0.45, -0.46, 0.14); panelTilted.add(pbGreen);
+          const pbRed = kit.part(new T.CylinderGeometry(0.11, 0.11, 0.12, 12), kit.toon(0xf43f5e), { edges: 24 });
+          pbRed.rotation.x = Math.PI / 2; pbRed.position.set(0.45, -0.46, 0.16); panelTilted.add(pbRed);
+          hmi.add(panelTilted);
+          root.add(hmi);
 
-  ctx.fillStyle = closed ? '#10b981' : '#94a3b8';
-  ctx.font = 'bold 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(label, x + 25, y - 24);
-}
+          // Profinet Telemetry Stream from HMI to Motor/Sensor
+          const sHmi = kit.stream([[-1.85, 0.55, 1.85], [-1.85, -1.0, 1.5], [0.65, -1.0, 0.9], [0.65, 0.95, 0.9]], 0x38bdf8, { count: 18, size: 0.16, parent: streamG });
+          root.add(streamG);
 
-function drawNCContact(ctx, x, y, closed, label) {
-  ctx.strokeStyle = closed ? '#10b981' : '#64748b';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y); ctx.lineTo(x + 15, y);
-  ctx.moveTo(x + 15, y - 18); ctx.lineTo(x + 15, y + 18);
-  ctx.moveTo(x + 35, y - 18); ctx.lineTo(x + 35, y + 18);
-  ctx.moveTo(x + 35, y); ctx.lineTo(x + 50, y);
-  ctx.moveTo(x + 12, y + 16); ctx.lineTo(x + 38, y - 16); // Diagonal slash
-  ctx.stroke();
+          return {
+            root,
+            pose(theta, dTheta) {
+              const running = S.cpuRun && S.io.q1Conveyor;
+              const spin = (theta * Math.PI) / 180;
+              if (running) {
+                rollers.forEach(r => r.rotation.z = -spin * 1.4);
+                fanImp.rotation.z = spin * 4;
+                pulley.rotation.z = -spin * 2;
+                topPulley.rotation.z = -spin * 2;
+              }
+              const beltNorm = running ? ((theta % 360) / 360) : S.beltPos;
+              let detected = false;
+              pallets.forEach((p, idx) => {
+                const u = (beltNorm + idx / 3) % 1;
+                p.position.x = -2.85 + u * 5.7;
+                if (Math.abs(p.position.x - 0.65) < 0.42) detected = true;
+              });
+              sensGlow.material.opacity = (S.io.i3Sensor || detected) ? 0.92 : 0.25;
+              sHmi.advance(dTheta / 120);
+            },
+            callouts: [
+              { n: 1, name: '10" SCADA HMI Pedestal', desc: 'Inclined touch panel & recessed physical START/E-STOP buttons.', at: v => panelTilted.localToWorld(v.set(0, 0.1, 0.15)) },
+              { n: 2, name: 'Photoelectric / Inductive Sensor I0.3', desc: 'Micrometer-bracket sensor firing laser pulse on pallet transit.', at: v => sensorGrp.localToWorld(v.set(0, 0.1, -0.1)) },
+              { n: 3, name: 'Geared 3-Phase Induction Drive', desc: 'Fin-cooled motor + ghost-shrouded cooling fan & timing gear.', at: v => motor.localToWorld(v.set(0, 0.2, 0)) },
+              { n: 4, name: 'Extruded T-Slot Frame & Rollers', desc: 'Machined conveyor drums with rotation bars & rubber-foot levelers.', at: v => bed.localToWorld(v.set(0.2, 0.25, -0.72)) }
+            ],
+            clickables: [
+              { obj: pbGreen, label: 'HMI Green Start I0.0', onClick() { triggerStartPB(300); } },
+              { obj: pbRed, label: 'HMI Red E-Stop I0.1', onClick() { triggerStopPB(); } },
+              { obj: sensHead, label: 'Trigger Sensor I0.3', onClick() { pulseCounterUp(); } }
+            ],
+            setGhost(show) { ghostG.visible = show; },
+            setStreams(show) { streamG.visible = show; }
+          };
+        }
+      };
+    }
 
-  ctx.fillStyle = closed ? '#10b981' : '#94a3b8';
-  ctx.font = 'bold 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(label, x + 25, y - 24);
-}
+    function buildPneumaticCell3dSpec() {
+      return {
+        id: 'pneumatic-cell',
+        fig: 'Fig. 03',
+        title: 'ISO 15552 Tie-Rod Pneumatic Diverter, 5/2 Solenoid Manifold & Batch Chute',
+        caption: '4-Tie-Rod Transparent Barrel · Hard-Chrome Piston Rod · 5/2 Valve Manifold · CTU Batch Gate',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0, 0.15, -0.35], dir: [5.4, 5.2, 7.6], dist: 9.8, minDist: 4, maxDist: 24 },
+        instances: { label: 'Actuator Strokes', short: 'CTU', offsets: [0] },
+        phases: [
+          { name: 'Up-Counter Accumulate', nick: 'I0.3 Count', key: 'CTU', color: 'blue', text: 'Optical gate triggers positive edge ↑I0.3 incrementing CV cleanly until CV = PV.' },
+          { name: 'Solenoid 5/2 Energize', nick: 'Valve Q0.2', key: 'SOL', color: 'amber', text: 'PLC output Q0.2 excites 24V solenoid coil, routing 6 bar air into cylinder cap end.' },
+          { name: 'Batch Gate Divert', nick: 'Extend', key: 'DIV', color: 'green', text: 'ISO tie-rod piston extends hard-chrome rod & urethane diverter paddle into batch crate.' }
+        ],
+        actions: [],
+        readouts: () => [
+          { label: 'Counter CV', value: `${S.ctu.cv} / ${S.ctu.pv}`, cls: S.ctu.dnBit ? 'on' : '' },
+          { label: 'Solenoid Q0.2', value: S.io.q2Diverter ? 'EXTEND' : 'RETRACT', cls: S.io.q2Diverter ? 'on' : '' },
+          { label: 'Air Bus', value: '6.0 bar', cls: 'on' },
+          { label: 'Reset I0.4', value: (S.io.i4Reset || S.io.resetStuckTrap) ? 'ACTIVE' : 'CLEAR', cls: '' }
+        ],
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostG = new T.Group(), streamG = new T.Group();
 
-function drawCoil(ctx, x, y, active, label) {
-  ctx.strokeStyle = active ? '#10b981' : '#64748b';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y); ctx.lineTo(x + 12, y);
-  ctx.stroke();
+          // Machined Packaging Base Table + Twin Chute Guide Rails + Bolted Clevis Brackets
+          const table = kit.part(mkChamferBlock(T, 6.6, 0.24, 4.4, 0.04), kit.M.dark, { edges: 24 });
+          table.position.set(0, -0.35, -0.45); root.add(table);
+          [-0.75, 0.75].forEach(rz => {
+            const rail = kit.part(new T.BoxGeometry(5.8, 0.24, 0.10), kit.M.alloy, { edges: 22 });
+            rail.position.set(0, 0.12, rz); root.add(rail);
+          });
 
-  ctx.beginPath();
-  ctx.arc(x + 22, y, 16, -Math.PI / 2, Math.PI / 2, true);
-  ctx.stroke();
+          // High-Precision ISO 15552 Tie-Rod Pneumatic Cylinder clamped firmly on table
+          const cylGrp = new T.Group(); cylGrp.position.set(0, 0.35, -1.35);
+          [-0.85, 0.85].forEach(cz => {
+            const clevis = kit.part(new T.BoxGeometry(1.06, 0.34, 0.20), kit.M.alloy, { edges: 22 });
+            clevis.position.set(0, -0.42, cz); cylGrp.add(clevis);
+          });
+          const rearCap = kit.part(mkChamferBlock(T, 0.92, 0.92, 0.24, 0.04), kit.M.steel, { edges: 22 });
+          rearCap.position.set(0, 0, -0.85); cylGrp.add(rearCap);
+          const frontCap = kit.part(mkChamferBlock(T, 0.92, 0.92, 0.24, 0.04), kit.M.steel, { edges: 22 });
+          frontCap.position.set(0, 0, 0.85); cylGrp.add(frontCap);
+          // Transparent Ghost Barrel + 4 Precision Stainless Tie-Rods
+          const barrel = kit.ghost(new T.CylinderGeometry(0.36, 0.36, 1.56, 20), 26);
+          barrel.rotation.x = Math.PI / 2; ghostG.add(barrel); cylGrp.add(ghostG);
+          [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]].forEach(([tx, ty]) => {
+            const rod = kit.part(new T.CylinderGeometry(0.045, 0.045, 1.88, 10), kit.M.ceramic, { edges: 26 });
+            rod.rotation.x = Math.PI / 2; rod.position.set(tx, ty, 0); cylGrp.add(rod);
+          });
+          // Internal Moving Piston Head + Viton Seals + Hard-Chrome Rod + Diverter Paddle
+          const pistonGrp = new T.Group();
+          const pHead = kit.part(new T.CylinderGeometry(0.32, 0.32, 0.26, 20), kit.M.copper, { edges: 22 });
+          pHead.rotation.x = Math.PI / 2; pistonGrp.add(pHead);
+          const chromeRod = kit.part(new T.CylinderGeometry(0.11, 0.11, 1.55, 16), kit.M.ceramic, { edges: 24 });
+          chromeRod.rotation.x = Math.PI / 2; chromeRod.position.set(0, 0, 0.88); pistonGrp.add(chromeRod);
+          const paddle = kit.part(mkChamferBlock(T, 1.12, 0.42, 0.16, 0.03), kit.toon(0xf59e0b), { edges: 22 });
+          paddle.position.set(0, -0.04, 1.72); pistonGrp.add(paddle);
+          cylGrp.add(pistonGrp);
+          const retSpring = kit.part(kit.springGeometry(0.18, 6, 0.022, 0.90), kit.M.alloy, { edges: 45 });
+          retSpring.rotation.x = Math.PI / 2; retSpring.position.set(0, 0, 0.12); cylGrp.add(retSpring);
+          root.add(cylGrp);
 
-  ctx.beginPath();
-  ctx.arc(x + 38, y, 16, Math.PI / 2, -Math.PI / 2, true);
-  ctx.stroke();
+          // 5/2-Way Solenoid Manifold Valve Block + Brass Fittings + Coils (x = -2.05, z = -1.25)
+          const manifold = new T.Group(); manifold.position.set(-1.95, 0.18, -1.25);
+          manifold.add(kit.part(mkChamferBlock(T, 1.25, 0.64, 0.72, 0.04), kit.M.alloy, { edges: 24 }));
+          const solCoil = kit.part(mkChamferBlock(T, 0.44, 0.56, 0.52, 0.04), kit.M.dark, { edges: 22 });
+          solCoil.position.set(-0.55, 0.35, 0); manifold.add(solCoil);
+          const solLed = kit.part(new T.BoxGeometry(0.18, 0.12, 0.08), kit.toon(0xf59e0b), { edges: 40 });
+          solLed.position.set(-0.55, 0.65, 0.15); manifold.add(solLed);
+          [-0.25, 0.25].forEach(fx => {
+            const fit = kit.part(new T.CylinderGeometry(0.09, 0.11, 0.24, 6), kit.M.brass, { edges: 22 });
+            fit.position.set(fx, 0.42, 0); manifold.add(fit);
+          });
+          root.add(manifold);
+          // 2 Sintered Brass Exhaust Mufflers on Manifold Side + Infeed Cartons
+          [-0.45, 0.45].forEach(mx => {
+            const muf = kit.part(new T.CylinderGeometry(0.08, 0.08, 0.24, 12), kit.M.brass, { edges: 22 });
+            muf.position.set(mx, 0.15, 0.44); manifold.add(muf);
+          });
+          const cartons = [];
+          for (let ci = 0; ci < 3; ci++) {
+            const c = kit.part(mkChamferBlock(T, 0.56, 0.44, 0.56, 0.03), kit.M.copper, { edges: 22 });
+            c.position.set(-2.0 + ci * 1.9, 0.02, 0); root.add(c); cartons.push(c);
+          }
 
-  ctx.beginPath();
-  ctx.moveTo(x + 48, y); ctx.lineTo(x + 60, y);
-  ctx.stroke();
+          // Pneumatic Air Supply & Exhaust Tube Streams
+          const airPipeA = kit.stream([[-2.2, 0.60, -1.25], [-1.4, 0.85, -1.75], [-0.45, 0.85, -2.25], [0, 0.80, -2.25]], 0x38bdf8, { count: 16, size: 0.16, parent: streamG });
+          const partPipe = kit.stream([[-2.4, 0.08, 0], [-0.8, 0.08, 0], [0.8, 0.08, 0], [2.4, 0.08, 0]], 0x10b981, { count: 14, size: 0.20, parent: streamG });
+          root.add(streamG);
 
-  ctx.fillStyle = active ? '#10b981' : '#94a3b8';
-  ctx.font = 'bold 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(label, x + 30, y - 24);
-}
+          return {
+            root,
+            pose(theta, dTheta) {
+              const strokeFrac = S.io.q2Diverter ? 1.0 : 0.15 + 0.85 * (0.5 - 0.5 * Math.cos((theta * Math.PI) / 180));
+              pistonGrp.position.z = -0.48 + strokeFrac * 0.88;
+              retSpring.scale.y = Math.max(0.28, 1.15 - strokeFrac * 0.72);
+              const uOff = (theta % 360) / 360;
+              cartons.forEach((c, idx) => { c.position.x = -2.4 + ((uOff + idx / 3) % 1) * 4.8; });
+              airPipeA.advance(dTheta / 120);
+              partPipe.advance(dTheta / 160);
+            },
+            callouts: [
+              { n: 1, name: 'ISO 15552 Tie-Rod Cylinder', desc: '4-rod reinforced double-acting cylinder with Viton-sealed piston inside ghost barrel.', at: v => cylGrp.localToWorld(v.set(0.45, 0.58, -0.2)) },
+              { n: 2, name: 'Hard-Chrome Rod & Diverter Paddle', desc: 'Extends when CTU C0 reaches PV to sweep batch parts down chute.', at: v => paddle.localToWorld(v.set(0, 0.1, 0)) },
+              { n: 3, name: '5/2-Way Solenoid Manifold Block', desc: '24V DC pilot coil (Q0.2) & brass fittings directing 6 bar air supply.', at: v => solCoil.localToWorld(v.set(0, 0.2, 0.2)) },
+              { n: 4, name: 'Stainless Packaging Chute Rails', desc: 'Guided infeed conveyor lane feeding optical counter sensor gate.', at: v => root.localToWorld(v.set(1.9, 0.2, 0.75)) }
+            ],
+            clickables: [
+              { obj: solCoil, label: 'Actuate 5/2 Solenoid Q0.2', onClick() { S.ctu.cv = S.io.q2Diverter ? 0 : S.ctu.pv; S.ctu.dnBit = S.ctu.cv >= S.ctu.pv; S.io.q2Diverter = S.ctu.dnBit; updateUI(); } },
+              { obj: paddle, label: 'Pulse Batch Part I0.3', onClick() { pulseCounterUp(); } }
+            ],
+            setGhost(show) { ghostG.visible = show; },
+            setStreams(show) { streamG.visible = show; }
+          };
+        }
+      };
+    }
 
-const btnStart = document.getElementById('btn-pb-start');
-const btnStop = document.getElementById('btn-pb-stop');
-const btnTrip = document.getElementById('btn-pb-trip');
-const logEl = document.getElementById('ia-log');
+    function mountCadView(id) {
+      S.cad.view = id;
+      document.querySelectorAll('[data-cad]').forEach(b => b.classList.toggle('active', b.dataset.cad === id));
+      if (!S.cad.viewer) return;
+      const spec = id === 'conveyor-hmi' ? buildConveyorHmi3dSpec() : id === 'pneumatic-cell' ? buildPneumaticCell3dSpec() : buildPlcCabinet3dSpec();
+      S.cad.viewer.mountMechanism(spec);
+    }
 
-btnStart.addEventListener('click', () => {
-  isQ0On = true;
-  isStopPressed = false;
-  isOverload = false;
-  document.getElementById('disp-q0').textContent = 'TRUE (Energized 24V)';
-  document.getElementById('disp-q0').style.color = '#10b981';
-  document.getElementById('disp-scada').textContent = 'CONVEYOR ACTIVE';
-  document.getElementById('disp-scada').style.color = '#10b981';
-  logEl.innerHTML += '<br>&gt; [PLC INPUT I0.0] Start Pushbutton pressed: Rung 1 energized coil Q0.0 (Seal-in latched).';
-  drawLadder();
-});
+    function init3DViewer() {
+      if (S.cad.viewer || !window.InkworksV2) return;
+      S.cad.viewer = InkworksV2.createViewer($('plc-3d-stage'), {
+        defaultTheme: 'dark',
+        height: 440,
+        syncSource: () => ({ playing: S.cad.playing, angleDeg: S.cad.angle, speedScale: 1, simState: S }),
+        onAngleChange: deg => { S.cad.angle = deg; },
+        onPlayChange: p => { S.cad.playing = p; }
+      });
+      mountCadView(S.cad.view);
+    }
 
-btnStop.addEventListener('click', () => {
-  isQ0On = false;
-  isStopPressed = true;
-  document.getElementById('disp-q0').textContent = 'FALSE (De-energized)';
-  document.getElementById('disp-q0').style.color = '#64748b';
-  document.getElementById('disp-scada').textContent = 'STOPPED BY OPERATOR';
-  document.getElementById('disp-scada').style.color = '#64748b';
-  logEl.innerHTML += '<br>&gt; [PLC INPUT I0.1] Stop Pushbutton pressed: Rung 1 opened, Q0.0 dropped out.';
-  drawLadder();
-});
-
-btnTrip.addEventListener('click', () => {
-  isQ0On = false;
-  isOverload = !isOverload;
-  document.getElementById('disp-q0').textContent = 'FALSE (TRIPPED)';
-  document.getElementById('disp-q0').style.color = '#ef4444';
-  document.getElementById('disp-scada').textContent = isOverload ? 'TRIP ALARM: THERMAL OVERLOAD' : 'MOTOR STOPPED / IDLE';
-  document.getElementById('disp-scada').style.color = '#ef4444';
-  logEl.innerHTML += `<br>&gt; [PLC ALARM I0.2] Thermal Overload contact ${isOverload ? 'TRIPPED' : 'RESET'}. Immediate interlock cutoff.`;
-  drawLadder();
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/industrial_automation_plc.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Canvas Navigation (Drag / Wheel / Fit / Fullscreen) ── */
+    function initCanvasInteraction() {
+      const cv = $('plc-canvas');
+      function canvasPos(ev) {
+        const r = cv.getBoundingClientRect();
+        return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: r.width, h: r.height };
       }
+      function toWorld(px, py, w, h) {
+        return { wx: (px - (w / 2 + S.cam.x)) / S.cam.z + w / 2, wy: (py - (h / 2 + S.cam.y)) / S.cam.z + h / 2 };
+      }
+      cv.addEventListener('pointerdown', ev => {
+        if (ev.button !== 0 && ev.button !== 1) return;
+        const p = canvasPos(ev);
+        S.cam.drag = true; S.cam.lx = p.x; S.cam.ly = p.y; S.cam.downX = p.x; S.cam.downY = p.y; S.cam.moved = false;
+        cv.setPointerCapture(ev.pointerId);
+        cv.classList.add('dragging');
+      });
+      cv.addEventListener('pointermove', ev => {
+        const p = canvasPos(ev);
+        if (S.cam.drag) {
+          const dx = p.x - S.cam.lx, dy = p.y - S.cam.ly;
+          S.cam.lx = p.x; S.cam.ly = p.y;
+          if (Math.hypot(p.x - S.cam.downX, p.y - S.cam.downY) > 5) S.cam.moved = true;
+          S.cam.x += dx; S.cam.y += dy;
+          drawMainCanvas();
+          return;
+        }
+        const { wx, wy } = toWorld(p.x, p.y, p.w, p.h);
+        const over = S.hitBoxes.some(h => wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h);
+        cv.classList.toggle('pointer', over);
+      });
+      cv.addEventListener('pointerup', ev => {
+        if (!S.cam.drag) return;
+        S.cam.drag = false; cv.classList.remove('dragging');
+        if (!S.cam.moved && ev.button === 0) {
+          const p = canvasPos(ev);
+          const { wx, wy } = toWorld(p.x, p.y, p.w, p.h);
+          const hit = S.hitBoxes.find(h => wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h);
+          if (hit) {
+            if (hit.id === 'i0Start') triggerStartPB(400);
+            else if (hit.id === 'i1Stop') triggerStopPB();
+            else if (hit.id === 'i2OL') toggleOverloadTrip();
+            else if (hit.id === 'toggleMaster') { S.io.q0Latch = !S.io.q0Latch; updateUI(); }
+            else if (hit.id === 'pulsePart') pulseCounterUp();
+            else if (hit.id === 'pulseReset') { S.io.resetStuckTrap = false; triggerCounterReset(); }
+          }
+        }
+      });
+      cv.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const p = canvasPos(ev);
+        const f = ev.deltaY < 0 ? 1.12 : 0.89;
+        const nz = clamp(S.cam.z * f, 0.4, 3.0);
+        const s = nz / S.cam.z;
+        S.cam.x = (p.x - p.w / 2) - s * (p.x - p.w / 2 - S.cam.x);
+        S.cam.y = (p.y - p.h / 2) - s * (p.y - p.h / 2 - S.cam.y);
+        S.cam.z = nz;
+        $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+        drawMainCanvas();
+      }, { passive: false });
+      $('cam-in').onclick = () => { S.cam.z = clamp(S.cam.z * 1.15, 0.4, 3.0); $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`; drawMainCanvas(); };
+      $('cam-out').onclick = () => { S.cam.z = clamp(S.cam.z * 0.87, 0.4, 3.0); $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`; drawMainCanvas(); };
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; S.cam.z = 1.0; $('cam-zoom-lbl').textContent = '100%'; drawMainCanvas(); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; S.cam.z = 0.94; $('cam-zoom-lbl').textContent = '94%'; drawMainCanvas(); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); drawMainCanvas(); };
+      $('btn-fullscreen').onclick = toggleFullscreen;
+
+      window.addEventListener('keydown', ev => {
+        if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+        if (ev.key === 'f' || ev.key === 'F') toggleFullscreen();
+        else if (ev.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen();
+        else if (ev.key === '0') $('cam-1to1').click();
+        else if (ev.key === 'g' || ev.key === 'G') $('cam-grid').click();
+      });
+    }
+
+    function toggleFullscreen() {
+      const fs = !$('canvas-card').classList.contains('is-fullscreen');
+      $('canvas-card').classList.toggle('is-fullscreen', fs);
+      document.body.classList.toggle('is-canvas-fullscreen', fs);
+      $('btn-fullscreen').textContent = fs ? 'Exit Fullscreen' : 'Fullscreen';
+      resizeCanvases();
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [['plc-canvas', '.canvas-stage'], ['plot-canvas', '.plot-card']].forEach(([cid, wrap]) => {
+        const cv = $(cid);
+        if (!cv) return;
+        const r = cv.parentElement.getBoundingClientRect();
+        const cw = Math.max(200, Math.floor(cid === 'plc-canvas' ? r.width : r.width - 18));
+        const ch = Math.max(180, Math.floor(cid === 'plc-canvas' ? r.height : 220));
+        cv.width = cw * dpr; cv.height = ch * dpr;
+      });
+      drawMainCanvas();
+      drawPlotCanvas();
+    }
+
+    /* ── Quiz Engine ── */
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const item = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = item.q;
+      $('q-exp').classList.remove('show');
+      $('q-exp').textContent = '';
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question ->';
+      $('q-opts').innerHTML = item.opts.map((o, i) => `<button class="q-opt" data-qi="${i}" type="button">${String.fromCharCode(65 + i)}. ${o}</button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        const pick = Number(b.dataset.qi);
+        $('q-opts').querySelectorAll('.q-opt').forEach(x => { x.disabled = true; if (Number(x.dataset.qi) === item.ans) x.classList.add('correct'); });
+        if (pick === item.ans) { qScore++; playChime(); } else { b.classList.add('wrong'); playTone(160, 0.08, 'sawtooth'); }
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = `${pick === item.ans ? 'Correct' : 'Incorrect'}: ${item.exp}`;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      $('panel-sim').classList.toggle('hidden', m !== 'simulate');
+      $('panel-3d').classList.toggle('hidden', m !== '3d');
+      $('panel-theory').classList.toggle('hidden', m !== 'theory');
+      $('panel-quiz').classList.toggle('hidden', m !== 'quiz');
+      if (m === '3d') {
+        init3DViewer();
+        mountCadView(S.cad.view);
+        setTimeout(() => { if (S.cad.viewer) S.cad.viewer.resize(); }, 60);
+      } else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      } else if (m === 'simulate') {
+        resizeCanvases();
+      }
+    }
+
+    function downloadBlob(name, txt, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type: mime }));
+      a.download = name; a.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('[data-pillar]').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('[data-cad]').forEach(b => b.onclick = () => mountCadView(b.dataset.cad));
+      document.querySelectorAll('[data-plot]').forEach(b => b.onclick = () => setPlotType(b.dataset.plot));
+      document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-rtab]').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'katex'].forEach(t => $('rtab-' + t).classList.toggle('hidden', t !== b.dataset.rtab));
+        if (b.dataset.rtab === 'plots') drawPlotCanvas();
+      });
+
+      $('btn-plc-run').onclick = () => { S.cpuRun = !S.cpuRun; runScanStep(0.02); addLog(`CPU switched to ${S.cpuRun ? 'RUN' : 'STOP'} mode.`, S.cpuRun ? 'ok' : 'err'); updateUI(); };
+      $('btn-scan-badge').onclick = () => { S.scanMs = S.scanMs > 4 ? 1.45 : +(S.scanMs + 0.55).toFixed(2); updateUI(); };
+      $('btn-sfx').onclick = () => { S.sfx = !S.sfx; $('btn-sfx').classList.toggle('ok', S.sfx); $('btn-sfx').classList.toggle('active', S.sfx); $('sfx-lbl').textContent = S.sfx ? 'Sound FX: ON' : 'Sound FX: OFF'; };
+      $('btn-hum').onclick = () => { S.hum = !S.hum; $('btn-hum').classList.toggle('ok', S.hum); $('btn-hum').classList.toggle('active', S.hum); $('hum-lbl').textContent = S.hum ? 'Relay Hum: ON' : 'Relay Hum: OFF'; updateHumAudio(); };
+      $('btn-reset-all').onclick = () => { S.cpuRun = true; S.io.i0Start = false; S.io.i1StopPressed = false; S.io.i1StopWireOK = true; S.io.i2OverloadTrip = false; S.io.stopWiringTrap = false; S.io.resetStuckTrap = false; S.io.i4Reset = false; S.io.q0Latch = true; S.ton.pt = 5.0; S.ton.et = 5.0; S.ctu.pv = 10; S.ctu.cv = 4; S.passedLabs.clear(); S.activeLabIdx = 0; setPillar('start_stop'); addLog('Reset PLC CPU & I/O to RUN DOL Latching Baseline.', 'ok'); };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); addLog(`Signed ${LABS[S.activeLabIdx].title}`, 'ok'); playChime(); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-cad-sync').onclick = () => { mountCadView(S.cad.view); playTone(620, 0.05); };
+
+      $('btn-log-point').onclick = () => { addLog(`Snapshot Scan Q0.0=${S.io.q0Latch ? 1 : 0} ET=${S.ton.et.toFixed(1)}s CV=${S.ctu.cv}/${S.ctu.pv}`, 'ok'); playTone(640, 0.04); };
+      $('btn-exp-csv').onclick = () => downloadBlob('plc_io_audit.csv', `Address,State,Spec\nI0.0,${S.io.i0Start?1:0},NO Start\nI0.1,${S.io.i1StopWireOK?1:0},NC Stop\nI0.2,${S.io.i2OverloadTrip?1:0},O/L Relay\nQ0.0,${S.io.q0Latch?1:0},DOL Coil\nT0.ET,${S.ton.et.toFixed(2)}s,PT=${S.ton.pt}s\nC0.CV,${S.ctu.cv},PV=${S.ctu.pv}`, 'text/csv');
+      $('btn-exp-md').onclick = () => downloadBlob('plc_audit_report.md', `# Industrial Automation & PLC Report\n- CPU: ${S.cpuRun ? 'RUN' : 'STOP'} (${S.scanMs} ms)\n- DOL Q0.0: ${S.io.q0Latch}\n- TON ET: ${S.ton.et.toFixed(2)} / ${S.ton.pt.toFixed(1)} s\n- CTU CV: ${S.ctu.cv} / ${S.ctu.pv}`, 'text/markdown');
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else { $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`; $('q-opts').innerHTML = `<div class="status-banner"><span>EE/S6/IA PLC &amp; SCADA Workbench Certified</span><span>PASS</span></div>`; $('btn-q-next').disabled = true; playChime(); }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+
+      initCanvasInteraction();
+      if (window.renderMathInElement) {
+        renderMathInElement(document.querySelector('.hero'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+      }
+      setPillar('start_stop');
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized Industrial Automation & PLC Lab (CPU RUN, 1.45 ms scan, DOL Q0.0=TRUE).', 'ok');
+      updateUI();
+
+      // Continuous Deterministic PLC Scan Animation Loop
+      let lastT = performance.now();
+      function loop(now) {
+        const dt = clamp((now - lastT) / 1000, 0.004, 0.05);
+        lastT = now;
+        runScanStep(dt);
+        if (S.mode === 'simulate') {
+          drawMainCanvas();
+          drawPlotCanvas();
+          // Throttle DOM telemetry updates lightly during timer/belt animations
+          if (Math.floor(S.timeSec * 10) !== Math.floor((S.timeSec - dt) * 10)) updateUI();
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawLadder();
-</script>
+  })();
+  </script>
 </body>
 </html>
