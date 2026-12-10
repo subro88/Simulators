@@ -3,329 +3,1979 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Control of Electrical Machines | NHIT VisualLab</title>
-  <meta name="description" content="Interactive Control of Electrical Machines Virtual Lab for WBSCTE 6th Sem EE (EE/S6/CEM). Simulate Star-Delta Starter Timing Transitions, Rotor Resistance Starters, Dynamic Braking, and inspect 3D Starter Cabinet model.">
-  <link rel="stylesheet" href="../../shared/site.css">
-  <link rel="stylesheet" href="style.css">
+  <title>Control of Electrical Machines Virtual Lab (EE/S6/CEM) — NHIT VisualLab</title>
+  <meta name="description" content="Interactive Control of Electrical Machines Virtual Lab for WBSCTE 6th Sem EE (EE/S6/CEM): Automatic Star-Delta K1/K2/K3 Starter, DOL vs Korndorfer Auto-Transformer Taps, Slip-Ring 3-Step Rotor Resistance & Dynamic DC Injection Braking, with High-Precision InkworksV2 3D Hardware CAD Assemblies.">
+  <link rel="stylesheet" href="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg: #00212b;
+      --bg-deep: #00161d;
+      --surface: #002b38;
+      --surface-2: #003545;
+      --surface-3: #00232e;
+      --surface-hover: #004357;
+      --border: #0c4d61;
+      --border-hi: #147491;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --danger: #f43f5e;
+      --text: #e2f1f6;
+      --dim: #a5c7d3;
+      --muted: #6c98a7;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --r: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 18px 20px 44px;
+      overflow-x: hidden;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+    body.is-canvas-fullscreen { overflow: hidden; }
+    body.is-canvas-fullscreen .logo-fixed,
+    body.is-canvas-fullscreen #sim-sidebar-toggle { display: none !important; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .logo-fixed {
+      position: fixed; top: 12px; left: 12px; z-index: 400;
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(0, 33, 43, 0.92); border: 1px solid var(--border);
+      display: grid; place-items: center; backdrop-filter: blur(8px);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    .logo-fixed:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .logo-fixed img { width: 30px; height: 30px; object-fit: contain; }
+
+    .app { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .site-nav {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-left: 48px; font-size: 0.78rem; color: var(--dim);
+    }
+    .site-nav a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+    .site-nav a:hover { text-decoration: underline; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0, 46, 60, 0.95), rgba(0, 29, 38, 0.96));
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: 15px 18px; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; box-shadow: 0 12px 30px rgba(0, 10, 14, 0.45);
+    }
+    .hero-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+    .badge {
+      font: 700 0.67rem var(--mono); padding: 3px 8px; border-radius: 5px;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border-color: rgba(52, 211, 153, 0.34); }
+    .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.34); }
+    .hero h1 { font-size: 1.42rem; font-weight: 800; color: #f0fdfa; letter-spacing: -0.02em; }
+    .hero p { font-size: 0.81rem; color: var(--dim); max-width: 860px; margin-top: 2px; }
+    .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn, .pill {
+      font: 600 0.78rem var(--sans); color: var(--dim);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; min-height: 34px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 0.16s, border-color 0.16s, color 0.16s;
+      white-space: nowrap;
+    }
+    .btn:hover, .pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .btn.primary, .pill.active {
+      background: rgba(56, 189, 248, 0.18); border-color: var(--accent);
+      color: #f0fdfa; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25) inset;
+    }
+    .btn.ok.active, .pill.ok.active { background: rgba(52, 211, 153, 0.18); border-color: var(--accent-2); color: #ecfdf5; }
+    .btn.warn { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.42); color: #fef3c7; }
+    .btn.warn:hover { background: rgba(251, 191, 36, 0.25); }
+    .btn.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); }
+    .btn.sm, .pill.sm { padding: 5px 10px; min-height: 30px; font-size: 0.73rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ic { width: 14px; height: 14px; flex: 0 0 auto; }
+
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 8px 12px;
+    }
+    .pill-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .panel { display: flex; flex-direction: column; gap: 14px; }
+    .panel.hidden { display: none !important; }
+
+    .pillar-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      background: rgba(0, 35, 46, 0.9); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 10px;
+    }
+    .pillar-pill {
+      font: 700 0.77rem var(--sans); padding: 7px 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--dim);
+      cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .pillar-pill:hover { border-color: var(--accent); color: #fff; background: var(--surface-hover); }
+    .pillar-pill.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(52, 211, 153, 0.16));
+      border-color: var(--accent); color: #fff;
+    }
+
+    /* STRICT 3:2 WORKBENCH RATIO */
+    .dual-viewport {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) { .dual-viewport { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 13px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
+    }
+    .card.is-fullscreen {
+      position: fixed; inset: 0; z-index: 980; border-radius: 0; border: none;
+      width: 100vw; height: 100vh; padding: 14px; background: var(--bg-deep);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-head h2 { font-size: 0.93rem; font-weight: 700; color: #f0fdfa; }
+    .panel-sub { font-size: 0.73rem; color: var(--muted); }
+
+    .canvas-stage {
+      position: relative; flex: 1 1 auto; min-height: 410px; border-radius: 10px;
+      border: 1px solid var(--border); background: #00171f; overflow: hidden;
+    }
+    .card.is-fullscreen .canvas-stage { min-height: 0; flex: 1 1 0; }
+    #cem-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #cem-canvas.dragging { cursor: grabbing; }
+    #cem-canvas.pointer { cursor: pointer; }
+
+    .cam-hud {
+      position: absolute; top: 10px; right: 10px; z-index: 15;
+      display: flex; align-items: center; gap: 4px; padding: 4px 6px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(0, 26, 34, 0.92); backdrop-filter: blur(8px);
+    }
+    .cam-hud button {
+      background: transparent; border: none; color: var(--dim);
+      font: 700 0.71rem var(--mono); padding: 4px 7px; border-radius: 5px;
+      cursor: pointer; min-width: 26px; min-height: 26px;
+    }
+    .cam-hud button:hover { background: var(--surface-hover); color: #fff; }
+    .cam-hud button.active { background: var(--accent); color: #00212b; }
+    .cam-zoom { font: 700 0.70rem var(--mono); color: var(--accent); padding: 0 5px; }
+
+    .tray-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .presets-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-top: 2px; }
+    .preset-lbl { font: 700 0.72rem var(--sans); color: var(--muted); }
+
+    .tab-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .right-pane-tab { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .right-pane-tab.hidden { display: none; }
+
+    .plot-card {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .plot-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    #plot-canvas { width: 100%; height: 220px; display: block; }
+
+    .status-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 11px; border-radius: 8px; font: 700 0.76rem var(--mono);
+      border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); color: var(--accent-2);
+    }
+    .status-banner.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12); color: var(--amber); }
+    .status-banner.danger { border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.15); color: #fda4af; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    @media (max-width: 540px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .m-card {
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .m-card .k { font-size: 0.67rem; color: var(--muted); font-weight: 600; }
+    .m-card .v { font: 700 0.80rem var(--mono); color: var(--accent); }
+    .m-card .v.ok { color: var(--accent-2); }
+    .m-card .v.warn { color: var(--amber); }
+    .m-card .v.bad { color: var(--danger); }
+
+    .katex-box {
+      background: var(--bg-deep); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px; font-size: 0.83rem; overflow-x: auto;
+    }
+    .k-title { font: 700 0.66rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+
+    .ctrl-box {
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-top { display: flex; justify-content: space-between; font-size: 0.76rem; }
+    .ctrl-top span:first-child { color: var(--dim); font-weight: 600; }
+    .ctrl-top .val { font: 700 0.75rem var(--mono); color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: stretch; }
+    @media (max-width: 1080px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .lab-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .lab-btn {
+      font: 700 0.71rem var(--mono); padding: 4px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--dim); cursor: pointer;
+    }
+    .lab-btn:hover { border-color: var(--accent); color: #fff; }
+    .lab-btn.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.22); color: #fff; }
+    .lab-btn.done { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.18); color: var(--accent-2); }
+
+    .check-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--surface-3); font-size: 0.76rem; color: var(--dim);
+    }
+    .check-item.pass { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.11); color: #ecfdf5; }
+
+    .ledger-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-deep); }
+    table.ledger { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+    table.ledger th, table.ledger td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(12, 77, 97, 0.65); }
+    table.ledger th { font: 700 0.68rem var(--mono); text-transform: uppercase; color: var(--accent); background: rgba(0, 43, 56, 0.75); }
+    table.ledger td.num { font-family: var(--mono); color: var(--text); }
+
+    .console-log {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font: 600 0.71rem var(--mono); color: var(--dim);
+      max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+    }
+
+    .cad-switch-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 9px 13px;
+    }
+
+    .theory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) { .theory-grid { grid-template-columns: 1fr; } }
+    .theory-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .theory-card h3 { font-size: 0.96rem; color: var(--accent); font-weight: 800; }
+    .theory-card p { font-size: 0.81rem; color: var(--dim); line-height: 1.62; }
+
+    .quiz-box {
+      max-width: 820px; margin: 0 auto; width: 100%;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .q-opt {
+      text-align: left; width: 100%; padding: 10px 13px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--text);
+      font: 600 0.82rem var(--sans); cursor: pointer; transition: border-color 0.14s, background 0.14s;
+    }
+    .q-opt:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-hover); }
+    .q-opt.correct { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.16); color: #ecfdf5; }
+    .q-opt.wrong { border-color: var(--danger); background: rgba(244, 63, 94, 0.18); color: #fecdd3; }
+    .q-exp {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-deep); font-size: 0.79rem; color: var(--dim); display: none;
+    }
+    .q-exp.show { display: block; }
+  </style>
 </head>
 <body>
-<a href="#app" class="skip-link">Skip to content</a>
-<a class="logo-fixed" href="../../index.html">
-  <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="40" height="40" />
-</a>
+  <a class="logo-fixed" href="../../index.html" title="NHIT VisualLab Home">
+    <img src="../../brand/no_background_logo.png" alt="NHIT VisualLab" width="30" height="30">
+  </a>
 
-<main id="app">
-  <nav class="site-nav" aria-label="Breadcrumb">
-    <a class="site-nav-back" href="../../index.html">&#8592; All Tools</a>
-    <span class="nav-domain">Electrical Engineering &mdash; 6th Semester (EE/S6/CEM)</span>
-  </nav>
+  <div class="app">
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="../../index.html">&larr; All Simulators</a>
+      <span>&bull;</span>
+      <span>Electrical Engineering &middot; 6th Semester (EE/S6/CEM &middot; Motor Starters &amp; Braking)</span>
+    </nav>
 
-  <header>
-    <h1>Control of Electrical Machines Virtual Lab</h1>
-    <p class="subtitle">Automatic Star-Delta Starter Timing Transition, Starting Current Inrush &amp; Dynamic Braking</p>
-  </header>
+    <header class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge">EE/S6/CEM &middot; 22 kW / 415 V 3-PHASE</span>
+          <span class="badge green">Star-Delta K1/K2/K3 &middot; Korndorfer Auto-Tx &middot; Slip-Ring DC Brake</span>
+          <span class="badge amber">InkworksV2 High-Precision 3D Starter &amp; Motor CAD</span>
+        </div>
+        <h1>Control of Electrical Machines Virtual Lab</h1>
+        <p>Simulate Automatic <code>Star-Delta</code> Transition ($I_{\text{star}} = \tfrac{1}{3} I_{\text{DOL}} = 79.09\text{ A}$), Auto-Transformer Reduced-Voltage Taps ($I_{\text{line}} = x^2 I_{\text{DOL}}$), Slip-Ring 3-Step Rotor Resistance &amp; Dynamic DC Braking with high-precision 3D Contactor &amp; Motor Cutaways.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn sm ok active" id="btn-sfx" type="button" title="Toggle discrete contactor & braking audio SFX">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="sfx-lbl">Sound FX: ON</span>
+        </button>
+        <button class="btn sm" id="btn-hum" type="button" title="Toggle continuous 50Hz motor hum">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h2l3-7 4 14 4-10 3 5 4-2"/></svg>
+          <span id="hum-lbl">Motor Hum: OFF</span>
+        </button>
+        <button class="btn danger sm" id="btn-reset-all" type="button">Reset 22 kW Baseline</button>
+      </div>
+    </header>
 
-  <!-- Mode tabs bar (UTM model structure) -->
-  <div class="controls-bar">
-    <div class="ctrl-group">
-      <span class="ctrl-label">Mode</span>
-      <div class="pill-tabs" id="mode-tabs">
-        <button class="pill active" data-value="simulate">Simulate</button>
-        <button class="pill" data-value="3d-model">3D Model</button>
-        <button class="pill" data-value="explore">Motor Starters</button>
-        <button class="pill" data-value="quiz">Quiz</button>
+    <div class="mode-bar">
+      <div class="pill-row">
+        <button class="pill active" data-mode="simulate" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Simulate
+        </button>
+        <button class="pill" data-mode="3d" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          3D Model
+        </button>
+        <button class="pill" data-mode="theory" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          Theorems &amp; Proofs
+        </button>
+        <button class="pill" data-mode="quiz" type="button">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Quiz &amp; Practice
+        </button>
+      </div>
+      <div class="pill-row">
+        <span class="badge amber" id="hdr-progress">Completed Starter Labs: 0 / 9 &middot; Rank: Apprentice</span>
       </div>
     </div>
-    <div class="head-actions">
-      <a class="btn-guide" href="#user-guide" style="padding:6px 16px;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:700;background:#f5c842;color:#1a1a2e;text-decoration:none;">&#128214; Starter Schematics</a>
-    </div>
-  </div>
 
-  <!-- ═══ 3D MODEL MODE ═══════════════════════════════════════════ -->
-  <div id="model3d-wrapper" class="hidden">
-    <section id="sim3d-section" class="sim3d-section">
-      <h2>3D Hardware — <span id="sim3d-title">Star-Delta Starter &amp; Motor Unit</span></h2>
-      <p id="sim3d-blurb" class="sim3d-blurb">Interactive 3D model of Star-Delta Contactor Cabinet, Thermal Overload Bi-Metal Relay, 3-Phase Induction Motor, and Rotor Resistance Bank.</p>
-      <div class="sim3d-layout">
-        <div class="sim3d-wrap">
-          <canvas id="sim3d-canvas" class="sim3d-canvas"></canvas>
-          <div class="sim3d-hint">Drag to rotate · Scroll to zoom · Right-click to pan</div>
+    <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
+    <section id="panel-sim" class="panel">
+      <div class="pillar-bar">
+        <div class="pill-row">
+          <button class="pillar-pill active" data-pillar="star_delta" type="button">01 &middot; Star-Delta Starter (K1/K2/K3)</button>
+          <button class="pillar-pill" data-pillar="auto_tx" type="button">02 &middot; DOL vs Auto-Transformer Taps</button>
+          <button class="pillar-pill" data-pillar="slip_brake" type="button">03 &middot; Slip-Ring 3-Step &amp; DC Braking</button>
         </div>
-        <aside id="sim3d-components" class="sim3d-components"></aside>
+        <span class="badge green" id="sim-top-badge">22.0 kW / 415V &middot; DELTA (K1+K3) &middot; Ifl=39.54 A</span>
+      </div>
+
+      <div class="dual-viewport">
+        <!-- LEFT PANE (3fr / 60%): Interactive Contactor Diagram + Live Spinning Induction Motor -->
+        <div class="card" id="canvas-card">
+          <div class="panel-head">
+            <div>
+              <h2 id="canvas-title">Interlocked Motor Starter Circuit &amp; Live 3-Phase Machine Bench</h2>
+              <div class="panel-sub" id="canvas-hint">Click contactors/switches or slider directly on canvas &middot; Drag empty space to pan &middot; Wheel zoom</div>
+            </div>
+            <div class="pill-row">
+              <button class="btn sm ok active" id="btn-start-motor" type="button">Start Sequence</button>
+              <button class="btn sm danger" id="btn-dc-brake" type="button">DC Brake</button>
+              <button class="btn sm" id="btn-fullscreen" type="button">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="cem-canvas"></canvas>
+            <div class="cam-hud" aria-label="Canvas Navigation">
+              <button id="cam-in" type="button" title="Zoom In (+)">+</button>
+              <button id="cam-out" type="button" title="Zoom Out (-)">-</button>
+              <span class="cam-zoom" id="cam-zoom-lbl">100%</span>
+              <button id="cam-1to1" type="button" title="Reset 1:1 (0)">1:1</button>
+              <button id="cam-fit" type="button" title="Fit (94%)">Fit</button>
+              <button id="cam-grid" class="active" type="button" title="Toggle Grid (G)">Grid</button>
+            </div>
+          </div>
+
+          <div class="tray-row" id="canvas-tray"></div>
+          <div class="presets-row" id="presets-row"></div>
+        </div>
+
+        <!-- RIGHT PANE (2fr / 40%): Transient I(t) / Speed / Torque-Slip Plots & Contactor Telemetry -->
+        <div class="card">
+          <div class="panel-head">
+            <div class="tab-bar">
+              <button class="pill sm active" data-rtab="plots" type="button">Transients &amp; Telemetry</button>
+              <button class="pill sm" data-rtab="params" type="button">Motor Rating / Taps / Timer</button>
+              <button class="pill sm" data-rtab="katex" type="button">KaTeX &amp; Sequence Log</button>
+            </div>
+          </div>
+
+          <div class="right-pane-tab" id="rtab-plots">
+            <div class="plot-card">
+              <div class="plot-head">
+                <div class="pill-row">
+                  <button class="pill sm active" data-plot="transient" type="button">I(t) &amp; RPM Curve</button>
+                  <button class="pill sm" data-plot="tslip" type="button">Torque-Slip T(s)</button>
+                  <button class="pill sm" data-plot="inrush" type="button">Method Inrush Bar</button>
+                </div>
+                <span class="badge" id="plot-tag">Istar = 79.09 A (1/3 DOL)</span>
+              </div>
+              <canvas id="plot-canvas"></canvas>
+            </div>
+
+            <div class="status-banner" id="status-banner">
+              <span id="banner-msg">22 kW 415V: I_fl=39.54 A &middot; DOL=237.26 A &middot; Star=79.09 A &rarr; Delta K1+K3</span>
+              <span id="banner-tag">DELTA RUNNING</span>
+            </div>
+
+            <div class="metrics-grid" id="metrics-grid"></div>
+            <div class="katex-box" id="quick-katex"></div>
+          </div>
+
+          <div class="right-pane-tab hidden" id="rtab-params">
+            <div class="ctrl-box" id="param-controls"></div>
+          </div>
+
+          <div class="right-pane-tab hidden" id="rtab-katex">
+            <div class="katex-box">
+              <div class="k-title">Electromechanical Starter Equation</div>
+              <div id="full-katex" style="margin-top:4px;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge">Machine Controller Sequence Log</span>
+              <button class="btn sm" id="btn-clear-log" type="button">Clear Log</button>
+            </div>
+            <div class="console-log" id="console-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM PANE: 9 Progressive Motor Control Labs & Contactor Audit Sheet -->
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <span class="badge" id="lab-track-badge">Track 1 &middot; Star-Delta Control</span>
+              <h2 id="lab-title" style="margin-top:4px;">Lab 1: 22 kW Star-Delta Transition &amp; 1/3 Inrush Audit</h2>
+            </div>
+            <div class="pill-row">
+              <span class="badge amber" id="lab-score-text">Score: 0% &middot; 0 / 9 Cleared</span>
+              <button class="btn sm" id="btn-lab-load" type="button">Load Job</button>
+              <button class="btn primary sm" id="btn-lab-fix" type="button">Auto-Solve Demo</button>
+              <button class="btn sm" id="btn-lab-verify" type="button">Sign Test Sheet</button>
+            </div>
+          </div>
+          <div class="lab-list" id="lab-list"></div>
+          <p id="lab-brief" style="font-size:0.78rem;color:var(--dim);"></p>
+          <div id="lab-checks" style="display:flex;flex-direction:column;gap:5px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="lab-status" style="font:700 0.74rem var(--mono);color:var(--dim);"></span>
+            <div class="pill-row">
+              <button class="btn sm" id="btn-lab-prev" type="button">&larr; Prev</button>
+              <button class="btn sm" id="btn-lab-next" type="button">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-head">
+            <h2>Starter Sequence &amp; Contactor Interlock Ledger</h2>
+            <div class="pill-row">
+              <button class="btn sm" id="btn-log-point" type="button">+ Capture Run</button>
+              <button class="btn sm" id="btn-exp-csv" type="button">CSV Spec</button>
+              <button class="btn sm" id="btn-exp-md" type="button">Markdown</button>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr><th>Parameter / Contactor</th><th>Measured Value</th><th>Target Spec</th><th>QA</th></tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3D MODEL MODE (InkworksV2 High-Precision CAD) ═════════════ -->
+    <section id="panel-3d" class="panel hidden">
+      <div class="cad-switch-bar">
+        <div class="pill-row">
+          <button class="pillar-pill active" data-cad="star-delta-panel" type="button">01 &middot; Interlocked Star-Delta K1/K2/K3 Cabinet &amp; Terminal Box</button>
+          <button class="pillar-pill" data-cad="autotransformer-motor" type="button">02 &middot; 3-Limb Korndorfer Auto-Tx Core &amp; TEFC Motor</button>
+          <button class="pillar-pill" data-cad="slipring-braking" type="button">03 &middot; Slip-Ring Rotor, 3-Step Resistor Bank &amp; DC Brake</button>
+        </div>
+        <div class="pill-row">
+          <button class="btn sm" id="btn-cad-sync" type="button">Sync Live Starter State</button>
+          <span style="font-size:0.74rem;color:var(--dim);">Click contactors, auto-transformer tap selector, or rotor bank directly in 3D</span>
+        </div>
+      </div>
+      <div id="cem-3d-stage"></div>
+    </section>
+
+    <!-- ═══ THEOREMS & PROOFS MODE ════════════════════════════════════ -->
+    <section id="panel-theory" class="panel hidden">
+      <div class="theory-grid">
+        <article class="theory-card">
+          <h3>1. Automatic Star-Delta Starting &amp; Interlock Logic</h3>
+          <p>Connecting stator phases in Star reduces per-phase voltage to $V_L/\sqrt{3}$ ($\approx 57.7\%$). Because impedance per phase scales current proportionally, Star starting current and torque both drop strictly to one-third of Direct-on-Line (<code>DOL</code>) values:</p>
+          <div class="katex-box" data-tex="I_{\text{star}} = \frac{1}{3}\,I_{\text{DOL}},\qquad T_{\text{star}} = \frac{1}{3}\,T_{\text{DOL}},\qquad I_{\text{FL}} = \frac{P}{\sqrt{3}\,V_L\,\eta\,\cos\phi}"></div>
+          <p>Timer <code>T1</code> switches <code>K2 (Star)</code> open cleanly via mechanical interlock before latching <code>K3 (Delta)</code> once rotor speed clears $80\%$ ($1200\text{ RPM}$).</p>
+        </article>
+        <article class="theory-card">
+          <h3>2. DOL Restrictions vs Auto-Transformer Voltage Tapping</h3>
+          <p>Direct-on-Line starting draws $5\text{–}7\times\,I_{\text{FL}}$ inrush and is restricted to small motors ($\le 5\text{ HP} / 3.7\text{ kW}$) on normal distribution feeders. A Korndorfer Auto-Transformer steps motor voltage by tap factor $x \in \{0.50, 0.65, 0.80\}$, transforming line current by the turns ratio squared:</p>
+          <div class="katex-box" data-tex="I_{\text{line}} = x^2\,I_{\text{DOL}},\qquad T_{\text{start}} = x^2\,T_{\text{DOL}},\qquad I_{\text{motor}} = x\,I_{\text{DOL}}"></div>
+          <p>Choosing the <code>65%</code> tap cuts line inrush down to $42.25\%$ of <code>DOL</code> while retaining higher starting torque than fixed Star-Delta.</p>
+        </article>
+        <article class="theory-card">
+          <h3>3. Slip-Ring Rotor Resistance 3-Step Starting</h3>
+          <p>Adding external 3-phase grid resistance $R_{\text{ext}}$ via brass slip rings and carbon brushes pulls maximum pull-out torque $T_{\max}$ cleanly toward standstill ($s = 1$) when $R_2 + R_{\text{ext}} \approx X_{20}$:</p>
+          <div class="katex-box" data-tex="T(s) = \frac{k\,s\,(R_2 + R_{\text{ext}})}{(R_2 + R_{\text{ext}})^2 + (s\,X_{20})^2},\qquad s_{\max} = \frac{R_2 + R_{\text{ext}}}{X_{20}}"></div>
+          <p>Progressive rotor shorting contactors cut out resistance in 3 smooth steps so heavy crane or crusher loads accelerate near peak torque.</p>
+        </article>
+        <article class="theory-card">
+          <h3>4. Dynamic DC Injection vs Plugging Braking</h3>
+          <p>In Dynamic Braking, <code>K1</code> disconnects the <code>415 V AC</code> line while DC contactor <code>Kdc</code> injects low-voltage DC ($24\text{–}48\text{ V}$) across two stator terminals, setting up stationary poles that convert rotor kinetic energy into rotor heat down to zero speed without reverse rotation:</p>
+          <div class="katex-box" data-tex="\tau_{\text{brake}} \propto \frac{I_{\text{dc}}^2\,\omega_r}{R_2},\qquad \text{Zero Reverse Coasting Risk (unlike Plugging)}"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ QUIZ MODE ════════════════════════════════════════════════ -->
+    <section id="panel-quiz" class="panel hidden">
+      <div class="quiz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span class="badge" id="q-num">Question 1 / 10</span>
+          <span class="badge green" id="q-score-lbl">Score: 0 / 10</span>
+        </div>
+        <h3 id="q-prompt" style="font-size:1.02rem;color:#f0fdfa;"></h3>
+        <div id="q-opts" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="q-exp" id="q-exp"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn sm" id="btn-q-restart" type="button">Restart Quiz</button>
+          <button class="btn primary sm" id="btn-q-next" type="button" disabled>Next Question &rarr;</button>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- ═══ SIMULATE MODE ═══════════════════════════════════════════ -->
-  <div id="sim-wrapper">
-    <div class="cem-toolbar">
-      <div class="ctrl-group">
-        <label class="ctrl-label">Starter Method:</label>
-        <select id="starter-select" class="cem-select">
-          <option value="star_delta" selected>1. Automatic Star-Delta Starter (Timer = 6.0s)</option>
-          <option value="dol">2. Direct-on-Line (DOL) Starter (Full 6x Inrush Current)</option>
-          <option value="rotor_res">3. Slip-Ring Rotor Resistance 3-Step Starter</option>
-        </select>
-      </div>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="../../cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="../../shared/three3d/three.min.js"></script>
+  <script src="../../shared/three3d/inkworks-v2.js"></script>
+  <script src="../../shared/sidebar/sidebar.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Motor (kW):</label>
-        <input type="number" id="motor-kw-in" value="22" min="5" max="150" class="num-input">
-      </div>
+    const $ = id => document.getElementById(id);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-      <div class="ctrl-group">
-        <label class="ctrl-label">Timer (s):</label>
-        <input type="number" id="timer-in" value="6" min="2" max="15" class="num-input">
-      </div>
+    /* ── Application State (Boots on Legacy V1 22 kW / 415V Star-Delta 6.0s Delta Running Benchmark) ── */
+    const S = {
+      mode: 'simulate',
+      pillar: 'star_delta',   // 'star_delta' | 'auto_tx' | 'slip_brake'
+      plotType: 'transient',  // 'transient' | 'tslip' | 'inrush'
+      sfx: true,
+      hum: false,
+      cam: { x: 0, y: 0, z: 1, grid: true, drag: false, lx: 0, ly: 0, downX: 0, downY: 0, moved: false },
+      kw: 22.0,               // 5 .. 150 kW
+      tSet: 6.0,              // Star -> Delta timer 1.5 .. 15.0 s
+      tapPct: 65,             // 50 | 65 | 80 | 100 (DOL)
+      rotorStep: 3,           // 0 (Max Rext) | 1 | 2 | 3 (Shorted running)
+      stateMode: 'DELTA',     // 'STAR' | 'DELTA' | 'AUTO_TAP' | 'DOL' | 'ROTOR_STEP' | 'DC_BRAKE' | 'STOPPED'
+      tRun: 8.5,              // Current elapsed transient clock (s) -> > 6.0s = Delta Running on boot!
+      rpm: 1450,
+      shaftAngle: 0,
+      dcVolts: 24,
+      hitBoxes: [],
+      cad: { view: 'star-delta-panel', viewer: null, angle: 0, playing: true, explode: false },
+      activeLabIdx: 0,
+      passedLabs: new Set(),
+      logs: []
+    };
 
-      <div class="ctrl-actions">
-        <button class="btn-action primary" id="btn-start-motor">Start Motor (Run Timer) ⏵</button>
-        <button class="btn-action danger" id="btn-dynamic-brake">Dynamic DC Injection Braking</button>
-      </div>
-    </div>
-
-    <!-- Dual Canvas & Starter Transition View -->
-    <div class="dual-canvas-row">
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Motor Current Inrush &amp; Speed Transient vs Time</span>
-          <span class="badge" id="starter-badge" style="background:#10b981;">CURRENT MODE: DELTA RUNNING (415V)</span>
-        </div>
-        <canvas id="cem-canvas" width="700" height="420"></canvas>
-      </div>
-
-      <div class="canvas-card">
-        <div class="canvas-header">
-          <span class="card-title">Contactor State &amp; Starting Inrush Reduction</span>
-        </div>
-        <div class="cem-grid">
-          <div class="cem-box"><span class="cem-lbl">Operating State</span><span class="cem-val" id="disp-mode" style="color:#10b981;font-weight:700;">DELTA (Full 415V Line)</span></div>
-          <div class="cem-box"><span class="cem-lbl">Starting Line Current</span><span class="cem-val" id="disp-istart">78.25 A (1/3 of DOL)</span></div>
-          <div class="cem-box"><span class="cem-lbl">DOL Inrush Comparison</span><span class="cem-val">234.75 A (Unreduced)</span></div>
-          <div class="cem-box"><span class="cem-lbl">Starting Torque (% FL)</span><span class="cem-val" id="disp-torque">33.3 % (Star) &rarr; 100%</span></div>
-          <div class="cem-box"><span class="cem-lbl">Transition Timer</span><span class="cem-val" id="disp-timer">6.0 s (Switched to Delta)</span></div>
-          <div class="cem-box"><span class="cem-lbl">Main + Delta Contactors</span><span class="cem-val" style="color:#10b981;">CLOSED (K1 + K3)</span></div>
-        </div>
-
-        <div class="console-box">
-          <div class="console-title">Machine Controller Sequence Telemetry:</div>
-          <div class="console-log" id="cem-log">
-            &gt; Initialized Control of Electrical Machines Virtual Lab.<br>
-            &gt; 22.0 kW 415V Induction Motor: Full load current Ifl = 39.12 A, DOL Inrush = 234.75 A.<br>
-            &gt; Phase 1 (0 to 6.0s): Star contactor (K2) closed &rarr; Line current reduced to 78.25 A (33.3%).<br>
-            &gt; Phase 2 (> 6.0s): Timer expired &rarr; Delta contactor (K3) energized. Motor running at rated 1450 RPM.
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ EXPLORE / THEORY MODE ════════════════════════════════════ -->
-  <div id="explore-wrapper" class="hidden">
-    <div class="theory-card">
-      <h2>Syllabus Coverage &mdash; WBSCTE EE/S6/CEM Control of Electrical Machines</h2>
-      <div class="theory-grid">
-        <div class="theory-item">
-          <h3>1. Star-Delta Starting Method</h3>
-          <p>Phase voltage in Star is $\frac{V_L}{\sqrt{3}} \approx 58\%$. Starting current $I_{star} = \frac{1}{3} I_{DOL}$ and Starting torque $T_{star} = \frac{1}{3} T_{DOL}$. Transition timer switches contactors at $\approx 80\%$ rated speed.</p>
-        </div>
-        <div class="theory-item">
-          <h3>2. Direct-on-Line (DOL) vs Auto-Transformer</h3>
-          <p>DOL starters apply full voltage with $5-7\times$ inrush current (suitable for $<5\text{HP}$). Auto-transformer starters offer tapping options ($50\%, 65\%, 80\%$) where $I_{line} = x^2 I_{DOL}$.</p>
-        </div>
-        <div class="theory-item">
-          <h3>3. Slip-Ring Rotor Resistance Starters</h3>
-          <p>External 3-step resistance bank connected to rotor slip rings maximizes starting torque ($T_{start} \propto \frac{R_2}{\sqrt{R_2^2 + X_2^2}}$) while simultaneously suppressing starting current.</p>
-        </div>
-        <div class="theory-item">
-          <h3>4. Dynamic &amp; Plugging Electric Braking</h3>
-          <p><strong>Dynamic Braking:</strong> AC supply disconnected and DC current injected into stator to produce stationary braking flux.<br><strong>Plugging:</strong> Reversing any two stator phases produces rapid reverse torque.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="../../shared/sidebar/sidebar.js"></script>
-<script>
-// Mode Switching
-document.querySelectorAll('#mode-tabs .pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#mode-tabs .pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const val = btn.getAttribute('data-value');
-    document.getElementById('sim-wrapper').classList.toggle('hidden', val !== 'simulate');
-    document.getElementById('model3d-wrapper').classList.toggle('hidden', val !== '3d-model');
-    document.getElementById('explore-wrapper').classList.toggle('hidden', val !== 'explore');
-    if (val === '3d-model' && !window.three3DInitialized) init3D();
-  });
-});
-
-const canvas = document.getElementById('cem-canvas');
-const ctx = canvas.getContext('2d');
-let isMotorRunning = false;
-let simTime = 0;
-
-function calcStarter() {
-  const kw = parseFloat(document.getElementById('motor-kw-in').value) || 22;
-  const tSet = parseFloat(document.getElementById('timer-in').value) || 6;
-
-  const ifl = (kw * 1000.0) / (Math.sqrt(3) * 415 * 0.86 * 0.90);
-  const idol = ifl * 6.0;
-  const istar = idol / 3.0;
-
-  document.getElementById('disp-istart').textContent = `${istar.toFixed(2)} A (1/3 of DOL)`;
-  document.getElementById('disp-timer').textContent = `${tSet.toFixed(1)} s (Transition Set)`;
-
-  return { kw, ifl, idol, istar, tSet };
-}
-
-function drawStarter() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a0f1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const res = calcStarter();
-  const cx = 60, cy = 350, w = 580, h = 260;
-
-  // Grid & Axes
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + w, cy); ctx.stroke(); // Time axis (s)
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - h); ctx.stroke(); // Current axis (A)
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px monospace';
-  ctx.fillText('0', cx - 15, cy + 12);
-  ctx.fillText('12s', cx + w - 20, cy + 15);
-  ctx.fillText('Time t (seconds)', cx + w / 2 - 40, cy + 30);
-  ctx.fillText('Line Current (A)', cx - 55, cy - h + 10);
-  ctx.fillText('DOL (234A)', cx - 65, cy - h * 0.9);
-  ctx.fillText('Star (78A)', cx - 60, cy - h * 0.35);
-
-  // Transition vertical line at t = 6s
-  const transX = cx + (res.tSet / 12.0) * w;
-  ctx.strokeStyle = '#f59e0b';
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath(); ctx.moveTo(transX, cy); ctx.lineTo(transX, cy - h); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 10px Segoe UI';
-  ctx.fillText(`STAR → DELTA SWITCH (t = ${res.tSet}s)`, transX - 60, cy - h + 20);
-
-  // Star-Delta Current Inrush Curve (Cyan)
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let t = 0; t <= 12.0; t += 0.1) {
-    let curr = 0;
-    if (t < res.tSet) {
-      // Star phase: Starts at istar, drops to ~0.5*istar as motor accelerates
-      curr = res.istar * (0.4 + 0.6 * Math.exp(-t / 1.5));
-    } else {
-      // Delta switch bump: brief inrush spike to ~1.8*ifl, then settles to rated Ifl
-      const dt = t - res.tSet;
-      curr = res.ifl + (res.ifl * 1.5 * Math.exp(-dt / 0.8));
-    }
-    const px = cx + (t / 12.0) * w;
-    const py = cy - (curr / (res.idol * 1.1)) * h;
-    if (t === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-
-  // Speed curve (Green)
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let t = 0; t <= 12.0; t += 0.1) {
-    let speedPct = 0;
-    if (t < res.tSet) speedPct = 0.80 * (1.0 - Math.exp(-t / 2.0));
-    else speedPct = 0.80 + 0.20 * (1.0 - Math.exp(-(t - res.tSet) / 1.2));
-
-    const px = cx + (t / 12.0) * w;
-    const py = cy - (speedPct * 0.9) * h;
-    if (t === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-
-  ctx.fillStyle = '#10b981';
-  ctx.fillText('Rotor Speed RPM (0 → 1450 RPM)', cx + 220, cy - h * 0.75);
-}
-
-const kwIn = document.getElementById('motor-kw-in');
-const timerIn = document.getElementById('timer-in');
-const logEl = document.getElementById('cem-log');
-
-[kwIn, timerIn].forEach(el => el.addEventListener('input', () => {
-  drawStarter();
-}));
-
-document.getElementById('btn-start-motor').addEventListener('click', () => {
-  const res = calcStarter();
-  logEl.innerHTML += `<br>&gt; [STARTER RUN TRIGGERED] Star contactor closed: Starting current = ${res.istar.toFixed(1)} A. Transition to Delta in ${res.tSet} s.`;
-  drawStarter();
-});
-
-document.getElementById('btn-dynamic-brake').addEventListener('click', () => {
-  logEl.innerHTML += '<br>&gt; [DYNAMIC DC BRAKING] Stator disconnected from 415V AC; 24V DC injected. Rotor brought to standstill in 1.8 seconds without mechanical brake wear.';
-});
-
-function init3D() {
-  window.three3DInitialized = true;
-  const canvas3d = document.getElementById('sim3d-canvas');
-  const aside = document.getElementById('sim3d-components');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e17);
-
-  const camera = new THREE.PerspectiveCamera(45, canvas3d.clientWidth / canvas3d.clientHeight, 0.1, 100);
-  camera.position.set(3.5, 3.0, 4.0);
-
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-  renderer.setSize(canvas3d.clientWidth, canvas3d.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334466, 1.3);
-  scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-  dirLight.position.set(6, 12, 8);
-  scene.add(dirLight);
-
-  const loader = new THREE.GLTFLoader();
-  loader.load('../../models/control_electrical_machines.glb', (gltf) => {
-    scene.add(gltf.scene);
-    aside.innerHTML = '';
-    gltf.scene.traverse((child) => {
-      if (child.isMesh) {
-        const btn = document.createElement('button');
-        btn.className = 'sim3d-comp';
-        btn.textContent = child.name || 'Component';
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.sim3d-comp').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          child.material.color.setHex(0x00e676);
-          setTimeout(() => child.material.color.setHex(0x29b6f6), 600);
-        });
-        aside.appendChild(btn);
+    /* ── Discrete Web Audio Synthesizer ── */
+    let actx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!actx && (window.AudioContext || window.webkitAudioContext)) {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
       }
+      if (actx && actx.state === 'suspended') actx.resume();
+    }
+    function playTone(freq, dur = 0.05, type = 'triangle', gainVal = 0.055) {
+      if (!S.sfx) return;
+      try {
+        ensureAudio();
+        const t = actx.currentTime;
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gainVal, t);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t); o.stop(t + dur);
+      } catch (_) {}
+    }
+    function playClack(on = true) {
+      playTone(on ? 195 : 130, 0.07, 'square', 0.07);
+      setTimeout(() => playTone(on ? 540 : 260, 0.045, 'triangle', 0.045), 18);
+    }
+    function playChime() {
+      if (!S.sfx) return;
+      [523.25, 659.25, 783.99].forEach((f, idx) => setTimeout(() => playTone(f, 0.13, 'triangle', 0.05), idx * 55));
+    }
+    function updateHumAudio() {
+      try {
+        const active = S.rpm > 20 && S.stateMode !== 'STOPPED';
+        if (!S.hum || !active) {
+          if (humGain && actx) humGain.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+          return;
+        }
+        ensureAudio();
+        if (!humOsc) {
+          humOsc = actx.createOscillator(); humGain = actx.createGain();
+          humOsc.type = 'sawtooth'; humOsc.frequency.value = 100;
+          humGain.gain.value = 0; humOsc.connect(humGain); humGain.connect(actx.destination); humOsc.start();
+        }
+        humOsc.frequency.setTargetAtTime(60 + (S.rpm / 1500) * 55, actx.currentTime, 0.08);
+        humGain.gain.setTargetAtTime(0.018, actx.currentTime, 0.05);
+      } catch (_) {}
+    }
+
+    function addLog(msg, cls = '') {
+      S.logs.unshift({ msg: `[${S.tRun.toFixed(1).padStart(4, '0')}s] ${msg}`, cls });
+      if (S.logs.length > 26) S.logs.pop();
+      const el = $('console-log');
+      if (el) {
+        el.innerHTML = S.logs.map(l => `<div style="color:${l.cls === 'err' ? '#fda4af' : l.cls === 'ok' ? '#34d399' : '#a5c7d3'}">&gt; ${l.msg}</div>`).join('');
+      }
+    }
+
+    /* ── Electromechanical Machine Physics Solver ── */
+    function solveMachine() {
+      // Exact 22kW 415V formula: Ifl = (kw * 1000) / (sqrt(3) * 415 * 0.86 * 0.90) = 39.54 A
+      const ifl = (S.kw * 1000.0) / (Math.sqrt(3) * 415 * 0.86 * 0.90);
+      const idol = ifl * 6.0;         // 237.26 A
+      const istar = idol / 3.0;       // 79.09 A
+      const xTap = S.tapPct / 100.0;
+      const iauto = xTap * xTap * idol;
+      const rext = (3 - S.rotorStep) * 0.45; // ohms external per step
+      const irotor = clamp(idol / (1 + rext * 2.15), ifl * 1.15, idol);
+      const tStarPct = 33.3;
+      const tAutoPct = +(xTap * xTap * 100).toFixed(1);
+      const tRotorPct = Math.round(clamp(45 + (3 - S.rotorStep) * 28, 45, 130)); // external resistance boosts T_start up to ~130%
+
+      let k1 = false, k2 = false, k3 = false, kdc = false;
+      let startLineA = istar, startTorquePct = '33.3 % (Star) -> 100%';
+      let warnMsg = '', warnLvl = 'ok';
+
+      if (S.stateMode === 'DC_BRAKE') {
+        kdc = true;
+        startLineA = (S.dcVolts / 0.85);
+        startTorquePct = 'Stationary DC Flux Brake';
+        warnMsg = S.rpm > 5 ? `DC INJECTION BRAKING (${S.dcVolts}V DC -> ${Math.round(S.rpm)} RPM)` : 'DYNAMIC BRAKE STANDSTILL (0 RPM)';
+        warnLvl = 'warn';
+      } else if (S.stateMode === 'STOPPED') {
+        startLineA = 0; startTorquePct = '0 % (Coast Idle)';
+        warnMsg = 'MOTOR ISOLATED (OPEN K1)'; warnLvl = 'warn';
+      } else if (S.pillar === 'star_delta') {
+        k1 = true;
+        if (S.tRun < S.tSet) {
+          k2 = true; S.stateMode = 'STAR';
+          startLineA = istar;
+          warnMsg = `STAR PHASE (K1+K2): I_line = ${istar.toFixed(2)} A (t=${S.tRun.toFixed(1)}/${S.tSet.toFixed(1)}s)`;
+          warnLvl = 'ok';
+        } else {
+          k3 = true; S.stateMode = 'DELTA';
+          startLineA = istar;
+          const prem = S.tSet < 3.0;
+          warnMsg = prem ? `PREMATURE DELTA SURGE (tSet=${S.tSet.toFixed(1)}s < 3.0s -> Switch Spike!)` : `DELTA RUNNING (K1+K3): 415V Rated ${Math.round(S.rpm)} RPM`;
+          warnLvl = prem ? 'danger' : 'ok';
+        }
+      } else if (S.pillar === 'auto_tx') {
+        k1 = true;
+        startLineA = iauto;
+        startTorquePct = `${tAutoPct.toFixed(1)} % DOL Torque`;
+        const isDol = S.tapPct >= 100;
+        const dolViolation = isDol && S.kw > 4.0;
+        warnMsg = dolViolation ? `DOL OVER-INRUSH (${idol.toFixed(1)} A on ${S.kw.toFixed(0)} kW > 3.7 kW Limit!)` : `${isDol ? 'DOL FULL 415V' : `KORNDORFER ${S.tapPct}% TAP`}: Line Inrush = ${iauto.toFixed(1)} A`;
+        warnLvl = dolViolation ? 'danger' : 'ok';
+      } else {
+        k1 = true;
+        startLineA = irotor;
+        startTorquePct = `${tRotorPct} % High-Torque Start`;
+        const unshorted = S.rotorStep < 3 && S.rpm > 1350;
+        warnMsg = `SLIP-RING STEP ${S.rotorStep}/3 (R_ext=${rext.toFixed(2)} ohm) · I_start=${irotor.toFixed(1)} A`;
+        warnLvl = unshorted ? 'warn' : 'ok';
+      }
+
+      const deltaSpikePct = S.pillar === 'star_delta' && S.tSet < 3.0 ? +(1.5 + (3.0 - S.tSet) * 1.4).toFixed(2) : 1.50;
+      const faultActive = warnLvl === 'danger';
+      return { ifl, idol, istar, iauto, irotor, rext, tStarPct, tAutoPct, tRotorPct, k1, k2, k3, kdc, startLineA, startTorquePct, warnMsg, warnLvl, deltaSpikePct, faultActive };
+    }
+
+    function triggerStartSequence() {
+      S.tRun = 0.0;
+      S.rpm = 40;
+      if (S.pillar === 'star_delta') S.stateMode = 'STAR';
+      else if (S.pillar === 'auto_tx') S.stateMode = S.tapPct >= 100 ? 'DOL' : 'AUTO_TAP';
+      else { S.rotorStep = 0; S.stateMode = 'ROTOR_STEP'; }
+      const m = solveMachine();
+      playClack(true);
+      addLog(`[STARTER SEQ] ${S.kw.toFixed(1)} kW motor started (${S.pillar === 'star_delta' ? `Star K1+K2 -> ${m.istar.toFixed(2)} A` : S.pillar === 'auto_tx' ? `Tap ${S.tapPct}% -> ${m.iauto.toFixed(1)} A` : `Slip-Ring Step 0 R_ext=${m.rext.toFixed(2)} ohm`}).`, 'ok');
+      updateUI();
+    }
+
+    function triggerDynamicBrake() {
+      S.stateMode = 'DC_BRAKE';
+      playClack(false);
+      addLog(`[DC INJECTION BRAKE] AC K1 opened; ${S.dcVolts} V DC injected into stator -> braking stationary field!`, 'err');
+      updateUI();
+    }
+
+    /* ── 9 Progressive Control of Electrical Machines Labs ── */
+    const LABS = [
+      {
+        track: 'Track 1 · Star-Delta Control',
+        title: 'Lab 1: 22 kW Star-Delta Transition & 1/3 Inrush Audit',
+        brief: 'Run 22.0 kW motor on Automatic Star-Delta with T1 = 6.0 s; verify Star I_start = 79.09 A (1/3 DOL 237.26 A) & Delta steady run.',
+        checks: m => [
+          { ok: Math.abs(S.kw - 22.0) < 0.5 && Math.abs(m.istar - 79.09) < 0.5, txt: `22 kW Star current = ${m.istar.toFixed(2)} A (Target 79.09 A)` },
+          { ok: S.pillar === 'star_delta' && S.stateMode === 'DELTA' && S.tSet >= 5.0, txt: `Contactors K1+K3 latched at ${Math.round(S.rpm)} RPM` }
+        ],
+        note: 'Verified Benchmark: 22 kW Star = 79.09 A -> Delta running cleanly at 1450 RPM!',
+        load() { setPillar('star_delta'); S.kw = 22.0; S.tSet = 6.0; S.tRun = 8.5; S.rpm = 1450; S.stateMode = 'DELTA'; updateUI(); },
+        fix() { LABS[0].load(); }
+      },
+      {
+        track: 'Track 1 · Star-Delta Control',
+        title: 'Lab 2: Premature Delta Switchover Transient Spike Trap',
+        brief: 'Transition timer set too low (1.5 s) causes severe Delta surge. Raise T1 >= 5.0 s so switching waits until >= 80% speed.',
+        checks: m => [
+          { ok: S.tSet >= 5.0, txt: `Transition Timer T1 = ${S.tSet.toFixed(1)} s (>= 5.0 s clearance)` },
+          { ok: !m.faultActive && S.pillar === 'star_delta', txt: 'Delta switchover surge suppressed below threshold' }
+        ],
+        note: 'Solved: Delaying Delta switchover until >= 80% speed prevents transient torque shock.',
+        load() { setPillar('star_delta'); S.kw = 22.0; S.tSet = 1.5; S.tRun = 8.0; S.rpm = 1450; S.stateMode = 'DELTA'; updateUI(); },
+        fix() { setPillar('star_delta'); S.tSet = 6.0; S.tRun = 8.5; S.rpm = 1450; S.stateMode = 'DELTA'; updateUI(); }
+      },
+      {
+        track: 'Track 1 · Star-Delta Control',
+        title: 'Lab 3: Interlocked Phase-Transition Startup Timing',
+        brief: 'Start the 22 kW Star phase cleanly (tRun < tSet) with K2 Star energized & K3 mechanically interlocked OFF.',
+        checks: m => [
+          { ok: S.stateMode === 'STAR' && m.k2 && !m.k3, txt: `Star Mode Active: K2=${m.k2 ? 'CLOSED' : 'OPEN'}, K3=${m.k3 ? 'LOCK?' : 'INTERLOCK OPEN'}` },
+          { ok: Math.abs(m.istar - 79.09) < 1.0, txt: `Line inrush clamped cleanly to 79.09 A` }
+        ],
+        note: 'Confirmed: K1+K2 close cleanly during Star window with K3 mechanically locked open.',
+        load() { setPillar('star_delta'); S.kw = 22.0; S.tSet = 6.0; S.tRun = 2.0; S.rpm = 620; S.stateMode = 'STAR'; updateUI(); },
+        fix() { LABS[2].load(); }
+      },
+      {
+        track: 'Track 2 · DOL vs Auto-Transformer',
+        title: 'Lab 4: Resolve > 5 HP DOL Violation via 65% Korndorfer Tap',
+        brief: 'Starting a 22 kW motor DOL triggers 237.26 A feeder sag! Switch to 65% Auto-Transformer tap (I_line = x^2 * I_DOL <= 105 A).',
+        checks: m => [
+          { ok: S.pillar === 'auto_tx' && S.tapPct <= 65, txt: `Auto-Tx Tap = ${S.tapPct}% (x^2 = ${(Math.pow(S.tapPct/100,2)*100).toFixed(1)}%)` },
+          { ok: m.iauto <= 105.0 && !m.faultActive, txt: `Line Inrush I_line = ${m.iauto.toFixed(2)} A (<= 105 A PASS)` }
+        ],
+        note: 'Audited: 65% Korndorfer tap reduces 22 kW line inrush from 237.26 A down to 100.24 A!',
+        load() { setPillar('auto_tx'); S.kw = 22.0; S.tapPct = 100; S.stateMode = 'DOL'; updateUI(); },
+        fix() { setPillar('auto_tx'); S.kw = 22.0; S.tapPct = 65; S.stateMode = 'AUTO_TAP'; S.rpm = 1450; updateUI(); }
+      },
+      {
+        track: 'Track 2 · DOL vs Auto-Transformer',
+        title: 'Lab 5: Heavy Fan Breakaway on 80% Auto-Transformer Tap',
+        brief: 'Step voltage up to 80% Auto-Transformer tap so starting torque reaches 64.0% of DOL while keeping I_line below 155 A.',
+        checks: m => [
+          { ok: S.pillar === 'auto_tx' && S.tapPct === 80, txt: `Tap Factor x = 0.80 (T_start = ${m.tAutoPct.toFixed(1)}% T_DOL)` },
+          { ok: m.iauto < 155.0, txt: `Line Current = ${m.iauto.toFixed(2)} A (< 64% DOL)` }
+        ],
+        note: 'Verified: 80% tap raises starting torque to 64% T_DOL for loaded centrifugal fans.',
+        load() { setPillar('auto_tx'); S.kw = 22.0; S.tapPct = 50; S.stateMode = 'AUTO_TAP'; updateUI(); },
+        fix() { setPillar('auto_tx'); S.kw = 22.0; S.tapPct = 80; S.stateMode = 'AUTO_TAP'; updateUI(); }
+      },
+      {
+        track: 'Track 2 · DOL vs Auto-Transformer',
+        title: 'Lab 6: Small 3.7 kW Pump Eligible for Economy DOL',
+        brief: 'Downsize motor rating to 3.7 kW (5 HP); confirm DOL full-voltage inrush passes <= 5 HP distribution feeder code.',
+        checks: m => [
+          { ok: S.kw <= 4.0 && S.tapPct === 100, txt: `Rating = ${S.kw.toFixed(1)} kW (<= 4.0 kW), Starter = DOL` },
+          { ok: m.idol < 45.0 && !m.faultActive, txt: `DOL Inrush = ${m.idol.toFixed(2)} A (Permitted <= 5 HP)` }
+        ],
+        note: 'Accepted: Sub-5 HP auxiliary pump safely started via compact DOL contactor.',
+        load() { setPillar('auto_tx'); S.kw = 15.0; S.tapPct = 100; S.stateMode = 'DOL'; updateUI(); },
+        fix() { setPillar('auto_tx'); S.kw = 3.7; S.tapPct = 100; S.stateMode = 'DOL'; S.rpm = 1450; updateUI(); }
+      },
+      {
+        track: 'Track 3 · Slip-Ring & DC Braking',
+        title: 'Lab 7: Maximum Breakaway Torque via Step-0 Rotor Resistance',
+        brief: 'Select Slip-Ring Step 0 (all R1+R2+R3 inserted) to clamp starting current <= 62 A while boosting breakaway torque >= 115%.',
+        checks: m => [
+          { ok: S.pillar === 'slip_brake' && S.rotorStep === 0 && S.stateMode !== 'DC_BRAKE', txt: `Rotor Resistance Step = ${S.rotorStep}/3 (R_ext = ${m.rext.toFixed(2)} ohm)` },
+          { ok: m.irotor <= 65.0 && m.tRotorPct >= 115, txt: `Torque = ${m.tRotorPct}% · I_start = ${m.irotor.toFixed(1)} A` }
+        ],
+        note: 'Verified: External rotor resistance pulls peak torque cleanly to standstill (s = 1)!',
+        load() { setPillar('slip_brake'); S.kw = 22.0; S.rotorStep = 3; S.stateMode = 'ROTOR_STEP'; updateUI(); },
+        fix() { setPillar('slip_brake'); S.kw = 22.0; S.rotorStep = 0; S.stateMode = 'ROTOR_STEP'; S.rpm = 480; updateUI(); }
+      },
+      {
+        track: 'Track 3 · Slip-Ring & DC Braking',
+        title: 'Lab 8: Progressive Shorting to Slip-Ring Step 3 Running',
+        brief: 'Step external rotor resistors cleanly down to Step 3 (Slip rings shorted, R_ext = 0.00 ohm) for minimal rotor I^2R slip loss.',
+        checks: m => [
+          { ok: S.rotorStep === 3 && S.stateMode === 'ROTOR_STEP', txt: `Shorting Contactors KM-R1..3 CLOSED (R_ext = ${m.rext.toFixed(2)} ohm)` },
+          { ok: S.rpm >= 1400, txt: `Rated Full-Load Speed = ${Math.round(S.rpm)} RPM` }
+        ],
+        note: 'Completed: All rotor resistance shorted out cleanly for high efficiency at rated speed.',
+        load() { setPillar('slip_brake'); S.kw = 22.0; S.rotorStep = 0; S.stateMode = 'ROTOR_STEP'; S.rpm = 900; updateUI(); },
+        fix() { setPillar('slip_brake'); S.kw = 22.0; S.rotorStep = 3; S.stateMode = 'ROTOR_STEP'; S.rpm = 1450; updateUI(); }
+      },
+      {
+        track: 'Track 3 · Slip-Ring & DC Braking',
+        title: 'Lab 9: Emergency Dynamic DC Injection Braking Hold',
+        brief: 'Open 415V AC supply and trigger Dynamic DC Braking (24–48V DC stationary stator flux) until rotor drops smoothly below 50 RPM.',
+        checks: m => [
+          { ok: S.stateMode === 'DC_BRAKE' && m.kdc && !m.k1, txt: `Contactor Status: K1 AC = OPEN, Kdc DC Brake = CLOSED (${S.dcVolts}V)` },
+          { ok: S.rpm <= 50, txt: `Rotor Braked cleanly (${Math.round(S.rpm)} RPM <= 50 RPM, 0 reverse coast)` }
+        ],
+        note: 'Certified: Dynamic DC Injection halted rotor rapidly without mechanical brake pad wear!',
+        load() { setPillar('slip_brake'); S.kw = 22.0; S.rotorStep = 3; S.stateMode = 'ROTOR_STEP'; S.rpm = 1450; updateUI(); },
+        fix() { setPillar('slip_brake'); S.dcVolts = 36; S.stateMode = 'DC_BRAKE'; S.rpm = 0; updateUI(); }
+      }
+    ];
+
+    /* ── 10-Question Motor Starter & Braking Quiz ── */
+    const QUIZ = [
+      { q: 'Compared to Direct-on-Line (DOL) starting on a 415V line, what fraction of line starting current and torque does a Star-Delta starter draw in Star mode?', opts: ['1/2 current and 1/2 torque', '1/3 line current and 1/3 starting torque', '3x current and 1/3 torque', '1/sqrt(3) line current and 1x torque'], ans: 1, exp: 'Phase voltage drops to V_L / sqrt(3), cutting phase current by sqrt(3) and line current (and T proportional to V^2) to exactly 1/3 of DOL values.' },
+      { q: 'For the benchmark 22.0 kW 415V motor (I_fl = 39.54 A, DOL inrush = 237.26 A), what is the reduced Star starting current?', opts: ['118.63 A', '79.09 A', '39.54 A', '14.50 A'], ans: 1, exp: 'I_star = I_DOL / 3 = 237.26 / 3 = 79.09 A — an immediate 66.7% drop in feeder current surge.' },
+      { q: 'Why MUST Star contactor K2 and Delta contactor K3 carry a mechanical + electrical interlock?', opts: ['To boost rotor slip', 'To prevent closing K2 and K3 simultaneously, which creates a dead 3-phase short circuit across the supply', 'To double stator DC resistance', 'To allow single-phasing operation'], ans: 1, exp: 'Closing Star bridge K2 while Delta K3 connects phases line-to-line shorts all three 415 V phases together.' },
+      { q: 'At approximately what fraction of rated synchronous speed should timer T1 switch a Star-Delta motor from Star to Delta?', opts: ['10% speed (150 RPM)', '80% rated speed (~1200 RPM)', '110% overspeed', '0 RPM before shaft starts'], ans: 1, exp: 'Switching around 80% speed ensures motor back-EMF has risen sufficiently so the Delta transient spike remains moderate.' },
+      { q: 'Using a 65% tap Korndorfer Auto-Transformer starter, what percentage of DOL line current is drawn during startup?', opts: ['65.0%', '42.25% (x^2 = 0.65^2)', '33.3%', '130%'], ans: 1, exp: 'Both line inrush current I_line and starting torque T_start scale with x^2 = 0.65^2 = 0.4225 (42.25% of DOL).' },
+      { q: 'Above what approximate motor rating do utilities restrict Direct-on-Line (DOL) starting to avoid line voltage dips?', opts: ['0.25 HP', 'Above 5 HP (3.7 kW)', 'Above 500 kW only', 'DOL has no rating limits'], ans: 1, exp: 'Because DOL draws 5–7x full-load current, standard Indian industrial rules limit DOL starting to <= 5 HP (~3.7 kW).' },
+      { q: 'How does inserting external 3-step resistance across slip rings improve wound-rotor motor startup?', opts: ['Lowers rotor power factor', 'Shifts maximum pull-out torque toward s = 1 while simultaneously reducing starting current', 'Converts AC motor to synchronous permanent-magnet machine', 'Doubles stator eddy-current core losses'], ans: 1, exp: 'Adding R_ext moves slip s_max = (R_2 + R_ext)/X_20 toward unity so near-maximum torque is achieved cleanly at standstill.' },
+      { q: 'In Dynamic DC Injection Braking of an induction motor, how is the braking torque produced?', opts: ['By reversing any two stator AC phases', 'Opening 415V AC contactors and injecting low-voltage DC into stator windings to form stationary poles', 'Shorting the 24V SMPS output', 'Connecting a Delta capacitor bank across rotor slip rings'], ans: 1, exp: 'Stationary DC stator poles induce braking currents inside the spinning rotor until kinetic energy dissipates at zero speed cleanly without reverse motion.' },
+      { q: 'What danger occurs if Plugging (phase-reversal braking) is left energized once rotor speed hits 0 RPM?', opts: ['Zero danger — torque drops automatically to zero', 'The motor accelerates violently in the reverse direction unless a zero-speed switch trips contactor K_rev', 'Supply voltage drops to zero', 'Star contactor closes'], ans: 1, exp: 'Plugging applies full negative torque at zero speed, requiring an axial zero-speed switch to prevent reverse acceleration (unlike DC braking).' },
+      { q: 'Which overload protection curve senses stator phase current cleanly across a Star-Delta transition when fitted inside the Delta phase branch?', opts: ['Set OLR at 0.58 * I_FL when placed inside the Delta winding loop', 'Set OLR at 3.0 * I_FL', 'Remove the bimetal relay altogether', 'Wire OLR directly across 24V DC neutral'], ans: 0, exp: 'Each Delta phase branch carries I_phase = I_line / sqrt(3) = 0.577 * I_FL during steady run.' }
+    ];
+
+    /* ── 2D Interactive Starter Contactor & Machine Bench ── */
+    function drawContactorBox(ctx, cx, cy, tag, sub, closed, hitId, lockMsg = '') {
+      S.hitBoxes.push({ id: hitId, x: cx - 44, y: cy - 30, w: 88, h: 62 });
+      ctx.fillStyle = closed ? 'rgba(52,211,153,0.16)' : '#002430';
+      ctx.strokeStyle = closed ? '#34d399' : '#64748b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(cx - 42, cy - 26, 84, 52, 7); ctx.fill(); ctx.stroke();
+
+      // 3-pole contacts inside symbol
+      [-18, 0, 18].forEach(dx => {
+        ctx.strokeStyle = closed ? '#34d399' : '#94a3b8'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + dx, cy - 26); ctx.lineTo(cx + dx, cy - 10);
+        if (closed) ctx.lineTo(cx + dx, cy + 12);
+        else { ctx.moveTo(cx + dx, cy - 10); ctx.lineTo(cx + dx + 6, cy + 7); }
+        ctx.moveTo(cx + dx, cy + 12); ctx.lineTo(cx + dx, cy + 26);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = closed ? '#34d399' : '#e2f1f6';
+      ctx.font = '700 10.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+      ctx.fillText(tag, cx, cy - 32);
+      ctx.fillStyle = lockMsg ? '#fda4af' : '#94a3b8';
+      ctx.font = '600 9.5px "Inter",sans-serif';
+      ctx.fillText(lockMsg || sub, cx, cy + 39);
+    }
+
+    function drawMainCanvas() {
+      const cv = $('cem-canvas');
+      if (!cv || !cv.width) return;
+      const ctx = cv.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const W = cv.width / dpr, H = cv.height / dpr;
+      const m = solveMachine();
+      S.hitBoxes = [];
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#00171f';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.translate(W / 2 + S.cam.x, H / 2 + S.cam.y);
+      ctx.scale(S.cam.z, S.cam.z);
+      ctx.translate(-W / 2, -H / 2);
+
+      if (S.cam.grid) {
+        ctx.strokeStyle = 'rgba(56,189,248,0.065)'; ctx.lineWidth = 1;
+        for (let gx = -240; gx < W + 240; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, -240); ctx.lineTo(gx, H + 240); ctx.stroke(); }
+        for (let gy = -240; gy < H + 240; gy += 28) { ctx.beginPath(); ctx.moveTo(-240, gy); ctx.lineTo(W + 240, gy); ctx.stroke(); }
+      }
+
+      // 415V 3-Phase R-Y-B Supply Busbars at top-right (y = 78..88, well clear of HUD!)
+      const busX1 = 68, busX2 = W - 180;
+      const busCols = ['#f43f5e', '#fbbf24', '#38bdf8'];
+      ['L1 (R)', 'L2 (Y)', 'L3 (B)'].forEach((lbl, idx) => {
+        const by = 78 + idx * 8;
+        ctx.strokeStyle = busCols[idx]; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(busX1, by); ctx.lineTo(busX2, by); ctx.stroke();
+        ctx.fillStyle = busCols[idx]; ctx.font = '700 9px "JetBrains Mono",monospace'; ctx.textAlign = 'right';
+        ctx.fillText(lbl, busX1 - 6, by + 3);
+      });
+
+      // Power Feed Vertical Backbone -> Motor Unit (Center-Left)
+      const cxM = busX1 + (busX2 - busX1) * 0.24;
+      ctx.strokeStyle = m.k1 ? '#34d399' : '#475569'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cxM, 88); ctx.lineTo(cxM, 130); ctx.stroke();
+
+      drawContactorBox(ctx, cxM, 160, 'K1 MAIN', m.k1 ? 'CLOSED 415V' : 'OPEN', m.k1, 'k1Toggle');
+
+      ctx.strokeStyle = m.k1 ? '#34d399' : '#475569'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cxM, 190); ctx.lineTo(cxM, 240); ctx.stroke();
+
+      if (S.pillar === 'star_delta') {
+        const cxStar = busX1 + (busX2 - busX1) * 0.56;
+        const cxDelta = busX1 + (busX2 - busX1) * 0.84;
+        // Horizontal feeder tap to K2 Star & K3 Delta
+        ctx.strokeStyle = m.k1 ? '#38bdf8' : '#475569'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(cxM, 214); ctx.lineTo(cxDelta, 214); ctx.stroke();
+        drawContactorBox(ctx, cxStar, 160, 'K2 STAR', m.k2 ? 'Y BRIDGE ON' : 'INTERLOCK OFF', m.k2, 'forceStar');
+        drawContactorBox(ctx, cxDelta, 160, 'K3 DELTA', m.k3 ? 'DELTA 415V' : 'OPEN', m.k3, 'forceDelta', S.tSet < 3.0 ? 'EARLY SWITCH!' : '');
+
+        // Mechanical Interlock Dashed Beam K2 <-> K3
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(cxStar + 42, 160); ctx.lineTo(cxDelta - 42, 160); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 8.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+        ctx.fillText('MECH LOCK', (cxStar + cxDelta) / 2, 152);
+      } else if (S.pillar === 'auto_tx') {
+        const cxTx = busX1 + (busX2 - busX1) * 0.56;
+        const cxRun = busX1 + (busX2 - busX1) * 0.84;
+        // Auto-Transformer Tap Block (clickable tap steps!)
+        S.hitBoxes.push({ id: 'cycleTap', x: cxTx - 54, y: 120, w: 108, h: 80 });
+        ctx.fillStyle = '#002430'; ctx.strokeStyle = S.tapPct < 100 ? '#38bdf8' : '#f43f5e'; ctx.lineWidth = 2.4;
+        ctx.fillRect(cxTx - 52, 122, 104, 74); ctx.strokeRect(cxTx - 52, 122, 104, 74);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '700 10px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+        ctx.fillText('AUTO-TX BANK', cxTx, 140);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(S.tapPct >= 100 ? 'BYPASS (DOL)' : `TAP = ${S.tapPct}%`, cxTx, 160);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '600 9px "Inter",sans-serif';
+        ctx.fillText('Click: Cycle 50/65/80/DOL', cxTx, 184);
+
+        drawContactorBox(ctx, cxRun, 160, 'K_RUN', S.tapPct >= 100 ? 'DOL FULL V' : `${S.tapPct}% REDUCED`, true, 'cycleTap');
+      } else {
+        const cxRot = busX1 + (busX2 - busX1) * 0.56;
+        const cxDc = busX1 + (busX2 - busX1) * 0.84;
+        // 3-Step Rotor Resistance Bank Block
+        S.hitBoxes.push({ id: 'stepRotor', x: cxRot - 56, y: 120, w: 112, h: 80 });
+        ctx.fillStyle = '#002430'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4;
+        ctx.fillRect(cxRot - 54, 122, 108, 74); ctx.strokeRect(cxRot - 54, 122, 108, 74);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 10px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+        ctx.fillText('ROTOR R_ext BANK', cxRot, 140);
+        ctx.fillStyle = S.rotorStep === 3 ? '#34d399' : '#38bdf8';
+        ctx.fillText(`STEP ${S.rotorStep}/3 (${m.rext.toFixed(2)} ohm)`, cxRot, 160);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '600 9px "Inter",sans-serif';
+        ctx.fillText('Click: Short Rotor Step', cxRot, 184);
+
+        drawContactorBox(ctx, cxDc, 160, 'K_DC BRAKE', m.kdc ? `${S.dcVolts}V DC INJECT` : 'STANDBY OFF', m.kdc, 'toggleDC');
+      }
+
+      // Live Animated 3-Phase Induction Motor (Right Side + Bottom Power Bay)
+      const mx = W - 92, my = 154, mr = 54;
+      ctx.fillStyle = '#0f2d3b'; ctx.strokeStyle = m.kdc ? '#fbbf24' : m.k1 ? '#34d399' : '#64748b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Rotating Rotor Squirrel-Cage Bars & Shaft Index Needle
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(S.shaftAngle);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      for (let b = 0; b < 8; b++) {
+        const a = (b * Math.PI) / 4;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); ctx.lineTo(Math.cos(a) * 40, Math.sin(a) * 40); ctx.stroke();
+      }
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(mr - 8, 0); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#f0fdfa'; ctx.font = '700 10.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`${Math.round(S.rpm)} RPM`, mx, my + mr + 18);
+      ctx.fillStyle = '#a5c7d3'; ctx.font = '600 9px "JetBrains Mono",monospace';
+      ctx.fillText(`${S.kw.toFixed(1)} kW`, mx, my + mr + 32);
+
+      // Interactive Power / Winding Terminal Strip Bay (Bottom 125 px of Canvas)
+      const sy = H - 134, sx = 52, sw = W - 104, sh = 114;
+      ctx.fillStyle = '#002430'; ctx.strokeStyle = m.faultActive ? '#f43f5e' : m.kdc ? '#fbbf24' : m.k1 ? '#34d399' : '#147491';
+      ctx.lineWidth = 1.6; ctx.fillRect(sx, sy, sw, sh); ctx.strokeRect(sx, sy, sw, sh);
+
+      ctx.fillStyle = m.faultActive ? '#fda4af' : m.kdc ? '#fbbf24' : '#34d399';
+      ctx.font = '700 10.5px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+      ctx.fillText(m.warnMsg, sx + 14, sy + 22);
+
+      // Draw 6-Stud Stator Winding Block (U1 V1 W1 <-> W2 U2 V2) showing live Star vs Delta vs DC links!
+      const tx0 = sx + 60, ty1 = sy + 52, ty2 = sy + 88, sp = 56;
+      const topLbl = ['U1', 'V1', 'W1'], botLbl = ['W2', 'U2', 'V2'];
+      // Star bridge bar (when k2 closed) OR Delta diagonal straps (when k3 closed)
+      if (S.pillar === 'star_delta' && m.k2) {
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(tx0, ty2); ctx.lineTo(tx0 + sp * 2, ty2); ctx.stroke();
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 9px "JetBrains Mono",monospace';
+        ctx.fillText('STAR WYE BRIDGE (W2-U2-V2 SHORTED)', tx0 + sp * 2 + 28, ty2 + 4);
+      } else if (m.k3 || (S.pillar !== 'star_delta' && m.k1)) {
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4;
+        [0, 1, 2].forEach(k => { ctx.beginPath(); ctx.moveTo(tx0 + k * sp, ty1); ctx.lineTo(tx0 + k * sp, ty2); ctx.stroke(); });
+        ctx.fillStyle = '#34d399'; ctx.font = '700 9px "JetBrains Mono",monospace';
+        ctx.fillText(S.pillar === 'star_delta' ? 'DELTA LINKS (U1-W2, V1-U2, W1-V2 CLOSED)' : '415V STATOR EXCITATION ACTIVE', tx0 + sp * 2 + 28, (ty1 + ty2) / 2 + 4);
+      } else if (m.kdc) {
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(tx0, ty1); ctx.lineTo(tx0 + sp, ty1); ctx.stroke();
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 9px "JetBrains Mono",monospace';
+        ctx.fillText(`+${S.dcVolts}V DC INJECTION ACROSS U1-V1 STATIONARY POLE`, tx0 + sp * 2 + 28, (ty1 + ty2) / 2 + 4);
+      }
+      [0, 1, 2].forEach(k => {
+        const px = tx0 + k * sp;
+        [ty1, ty2].forEach((py, row) => {
+          ctx.fillStyle = '#eab308'; ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e2f1f6'; ctx.font = '700 9px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+          ctx.fillText(row === 0 ? topLbl[k] : botLbl[k], px, row === 0 ? py - 11 : py + 17);
+        });
+      });
+
+      // Top-Left CAD HUD Banner
+      ctx.fillStyle = 'rgba(0, 32, 42, 0.94)';
+      ctx.strokeStyle = m.faultActive ? '#f43f5e' : m.kdc ? '#fbbf24' : '#34d399';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(14, 10, 428, 46, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = m.faultActive ? '#fda4af' : '#38bdf8';
+      ctx.font = '700 10.2px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`${S.kw.toFixed(1)} kW / 415V · I_fl=${m.ifl.toFixed(2)} A · DOL=${m.idol.toFixed(2)} A · Speed=${Math.round(S.rpm)} RPM`, 24, 29);
+      ctx.fillStyle = m.faultActive ? '#fda4af' : '#a5c7d3';
+      ctx.fillText(`Mode: ${S.stateMode} · Timer=${S.tSet.toFixed(1)}s · I_start=${m.startLineA.toFixed(2)} A`, 24, 46);
+
+      ctx.restore();
+    }
+
+    function drawPlotCanvas() {
+      const cv = $('plot-canvas');
+      if (!cv || !cv.width) return;
+      const ctx = cv.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const W = cv.width / dpr, H = cv.height / dpr;
+      const m = solveMachine();
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#00161d';
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 54, padR = 16, padT = 22, padB = 26;
+      const pw = W - padL - padR, ph = H - padT - padB;
+
+      ctx.strokeStyle = 'rgba(56,189,248,0.1)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ph * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      }
+
+      if (S.plotType === 'transient') {
+        const yMax = m.idol * 1.12;
+        // Transition dashed line
+        if (S.pillar === 'star_delta') {
+          const tx = padL + clamp(S.tSet / 12.0, 0.05, 0.95) * pw;
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24';
+          ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, padT + ph); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fbbf24'; ctx.font = '700 9px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+          ctx.fillText(`Y->Δ ${S.tSet.toFixed(1)}s`, tx, padT + 10);
+        }
+
+        // Current Curve I(t) (Cyan)
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const t = i * 0.1;
+          let curr = m.ifl;
+          if (S.pillar === 'star_delta') {
+            if (t < S.tSet) curr = m.istar * (0.4 + 0.6 * Math.exp(-t / 1.5));
+            else curr = m.ifl + m.ifl * m.deltaSpikePct * Math.exp(-(t - S.tSet) / 0.8);
+          } else if (S.pillar === 'auto_tx') {
+            curr = m.ifl + Math.max(0, m.iauto - m.ifl) * Math.exp(-t / 1.8);
+          } else {
+            curr = m.ifl + Math.max(0, m.irotor - m.ifl) * Math.exp(-t / 2.2);
+          }
+          const x = padL + (t / 12.0) * pw;
+          const y = padT + ph - clamp(curr / yMax, 0, 1) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Rotor Speed Curve RPM (Emerald)
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const t = i * 0.1;
+          let spFrac = 1.0 - Math.exp(-t / 1.9);
+          if (S.pillar === 'star_delta') spFrac = t < S.tSet ? 0.82 * (1 - Math.exp(-t / 2.0)) : 0.82 + 0.18 * (1 - Math.exp(-(t - S.tSet) / 1.1));
+          if (S.stateMode === 'DC_BRAKE') spFrac *= Math.exp(-Math.max(0, t - 6.0) / 0.7);
+          const x = padL + (t / 12.0) * pw;
+          const y = padT + ph - clamp(spFrac * 0.92, 0, 1) * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Live Operating Time Dot
+        const tDot = clamp(S.tRun, 0, 12.0);
+        const dotX = padL + (tDot / 12.0) * pw;
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.arc(dotX, padT + ph - clamp(S.rpm / 1500, 0, 1) * ph * 0.92, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#38bdf8'; ctx.font = '700 9px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`I_max ${Math.round(m.idol)}A`, 4, padT + 10);
+        ctx.fillStyle = '#34d399'; ctx.fillText('Speed 1450 RPM', padL + 8, padT + 22);
+      } else if (S.plotType === 'tslip') {
+        // Kloss Torque-Slip T(s) Curves comparing Standard Cage vs Rotor Resistance Steps
+        const x2 = 1.35;
+        [[0.25, '#38bdf8', 'Running R2=0.25'], [0.25 + m.rext, '#fbbf24', `Active R_tot=${(0.25 + m.rext).toFixed(2)}`]].forEach(([rt, col, lbl], li) => {
+          ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let k = 0; k <= 80; k++) {
+            const s = 1.0 - k / 80; // s = 1 at standstill left -> s = 0 synchronous right
+            const trq = (3.0 * s * rt) / (rt * rt + s * s * x2 * x2);
+            const x = padL + (k / 80) * pw;
+            const y = padT + ph - clamp(trq / 1.4, 0, 1) * ph;
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = col; ctx.font = '700 9px "JetBrains Mono",monospace'; ctx.textAlign = 'left';
+          ctx.fillText(lbl, padL + 8, padT + 14 + li * 13);
+        });
+        ctx.fillStyle = '#94a3b8'; ctx.fillText('Standstill (s=1)', padL, padT + ph + 15);
+        ctx.textAlign = 'right'; ctx.fillText('Synch (s=0)', W - padR, padT + ph + 15);
+      } else {
+        // Side-by-Side Inrush Method Bar Chart (DOL vs Star-Delta vs Auto-Tx 65% vs Rotor)
+        const bars = [
+          { lbl: 'DOL Full', amp: m.idol, col: '#f43f5e' },
+          { lbl: 'Auto-Tx 65%', amp: m.idol * 0.4225, col: '#fbbf24' },
+          { lbl: 'Star-Delta', amp: m.istar, col: '#38bdf8' },
+          { lbl: 'Rotor Rext', amp: S.pillar === 'slip_brake' ? m.irotor : clamp(m.idol / (1 + 1.35 * 2.15), m.ifl * 1.15, m.idol), col: '#34d399' }
+        ];
+        const bw = pw / bars.length - 16;
+        bars.forEach((b, idx) => {
+          const x = padL + idx * (pw / bars.length) + 8;
+          const bh = clamp((b.amp / m.idol) * (ph - 22), 6, ph - 22);
+          const y = padT + ph - bh;
+          ctx.fillStyle = b.col; ctx.fillRect(x, y, bw, bh);
+          ctx.fillStyle = '#f0fdfa'; ctx.font = '700 9.5px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
+          ctx.fillText(`${b.amp.toFixed(1)} A`, x + bw / 2, y - 5);
+          ctx.fillStyle = '#a5c7d3'; ctx.fillText(b.lbl, x + bw / 2, padT + ph + 14);
+        });
+      }
+      ctx.restore();
+    }
+
+    function updateUI() {
+      const m = solveMachine();
+      const doneCnt = S.passedLabs.size;
+      const pct = Math.round((doneCnt / LABS.length) * 100);
+      const rank = doneCnt >= 9 ? 'Senior Machine Drives Eng' : doneCnt >= 5 ? 'Motor Control Specialist' : doneCnt >= 2 ? 'Starter Technician' : 'Apprentice';
+      $('hdr-progress').textContent = `Completed Starter Labs: ${doneCnt} / ${LABS.length} · Rank: ${rank}`;
+      $('lab-score-text').textContent = `Score: ${pct}% · ${doneCnt} / ${LABS.length} Cleared`;
+      $('sim-top-badge').textContent = `${S.kw.toFixed(1)} kW / 415V · ${S.stateMode} · Ifl=${m.ifl.toFixed(2)} A`;
+      $('plot-tag').textContent = S.pillar === 'star_delta' ? `Istar = ${m.istar.toFixed(2)} A (1/3 DOL)` : S.pillar === 'auto_tx' ? `Tap ${S.tapPct}% -> ${m.iauto.toFixed(1)} A` : `Step ${S.rotorStep}/3 · ${Math.round(S.rpm)} RPM`;
+
+      const banner = $('status-banner');
+      banner.className = 'status-banner' + (m.warnLvl === 'danger' ? ' danger' : m.warnLvl === 'warn' ? ' warn' : '');
+      $('banner-tag').textContent = S.stateMode === 'DELTA' ? 'DELTA RUNNING' : S.stateMode === 'STAR' ? 'STAR PHASE' : S.stateMode === 'DC_BRAKE' ? 'DC BRAKING' : S.stateMode;
+      $('banner-msg').textContent = m.warnMsg;
+
+      $('metrics-grid').innerHTML = [
+        { k: 'Operating State', v: S.stateMode === 'DELTA' ? 'DELTA (Full 415V Line)' : S.stateMode === 'STAR' ? 'STAR (V/sqrt(3) Start)' : S.stateMode === 'DC_BRAKE' ? `DC BRAKE (${S.dcVolts}V DC)` : S.stateMode, cls: m.faultActive ? 'bad' : 'ok' },
+        { k: 'Starting Line Current', v: S.pillar === 'star_delta' ? `${m.istar.toFixed(2)} A (1/3 of DOL)` : `${m.startLineA.toFixed(2)} A`, cls: m.faultActive ? 'bad' : '' },
+        { k: 'DOL Inrush vs Full-Load I_fl', v: `${m.idol.toFixed(2)} A (Ifl=${m.ifl.toFixed(2)} A)`, cls: '' },
+        { k: 'Starting Torque (% DOL)', v: m.startTorquePct, cls: 'ok' },
+        { k: 'Transition Timer / Rotor Step', v: S.pillar === 'star_delta' ? `${S.tSet.toFixed(1)} s (${S.tRun >= S.tSet ? 'Switched Delta' : 'Counting Star'})` : S.pillar === 'auto_tx' ? `Tap ${S.tapPct}% (x^2=${(Math.pow(S.tapPct/100,2)*100).toFixed(1)}%)` : `Step ${S.rotorStep}/3 (${m.rext.toFixed(2)} ohm)`, cls: S.tSet < 3.0 ? 'bad' : '' },
+        { k: 'Contactors (K1/K2/K3/Kdc)', v: `K1:${m.k1?1:0} · K2:${m.k2?1:0} · K3:${m.k3?1:0} · Kdc:${m.kdc?1:0}`, cls: m.kdc ? 'warn' : 'ok' }
+      ].map(c => `<div class="m-card"><span class="k">${c.k}</span><span class="v ${c.cls}">${c.v}</span></div>`).join('');
+
+      if (window.katex) {
+        if (S.pillar === 'star_delta') {
+          $('quick-katex').innerHTML = '<div class="k-title">Star-Delta Reduced Inrush Law</div><div id="qk-w"></div>';
+          katex.render(`I_{\\text{star}}=\\frac{${m.idol.toFixed(2)}}{3}=${m.istar.toFixed(2)}\\text{ A},\\quad T_{\\text{star}}=\\frac{1}{3}T_{\\text{DOL}}`, $('qk-w'), { throwOnError: false });
+          katex.render(`I_{\\text{FL}}=\\frac{${S.kw.toFixed(1)}\\times 10^3}{\\sqrt{3}\\cdot 415\\cdot 0.86\\cdot 0.90}=${m.ifl.toFixed(2)}\\text{ A}`, $('full-katex'), { throwOnError: false });
+        } else if (S.pillar === 'auto_tx') {
+          $('quick-katex').innerHTML = '<div class="k-title">Auto-Transformer Square Law</div><div id="qk-w"></div>';
+          katex.render(`I_{\\text{line}}=(${(S.tapPct/100).toFixed(2)})^2\\cdot ${m.idol.toFixed(1)}=${m.iauto.toFixed(2)}\\text{ A}`, $('qk-w'), { throwOnError: false });
+          katex.render(`T_{\\text{start}}=x^2\\,T_{\\text{DOL}}=${m.tAutoPct.toFixed(1)}\\%`, $('full-katex'), { throwOnError: false });
+        } else {
+          $('quick-katex').innerHTML = '<div class="k-title">Slip-Ring &amp; Dynamic DC Braking</div><div id="qk-w"></div>';
+          katex.render(`R_{\\text{ext}}=${m.rext.toFixed(2)}\\;\\Omega\\implies I_{\\text{start}}=${m.irotor.toFixed(1)}\\text{ A},\\quad N=${Math.round(S.rpm)}\\text{ RPM}`, $('qk-w'), { throwOnError: false });
+          katex.render(`V_{\\text{DC}}=${S.dcVolts}\\text{ V},\\quad K_{\\text{dc}}=${m.kdc ? 1 : 0}\\;(${m.kdc ? 'Braking' : 'Standby'})`, $('full-katex'), { throwOnError: false });
+        }
+      }
+
+      const curLab = LABS[S.activeLabIdx];
+      const checks = curLab.checks(m);
+      const allPass = checks.every(c => c.ok);
+      if (allPass) S.passedLabs.add(S.activeLabIdx);
+      $('lab-track-badge').textContent = curLab.track;
+      $('lab-title').textContent = curLab.title;
+      $('lab-brief').textContent = curLab.brief;
+      $('lab-checks').innerHTML = checks.map(c => `<div class="check-item ${c.ok ? 'pass' : ''}"><span>${c.ok ? 'PASS' : 'TODO'}</span><span>${c.txt}</span></div>`).join('');
+      $('lab-status').textContent = allPass ? curLab.note : 'Adjust starter controls or use Auto-Solve Demo to pass all checks.';
+      $('lab-status').style.color = allPass ? '#34d399' : '#fbbf24';
+      $('lab-list').innerHTML = LABS.map((_, i) => `<button class="lab-btn ${i === S.activeLabIdx ? 'active' : ''} ${S.passedLabs.has(i) ? 'done' : ''}" data-li="${i}" type="button">${i + 1}${S.passedLabs.has(i) ? ' OK' : ''}</button>`).join('');
+      $('lab-list').querySelectorAll('[data-li]').forEach(b => b.onclick = () => { S.activeLabIdx = Number(b.dataset.li); LABS[S.activeLabIdx].load(); });
+
+      $('ledger-body').innerHTML = [
+        ['Motor Power & Full-Load I_fl', `${S.kw.toFixed(1)} kW · ${m.ifl.toFixed(2)} A`, '415 V / 50 Hz', 'PASS'],
+        ['DOL Inrush / Star Current', `${m.idol.toFixed(2)} A / ${m.istar.toFixed(2)} A`, '1/3 DOL Ratio', m.faultActive ? 'TRAP' : 'PASS'],
+        ['Contactor State (K1+K2/K3)', `K1:${m.k1?1:0} K2:${m.k2?1:0} K3:${m.k3?1:0}`, 'Interlocked Lock', !(m.k2 && m.k3) ? 'PASS' : 'FAULT'],
+        ['Auto-Tx Tap / Slip-Ring Rext', `${S.tapPct}% / Step ${S.rotorStep}`, 'Feeder Code', m.faultActive ? 'WARN' : 'PASS'],
+        ['DC Injection Brake (K_dc)', `${m.kdc ? S.dcVolts + 'V ACTIVE' : 'OFF'} · ${Math.round(S.rpm)} RPM`, 'Zero-Coast Hold', 'PASS']
+      ].map(r => `<tr><td class="num">${r[0]}</td><td class="num">${r[1]}</td><td>${r[2]}</td><td style="color:${r[3]==='PASS'?'#34d399':'#f43f5e'};font-weight:700;">${r[3]}</td></tr>`).join('');
+
+      drawMainCanvas();
+      drawPlotCanvas();
+    }
+
+    function renderTrayAndPresets() {
+      const tray = $('canvas-tray'), pre = $('presets-row');
+      if (S.pillar === 'star_delta') {
+        tray.innerHTML = `
+          <button class="btn sm ok active" id="tr-star-run" type="button">Star -> Delta Cycle</button>
+          <button class="btn sm" id="tr-hold-star" type="button">Hold Star (K1+K2)</button>
+          <button class="btn sm" id="tr-hold-delta" type="button">Delta Run (K1+K3)</button>
+        `;
+        pre.innerHTML = `<span class="preset-lbl">Star-Delta Presets:</span>
+          <button class="btn sm" id="pre-sd-22" type="button">22 kW 6.0s Delta (V1)</button>
+          <button class="btn sm" id="pre-sd-y" type="button">22 kW Star Phase (79.09 A)</button>
+          <button class="btn sm" id="pre-sd-early" type="button">Premature 1.5s Trap</button>`;
+        $('tr-star-run').onclick = () => triggerStartSequence();
+        $('tr-hold-star').onclick = () => { S.tRun = 2.0; S.tSet = 6.0; S.rpm = 720; S.stateMode = 'STAR'; updateUI(); };
+        $('tr-hold-delta').onclick = () => { S.tRun = 8.5; S.tSet = 6.0; S.rpm = 1450; S.stateMode = 'DELTA'; updateUI(); };
+        $('pre-sd-22').onclick = () => { S.kw = 22.0; S.tSet = 6.0; S.tRun = 8.5; S.rpm = 1450; S.stateMode = 'DELTA'; renderTrayAndPresets(); updateUI(); };
+        $('pre-sd-y').onclick = () => { S.kw = 22.0; S.tSet = 6.0; S.tRun = 2.0; S.rpm = 720; S.stateMode = 'STAR'; updateUI(); };
+        $('pre-sd-early').onclick = () => { S.kw = 22.0; S.tSet = 1.5; S.tRun = 8.0; S.rpm = 1450; S.stateMode = 'DELTA'; renderTrayAndPresets(); updateUI(); };
+      } else if (S.pillar === 'auto_tx') {
+        tray.innerHTML = `
+          <button class="btn sm ${S.tapPct===50?'primary':''}" id="tap-50" type="button">50% Tap</button>
+          <button class="btn sm ${S.tapPct===65?'primary':''}" id="tap-65" type="button">65% Tap (Optimal)</button>
+          <button class="btn sm ${S.tapPct===80?'primary':''}" id="tap-80" type="button">80% Tap</button>
+          <button class="btn sm ${S.tapPct===100?'danger':''}" id="tap-dol" type="button">100% DOL Full V</button>
+        `;
+        pre.innerHTML = `<span class="preset-lbl">DOL vs Auto-Tx:</span>
+          <button class="btn sm" id="pre-at-65" type="button">22 kW 65% Tap (99.18 A)</button>
+          <button class="btn sm" id="pre-at-dol22" type="button">22 kW DOL Trap (234.8 A)</button>
+          <button class="btn sm" id="pre-at-dol3" type="button">3.7 kW Pump DOL PASS</button>`;
+        $('tap-50').onclick = () => { S.tapPct = 50; S.stateMode = 'AUTO_TAP'; renderTrayAndPresets(); updateUI(); };
+        $('tap-65').onclick = () => { S.tapPct = 65; S.stateMode = 'AUTO_TAP'; renderTrayAndPresets(); updateUI(); };
+        $('tap-80').onclick = () => { S.tapPct = 80; S.stateMode = 'AUTO_TAP'; renderTrayAndPresets(); updateUI(); };
+        $('tap-dol').onclick = () => { S.tapPct = 100; S.stateMode = 'DOL'; renderTrayAndPresets(); updateUI(); };
+        $('pre-at-65').onclick = () => { S.kw = 22.0; S.tapPct = 65; S.stateMode = 'AUTO_TAP'; S.rpm = 1450; renderTrayAndPresets(); updateUI(); };
+        $('pre-at-dol22').onclick = () => { S.kw = 22.0; S.tapPct = 100; S.stateMode = 'DOL'; S.rpm = 1450; renderTrayAndPresets(); updateUI(); };
+        $('pre-at-dol3').onclick = () => { S.kw = 3.7; S.tapPct = 100; S.stateMode = 'DOL'; S.rpm = 1450; renderTrayAndPresets(); updateUI(); };
+      } else {
+        tray.innerHTML = `
+          <button class="btn sm ${S.rotorStep===0?'primary':''}" id="st-0" type="button">Step 0 (Max R_ext)</button>
+          <button class="btn sm ${S.rotorStep===1?'primary':''}" id="st-1" type="button">Step 1</button>
+          <button class="btn sm ${S.rotorStep===2?'primary':''}" id="st-2" type="button">Step 2</button>
+          <button class="btn sm ${S.rotorStep===3?'primary':''}" id="st-3" type="button">Step 3 (Shorted)</button>
+        `;
+        pre.innerHTML = `<span class="preset-lbl">Rotor &amp; Braking:</span>
+          <button class="btn sm" id="pre-sr-0" type="button">High-Torque Step 0 Start</button>
+          <button class="btn sm" id="pre-sr-3" type="button">Shorted Running (1450 RPM)</button>
+          <button class="btn sm" id="pre-sr-dc" type="button">Dynamic DC Brake (36V)</button>`;
+        [0, 1, 2, 3].forEach(k => {
+          $('st-' + k).onclick = () => { S.rotorStep = k; S.stateMode = 'ROTOR_STEP'; if (S.rpm < 300) S.rpm = 600; renderTrayAndPresets(); updateUI(); };
+        });
+        $('pre-sr-0').onclick = () => { S.kw = 22.0; S.rotorStep = 0; S.stateMode = 'ROTOR_STEP'; S.rpm = 480; renderTrayAndPresets(); updateUI(); };
+        $('pre-sr-3').onclick = () => { S.kw = 22.0; S.rotorStep = 3; S.stateMode = 'ROTOR_STEP'; S.rpm = 1450; renderTrayAndPresets(); updateUI(); };
+        $('pre-sr-dc').onclick = () => { S.kw = 22.0; S.dcVolts = 36; triggerDynamicBrake(); S.rpm = 0; renderTrayAndPresets(); updateUI(); };
+      }
+
+      $('param-controls').innerHTML = `
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>3-Phase Motor Power Rating (kW)</span><span class="val" id="val-kw">${S.kw.toFixed(1)} kW</span></div>
+          <input id="sl-kw" type="range" min="3.7" max="110" step="0.5" value="${S.kw}">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>Star-Delta Transition Timer T1</span><span class="val" id="val-tset">${S.tSet.toFixed(1)} s</span></div>
+          <input id="sl-tset" type="range" min="1.5" max="12.0" step="0.5" value="${S.tSet}">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-top"><span>DC Injection Braking Voltage</span><span class="val" id="val-dc">${S.dcVolts} V DC</span></div>
+          <input id="sl-dc" type="range" min="12" max="48" step="6" value="${S.dcVolts}">
+        </div>
+      `;
+      $('sl-kw').oninput = e => { S.kw = Number(e.target.value); $('val-kw').textContent = `${S.kw.toFixed(1)} kW`; updateUI(); };
+      $('sl-tset').oninput = e => { S.tSet = Number(e.target.value); $('val-tset').textContent = `${S.tSet.toFixed(1)} s`; updateUI(); };
+      $('sl-dc').oninput = e => { S.dcVolts = Number(e.target.value); $('val-dc').textContent = `${S.dcVolts} V DC`; updateUI(); };
+    }
+
+    function setPillar(p) {
+      S.pillar = p;
+      document.querySelectorAll('.pillar-pill[data-pillar]').forEach(b => b.classList.toggle('active', b.dataset.pillar === p));
+      if (p === 'slip_brake') setPlotType('tslip');
+      else if (p === 'auto_tx') setPlotType('inrush');
+      else setPlotType('transient');
+      S.cad.view = p === 'auto_tx' ? 'autotransformer-motor' : p === 'slip_brake' ? 'slipring-braking' : 'star-delta-panel';
+      document.querySelectorAll('[data-cad]').forEach(b => b.classList.toggle('active', b.dataset.cad === S.cad.view));
+      renderTrayAndPresets();
+      updateUI();
+    }
+
+    function setPlotType(pt) {
+      S.plotType = pt;
+      document.querySelectorAll('[data-plot]').forEach(b => b.classList.toggle('active', b.dataset.plot === pt));
+      drawPlotCanvas();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+     * HIGH-PRECISION INKWORKS V2 3D ELECTROMECHANICAL HARDWARE CAD ASSEMBLIES
+     * ═══════════════════════════════════════════════════════════════════════ */
+    function mkChamferBlock(T, w, h, d, bev = 0.04) {
+      const s = new T.Shape();
+      const hw = w / 2 - bev, hh = h / 2 - bev;
+      s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.02, d - bev * 2), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2 });
+      g.center();
+      return g;
+    }
+
+    function mkDinRail(T, len = 6.2) {
+      const pts = [[-0.40, -0.02], [-0.40, 0.04], [-0.25, 0.04], [-0.23, 0.18], [0.23, 0.18], [0.25, 0.04], [0.40, 0.04], [0.40, -0.02], [0.20, -0.02], [0.18, 0.12], [-0.18, 0.12], [-0.20, -0.02]];
+      const s = new T.Shape();
+      pts.forEach((p, i) => i === 0 ? s.moveTo(p[0], p[1]) : s.lineTo(p[0], p[1]));
+      s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
+      g.translate(0, 0, -len / 2);
+      g.rotateY(Math.PI / 2);
+      return g;
+    }
+
+    function buildContactorUnit(kit, T, ghostRoot, worldPos, hasArmatureSpring = true) {
+      const g = new T.Group();
+      g.position.set(worldPos[0], worldPos[1], worldPos[2]);
+      g.add(kit.part(mkChamferBlock(T, 1.38, 1.25, 1.05, 0.04), kit.M.dark, { edges: 24 }));
+      const hood = kit.ghost(new T.BoxGeometry(1.30, 1.18, 0.22), 26);
+      hood.position.set(worldPos[0], worldPos[1], worldPos[2] + 0.56);
+      ghostRoot.add(hood);
+      // 3 copper top/bottom power terminals
+      [-0.40, 0, 0.40].forEach(px => {
+        const t1 = kit.part(new T.BoxGeometry(0.22, 0.22, 0.34), kit.M.copper, { edges: 20 });
+        t1.position.set(px, 0.54, 0.24); g.add(t1);
+        const b1 = kit.part(new T.BoxGeometry(0.22, 0.22, 0.34), kit.M.copper, { edges: 20 });
+        b1.position.set(px, -0.54, 0.24); g.add(b1);
+      });
+      const arm = new T.Group(); arm.position.set(0, 0, 0.34);
+      arm.add(kit.part(new T.BoxGeometry(1.06, 0.38, 0.20), kit.M.ceramic, { edges: 22 }));
+      [-0.40, 0, 0.40].forEach(px => {
+        const br = kit.part(new T.BoxGeometry(0.24, 0.08, 0.26), kit.M.brass, { edges: 22 });
+        br.position.set(px, 0, 0.05); arm.add(br);
+      });
+      g.add(arm);
+      let spL = null, spR = null;
+      if (hasArmatureSpring) {
+        spL = kit.part(kit.springGeometry(0.075, 5, 0.016, 0.36), kit.M.alloy, { edges: 45 });
+        spL.rotation.x = Math.PI / 2; spL.position.set(-0.48, 0, 0.04); g.add(spL);
+        spR = kit.part(kit.springGeometry(0.075, 5, 0.016, 0.36), kit.M.alloy, { edges: 45 });
+        spR.rotation.x = Math.PI / 2; spR.position.set(0.48, 0, 0.04); g.add(spR);
+      }
+      return { grp: g, hood, arm, spL, spR };
+    }
+
+    function buildStarDelta3dSpec() {
+      return {
+        id: 'star-delta-panel',
+        fig: 'Fig. 01',
+        title: 'Interlocked Star-Delta K1/K2/K3 Contactor Cabinet & 6-Terminal Box',
+        caption: 'Mechanical Rocker Interlock K2/K3 · Star-Delta Timer T1 · 6-Stud U1-V1-W1 / W2-U2-V2 Motor Box',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0, 0.35, 0], dir: [4.8, 3.3, 8.8], dist: 10.0, minDist: 4, maxDist: 24 },
+        instances: { label: 'Contactor Steps', short: 'Y-D', offsets: [0] },
+        phases: [
+          { name: 'Star Startup (K1 + K2)', nick: 'Star Y', key: 'STAR', color: 'amber', text: 'Main K1 and Star K2 close while mechanical rocker bar blocks Delta K3, reducing I_start to 79.09 A.' },
+          { name: 'Dead-Time Break (50 ms)', nick: 'Switch', key: 'GAP', color: 'red', text: 'Timer T1 opens Star bridge K2 first so arc chutes extinguish before closing line-to-line Delta bridges.' },
+          { name: 'Delta Running (K1 + K3)', nick: 'Delta', key: 'DELTA', color: 'green', text: 'Full 415 V line voltage locks onto U1-W2, V1-U2, W1-V2 links for rated 1450 RPM torque.' }
+        ],
+        actions: [
+          { key: 'mode', label: S.stateMode === 'STAR' ? 'Mode: STAR Y' : 'Mode: DELTA', active: S.stateMode === 'DELTA', onClick(btn) { S.stateMode = S.stateMode === 'STAR' ? 'DELTA' : 'STAR'; S.tRun = S.stateMode === 'STAR' ? 2.0 : 8.5; btn.textContent = S.stateMode === 'STAR' ? 'Mode: STAR Y' : 'Mode: DELTA'; btn.classList.toggle('on', S.stateMode === 'DELTA'); updateUI(); } },
+          { key: 'explode', label: 'Explode Hoods', active: S.cad.explode, onClick(btn) { S.cad.explode = !S.cad.explode; btn.classList.toggle('on', S.cad.explode); } }
+        ],
+        readouts: () => {
+          const m = solveMachine();
+          return [
+            { label: 'Active Link', value: S.stateMode, cls: 'on' },
+            { label: 'Inrush', value: `${m.istar.toFixed(1)} A`, cls: 'on' },
+            { label: 'K1/K2/K3', value: `${m.k1?1:0}/${m.k2?1:0}/${m.k3?1:0}`, cls: '' },
+            { label: 'Timer T1', value: `${S.tSet.toFixed(1)} s`, cls: 'on' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostG = new T.Group(), streamG = new T.Group();
+          const plate = kit.part(mkChamferBlock(T, 6.8, 4.3, 0.14, 0.04), kit.M.dark, { edges: 24 });
+          plate.position.set(0, 0.35, -1.05); root.add(plate);
+
+          const railTop = kit.part(mkDinRail(T, 6.2), kit.M.alloy, { edges: 20 });
+          railTop.rotation.x = -Math.PI / 2; railTop.position.set(0, 1.25, -0.92); root.add(railTop);
+          const railBot = kit.part(mkDinRail(T, 6.2), kit.M.alloy, { edges: 20 });
+          railBot.rotation.x = -Math.PI / 2; railBot.position.set(0, -0.78, -0.92); root.add(railBot);
+
+          // K1 Main (-2.15), K2 Star (-0.30), K3 Delta (+1.55) on Top DIN Rail + Mechanical Interlock Bar!
+          const k1Obj = buildContactorUnit(kit, T, ghostG, [-2.15, 1.25, -0.35], true);
+          const k2Obj = buildContactorUnit(kit, T, ghostG, [-0.30, 1.25, -0.35], true);
+          const k3Obj = buildContactorUnit(kit, T, ghostG, [1.55, 1.25, -0.35], true);
+          root.add(k1Obj.grp); root.add(k2Obj.grp); root.add(k3Obj.grp);
+
+          // Mechanical Interlock Rocker Arm between K2 & K3
+          const mechPivot = kit.part(new T.CylinderGeometry(0.10, 0.10, 0.16, 12), kit.M.brass, { edges: 22 });
+          mechPivot.rotation.x = Math.PI / 2; mechPivot.position.set(0.625, 1.25, -0.05); root.add(mechPivot);
+          const rockerArm = kit.part(new T.BoxGeometry(1.15, 0.14, 0.12), kit.toon(0xfbbf24), { edges: 22 });
+          rockerArm.position.set(0.625, 1.25, 0.02); root.add(rockerArm);
+
+          // Timer Relay T1 (+2.85, top rail)
+          const timerBox = new T.Group(); timerBox.position.set(2.82, 1.25, -0.40);
+          timerBox.add(kit.part(mkChamferBlock(T, 0.72, 1.22, 0.92, 0.04), kit.M.steel, { edges: 24 }));
+          const tDial = kit.part(new T.CylinderGeometry(0.18, 0.18, 0.12, 16), kit.M.brass, { edges: 22 });
+          tDial.rotation.x = Math.PI / 2; tDial.position.set(0, 0.16, 0.46); timerBox.add(tDial);
+          const tDialPin = kit.markLine(0.16, 0.01); tDialPin.position.set(0, 0.16, 0.54); timerBox.add(tDialPin);
+          root.add(timerBox);
+
+          // Lower Rail: 6-Stud Motor Terminal Block (U1-V1-W1 / W2-U2-V2) with Copper Star Busbar
+          const tBox = new T.Group(); tBox.position.set(0.0, -0.78, -0.35);
+          tBox.add(kit.part(mkChamferBlock(T, 3.4, 1.28, 0.92, 0.04), kit.M.steel, { edges: 24 }));
+          const tBoxCover = kit.ghost(new T.BoxGeometry(3.25, 1.18, 0.24), 26);
+          tBoxCover.position.set(0.0, -0.78, -0.35 + 0.56); ghostG.add(tBoxCover);
+          [-0.95, 0, 0.95].forEach(px => {
+            [0.32, -0.32].forEach(py => {
+              const stud = kit.part(new T.CylinderGeometry(0.12, 0.12, 0.24, 6), kit.M.brass, { edges: 22 });
+              stud.rotation.x = Math.PI / 2; stud.position.set(px, py, 0.42); tBox.add(stud);
+            });
+          });
+          // Horizontal Star Wye bridge bar + 3 vertical Delta straps
+          const starBus = kit.part(new T.BoxGeometry(2.25, 0.14, 0.14), kit.toon(0xfbbf24), { edges: 20 });
+          starBus.position.set(0, -0.32, 0.50); tBox.add(starBus);
+          const deltaStraps = [];
+          [-0.95, 0, 0.95].forEach(px => {
+            const st = kit.part(new T.BoxGeometry(0.16, 0.78, 0.14), kit.M.copper, { edges: 20 });
+            st.position.set(px, 0, 0.50); tBox.add(st); deltaStraps.push(st);
+          });
+          root.add(tBox); root.add(ghostG);
+
+          // Current Flow Streams (415V K1 -> K2 Star / K3 Delta -> Terminal Block)
+          const sFeed = kit.stream([[-2.15, 2.05, -0.1], [-2.15, 0.45, -0.1], [-0.95, -0.25, 0.08], [0, -0.25, 0.08]], 0x38bdf8, { count: 18, size: 0.18, parent: streamG });
+          const sBridge = kit.stream([[-0.30, 1.0, 0.1], [1.55, 1.0, 0.1], [0.95, -0.35, 0.1]], 0x10b981, { count: 16, size: 0.18, parent: streamG });
+          root.add(streamG);
+
+          return {
+            root,
+            pose(theta, dTheta) {
+              const expZ = S.cad.explode ? 0.80 : 0;
+              k1Obj.hood.position.z = -0.35 + 0.56 + expZ;
+              k2Obj.hood.position.z = -0.35 + 0.56 + expZ;
+              k3Obj.hood.position.z = -0.35 + 0.56 + expZ;
+              tBoxCover.position.z = -0.35 + 0.56 + expZ;
+
+              const isStar = S.stateMode === 'STAR' || (theta < 160 && S.mode === '3d');
+              k1Obj.arm.position.z = 0.18; k1Obj.spL.scale.y = 0.58; k1Obj.spR.scale.y = 0.58;
+              k2Obj.arm.position.z = isStar ? 0.18 : 0.36; k2Obj.spL.scale.y = isStar ? 0.58 : 1.0; k2Obj.spR.scale.y = isStar ? 0.58 : 1.0;
+              k3Obj.arm.position.z = isStar ? 0.36 : 0.18; k3Obj.spL.scale.y = isStar ? 1.0 : 0.58; k3Obj.spR.scale.y = isStar ? 1.0 : 0.58;
+              rockerArm.rotation.z = isStar ? -0.18 : 0.18;
+              starBus.visible = isStar;
+              deltaStraps.forEach(s => s.visible = !isStar);
+              tDialPin.rotation.z = -(theta * Math.PI) / 180;
+              sFeed.advance(dTheta / 120); sBridge.advance(dTheta / 120);
+            },
+            callouts: [
+              { n: 1, name: 'Main Contactor K1 (Line L1-L3)', desc: 'Energizes fixed stator ends U1, V1, W1 cleanly during both Star and Delta phases.', at: v => k1Obj.grp.localToWorld(v.set(0, 0.55, 0.45)) },
+              { n: 2, name: 'Star Contactor K2 & Mechanical Rocker', desc: 'Tilted interlock bar prevents simultaneous closure with Delta K3.', at: v => k2Obj.grp.localToWorld(v.set(0, -0.12, 0.45)) },
+              { n: 3, name: 'Delta Contactor K3', desc: 'Applies full 415 V across phase coils once motor reaches 80% speed.', at: v => k3Obj.grp.localToWorld(v.set(0, 0.25, 0.45)) },
+              { n: 4, name: 'Star-Delta Timer Relay T1', desc: 'Electronic time delay knob controlling transition (default 6.0 s).', at: v => timerBox.localToWorld(v.set(0, 0.25, 0.48)) },
+              { n: 5, name: '6-Stud Motor Terminal Block', desc: 'Brass hex studs switching W2-U2-V2 between Wye Bar and Delta Straps.', at: v => tBox.localToWorld(v.set(0.95, 0.25, 0.50)) }
+            ],
+            clickables: [
+              { obj: k2Obj.arm, label: 'Switch to STAR Phase', onClick() { S.stateMode = 'STAR'; S.tRun = 2.0; updateUI(); } },
+              { obj: k3Obj.arm, label: 'Switch to DELTA Phase', onClick() { S.stateMode = 'DELTA'; S.tRun = 8.5; updateUI(); } },
+              { obj: tBox, label: 'Cycle Terminal Mode', onClick() { S.stateMode = S.stateMode === 'STAR' ? 'DELTA' : 'STAR'; updateUI(); } }
+            ],
+            setGhost(show) { ghostG.visible = show; },
+            setStreams(show) { streamG.visible = show; }
+          };
+        }
+      };
+    }
+
+    function buildAutoTransformer3dSpec() {
+      return {
+        id: 'autotransformer-motor',
+        fig: 'Fig. 02',
+        title: '3-Limb Korndorfer Auto-Transformer Core (50/65/80% Taps) & TEFC Motor',
+        caption: 'Laminated E-Core Yoke · 3 Copper Tap Windings · Cutaway Stator & Aluminum Rotor · 8-Blade Fan',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0.3, 0.2, 0], dir: [5.5, 3.8, 8.6], dist: 10.6, minDist: 4.5, maxDist: 24 },
+        instances: { label: 'Tap Ratio', short: 'Tap', offsets: [0] },
+        phases: [
+          { name: 'Tap Excitation (x = 50/65/80%)', nick: 'Tap Step', key: 'TAP', color: 'blue', text: 'Auto-transformer reduces motor voltage to x*415V, scaling line current strictly as x^2 * I_DOL.' },
+          { name: 'Korndorfer Transition', nick: 'Closed-Trans', key: 'KORN', color: 'amber', text: 'Neutral star contactor opens momentarily keeping motor series-connected without torque drop.' },
+          { name: 'Full 415 V Run (Bypass)', nick: 'Run Line', key: 'RUN', color: 'green', text: 'Bypass contactor feeds 415V directly to TEFC stator while Squirrel-Cage Rotor spins cleanly at 1450 RPM.' }
+        ],
+        actions: [],
+        readouts: () => {
+          const m = solveMachine();
+          return [
+            { label: 'Active Tap', value: `${S.tapPct}%`, cls: 'on' },
+            { label: 'Line I_start', value: `${m.iauto.toFixed(1)} A`, cls: 'on' },
+            { label: 'Motor RPM', value: `${Math.round(S.rpm)}`, cls: 'on' },
+            { label: 'Rating', value: `${S.kw.toFixed(0)} kW`, cls: '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostG = new T.Group(), streamG = new T.Group();
+
+          // Steel Mounting Skid Base
+          const skid = kit.part(mkChamferBlock(T, 6.8, 0.22, 3.0, 0.04), kit.M.dark, { edges: 24 });
+          skid.position.set(0.2, -1.05, 0); root.add(skid);
+
+          // Left Half: 3-Limb Laminated Steel Auto-Transformer Core (x = -1.65)
+          const txGrp = new T.Group(); txGrp.position.set(-1.75, -0.05, 0);
+          // Bottom & Top Yokes + 3 Vertical Limbs
+          const botYoke = kit.part(mkChamferBlock(T, 2.75, 0.34, 0.85, 0.03), kit.M.steel, { edges: 24 });
+          botYoke.position.set(0, -0.78, 0); txGrp.add(botYoke);
+          const topYoke = kit.part(mkChamferBlock(T, 2.75, 0.34, 0.85, 0.03), kit.M.steel, { edges: 24 });
+          topYoke.position.set(0, 0.88, 0); txGrp.add(topYoke);
+          const tapKnobs = [];
+          [-0.92, 0, 0.92].forEach((lx, idx) => {
+            const limb = kit.part(new T.BoxGeometry(0.46, 1.38, 0.72), kit.M.steel, { edges: 22 });
+            limb.position.set(lx, 0.05, 0); txGrp.add(limb);
+            const coil = kit.part(new T.CylinderGeometry(0.40, 0.40, 1.10, 18), kit.M.copper, { edges: 24 });
+            coil.position.set(lx, 0.05, 0); txGrp.add(coil);
+            // Protruding 50% / 65% / 80% Brass Tap Bus Studs along +Z
+            const tStud = kit.part(new T.CylinderGeometry(0.08, 0.08, 0.32, 8), kit.M.brass, { edges: 22 });
+            tStud.rotation.x = Math.PI / 2; tStud.position.set(lx, 0.40 - idx * 0.28, 0.48); txGrp.add(tStud);
+            tapKnobs.push(tStud);
+          });
+          // Dashed Ghost Oil/Air Guard Enclosure around Auto-Tx
+          const txHood = kit.ghost(new T.BoxGeometry(2.95, 2.15, 1.25), 26);
+          txHood.position.set(-1.75, 0.0, 0); ghostG.add(txHood);
+          root.add(txGrp);
+
+          // Right Half: Cutaway TEFC 3-Phase Squirrel-Cage Induction Motor (x = +1.85)
+          const mot = new T.Group(); mot.position.set(1.85, -0.05, 0);
+          // Machined Motor Stator Feet + Dashed Finned Frame Shell
+          const mFeet = kit.part(mkChamferBlock(T, 2.15, 0.24, 1.65, 0.03), kit.M.steel, { edges: 22 });
+          mFeet.position.set(0, -0.86, 0); mot.add(mFeet);
+          const mHousing = kit.ghost(new T.CylinderGeometry(0.95, 0.95, 2.05, 22), 26);
+          mHousing.rotation.z = Math.PI / 2; mHousing.position.set(1.85, -0.05, 0); ghostG.add(mHousing);
+          // Internal Slotted Lamination Stator Rings + Copper Overhang Windings
+          [-0.45, 0, 0.45].forEach(sx => {
+            const stRing = kit.part(new T.CylinderGeometry(0.84, 0.84, 0.32, 22), kit.M.steel, { edges: 26 });
+            stRing.rotation.z = Math.PI / 2; stRing.position.set(sx, 0, 0); mot.add(stRing);
+          });
+          [-0.78, 0.78].forEach(ox => {
+            const oh = kit.part(new T.TorusGeometry(0.68, 0.12, 10, 20), kit.M.copper, { edges: 28 });
+            oh.rotation.y = Math.PI / 2; oh.position.set(ox, 0, 0); mot.add(oh);
+          });
+          // Rotating Squirrel-Cage Rotor + Steel Drive Shaft + End Cooling Fan Impeller
+          const rotorGrp = new T.Group();
+          const rotorCore = kit.part(kit.xCyl(0.50, 1.25, 20), kit.M.alloy, { edges: 24 });
+          rotorGrp.add(rotorCore);
+          const shaft = kit.part(kit.xCyl(0.14, 2.85, 16), kit.M.ceramic, { edges: 22 });
+          rotorGrp.add(shaft);
+          const fan = kit.part(kit.gearGeometry(0.62, 10, 0.14, 0.14), kit.M.brass, { edges: 22 });
+          fan.rotation.y = Math.PI / 2; fan.position.set(-1.05, 0, 0); rotorGrp.add(fan);
+          const rMark = kit.markLine(0.52, 0.05); rMark.position.set(0.66, 0, 0); rotorGrp.add(rMark);
+          mot.add(rotorGrp);
+          root.add(mot); root.add(ghostG);
+
+          // Live Reduced-Voltage Feed Stream (Auto-Tx Taps -> Motor Stator Terminal Box)
+          const sTapFeed = kit.stream([[-1.75, 0.45, 0.55], [-0.45, 0.45, 0.55], [0.45, 0.65, 0.35], [1.85, 0.85, 0.0]], 0x38bdf8, { count: 20, size: 0.18, parent: streamG });
+          root.add(streamG);
+
+          return {
+            root,
+            pose(theta, dTheta) {
+              const spin = (theta * Math.PI) / 180;
+              rotorGrp.rotation.x = S.rpm > 20 ? spin * 2.5 : 0;
+              sTapFeed.advance(dTheta / 120);
+            },
+            callouts: [
+              { n: 1, name: '3-Limb Laminated Transformer Core', desc: 'Grain-oriented silicon steel core minimizing magnetizing hysteresis loss.', at: v => topYoke.localToWorld(v.set(0, 0.18, 0.3)) },
+              { n: 2, name: '50% / 65% / 80% Brass Tap Terminations', desc: 'Click any tap stud to shift Korndorfer ratio x and observe I_line = x^2 * I_DOL.', at: v => tapKnobs[1].localToWorld(v.set(0, 0, 0.25)) },
+              { n: 3, name: 'TEFC Stator Core & Copper Overhangs', desc: 'Heavy-gauge copper end turns inside ghost cooling-fin casing.', at: v => mot.localToWorld(v.set(-0.78, 0.72, 0)) },
+              { n: 4, name: 'Squirrel-Cage Rotor & 10-Blade Fan', desc: 'Die-cast aluminum rotor & axial fan spinning cleanly at 1450 RPM.', at: v => rotorGrp.localToWorld(v.set(1.25, 0.12, 0)) }
+            ],
+            clickables: [
+              { obj: txGrp, label: 'Cycle Auto-Tx Tap 50/65/80%', onClick() { const arr = [50, 65, 80, 100]; S.tapPct = arr[(arr.indexOf(S.tapPct) + 1) % arr.length]; S.stateMode = S.tapPct >= 100 ? 'DOL' : 'AUTO_TAP'; updateUI(); } },
+              { obj: rotorGrp, label: 'Toggle Motor Start', onClick() { triggerStartSequence(); } }
+            ],
+            setGhost(show) { ghostG.visible = show; },
+            setStreams(show) { streamG.visible = show; }
+          };
+        }
+      };
+    }
+
+    function buildSlipRing3dSpec() {
+      return {
+        id: 'slipring-braking',
+        fig: 'Fig. 03',
+        title: 'Slip-Ring Wound-Rotor Motor, 3-Step Grid Resistor Bank & DC Brake Rig',
+        caption: '3 Concentric Brass Slip Rings · Spring Carbon Brushes · Cast-Iron Grid Bank · Dynamic DC Brake',
+        cycle: 360,
+        speeds: [1, 12, 60],
+        defaultSlow: 12,
+        view: { target: [0.1, 0.25, 0], dir: [5.4, 4.2, 8.2], dist: 10.4, minDist: 4.5, maxDist: 24 },
+        instances: { label: 'Rotor Steps', short: 'Step', offsets: [0] },
+        phases: [
+          { name: 'Step 0 (Max R_ext = 1.35 ohm)', nick: 'Max Torque', key: 'R0', color: 'amber', text: 'All 3 grid banks connected via brass slip rings pull peak breakaway torque straight to s = 1.' },
+          { name: 'Steps 1-2 Progressive Cutout', nick: 'Accel', key: 'ACC', color: 'blue', text: 'Secondary contactors progressively short out cast-iron resistor banks as motor picks up speed.' },
+          { name: 'Step 3 Shorted / DC Braking', nick: 'Run/Brake', key: 'BRK', color: 'green', text: 'Rings shorted cleanly for low-slip running or Kdc injects stationary DC flux to arrest shaft.' }
+        ],
+        actions: [
+          { key: 'brake', label: S.stateMode === 'DC_BRAKE' ? 'DC Brake: ON' : 'DC Brake: OFF', active: S.stateMode === 'DC_BRAKE', onClick(btn) { if (S.stateMode === 'DC_BRAKE') { S.stateMode = 'ROTOR_STEP'; S.rpm = 1450; } else { triggerDynamicBrake(); S.rpm = 0; } btn.textContent = S.stateMode === 'DC_BRAKE' ? 'DC Brake: ON' : 'DC Brake: OFF'; btn.classList.toggle('on', S.stateMode === 'DC_BRAKE'); updateUI(); } }
+        ],
+        readouts: () => {
+          const m = solveMachine();
+          return [
+            { label: 'Rotor Step', value: `${S.rotorStep} / 3`, cls: 'on' },
+            { label: 'R_ext', value: `${m.rext.toFixed(2)} ohm`, cls: '' },
+            { label: 'Torque %', value: `${m.tRotorPct}%`, cls: 'on' },
+            { label: 'DC Brake', value: m.kdc ? `${S.dcVolts}V ON` : 'OFF', cls: m.kdc ? 'on' : '' }
+          ];
+        },
+        build(kit) {
+          const T = kit.THREE, root = new T.Group(), ghostG = new T.Group(), streamG = new T.Group();
+          const base = kit.part(mkChamferBlock(T, 7.0, 0.22, 3.1, 0.04), kit.M.dark, { edges: 24 });
+          base.position.set(0, -1.05, 0); root.add(base);
+
+          // Left Side: Open Wound-Rotor Machine + 3 Brass Slip Rings & Carbon Brush Rigging (x = -1.75)
+          const wMot = new T.Group(); wMot.position.set(-1.75, -0.05, 0);
+          const statorShroud = kit.ghost(new T.CylinderGeometry(0.92, 0.92, 1.55, 22), 26);
+          statorShroud.rotation.z = Math.PI / 2; statorShroud.position.set(-2.05, -0.05, 0); ghostG.add(statorShroud);
+          const woundCore = kit.part(kit.xCyl(0.52, 1.15, 20), kit.M.copper, { edges: 24 });
+          woundCore.position.set(-0.30, 0, 0); wMot.add(woundCore);
+
+          const rotShaft = new T.Group();
+          const sBar = kit.part(kit.xCyl(0.14, 3.05, 16), kit.M.ceramic, { edges: 22 });
+          sBar.position.set(0.25, 0, 0); rotShaft.add(sBar);
+          // 3 Precision Concentric Brass Slip Rings (K, L, M) on Exposed +X Shaft Tail
+          [0.65, 0.98, 1.31].forEach(rx => {
+            const ring = kit.part(kit.xCyl(0.32, 0.18, 22), kit.M.brass, { edges: 22 });
+            ring.position.set(rx, 0, 0); rotShaft.add(ring);
+            const rMark = kit.markLine(0.30, 0.04); rMark.position.set(rx + 0.10, 0, 0); rotShaft.add(rMark);
+          });
+          wMot.add(rotShaft);
+
+          // Spring-Loaded Carbon Brush Holders mounted above Slip Rings
+          [0.65, 0.98, 1.31].forEach(rx => {
+            const brush = kit.part(new T.BoxGeometry(0.14, 0.28, 0.14), kit.M.dark, { edges: 20 });
+            brush.position.set(rx, 0.44, 0); wMot.add(brush);
+            const sp = kit.part(kit.springGeometry(0.06, 4, 0.014, 0.24), kit.M.alloy, { edges: 45 });
+            sp.position.set(rx, 0.56, 0); wMot.add(sp);
+          });
+          root.add(wMot);
+
+          // Right Side: Open-Frame 3-Step Cast-Iron Rotor Grid Resistor Bank + Shorting Contactors (x = +1.85)
+          const rBank = new T.Group(); rBank.position.set(1.85, -0.10, 0);
+          const rBot = kit.part(mkChamferBlock(T, 2.38, 0.16, 1.48, 0.03), kit.M.steel, { edges: 22 });
+          rBot.position.set(0, -0.76, 0); rBank.add(rBot);
+          const rTop = kit.part(mkChamferBlock(T, 2.38, 0.14, 1.48, 0.03), kit.M.steel, { edges: 22 });
+          rTop.position.set(0, 0.78, 0); rBank.add(rTop);
+          [[-1.08, -0.64], [1.08, -0.64], [-1.08, 0.64], [1.08, 0.64]].forEach(([px, pz]) => {
+            const post = kit.part(new T.BoxGeometry(0.12, 1.48, 0.12), kit.M.alloy, { edges: 20 });
+            post.position.set(px, 0.01, pz); rBank.add(post);
+          });
+          const gridMesh = kit.ghost(new T.BoxGeometry(2.42, 1.72, 1.52), 26);
+          gridMesh.position.set(1.85, -0.10, 0); ghostG.add(gridMesh);
+          const gridCoils = [], shortSw = [];
+          [-0.66, 0, 0.66].forEach(gx => {
+            const gStack = kit.part(new T.BoxGeometry(0.46, 1.15, 0.96), kit.toon(0xf59e0b), { edges: 24 });
+            gStack.position.set(gx, 0.08, 0); rBank.add(gStack); gridCoils.push(gStack);
+            const stepSw = kit.part(new T.BoxGeometry(0.36, 0.24, 0.24), kit.M.copper, { edges: 20 });
+            stepSw.position.set(gx, -0.60, 0.68); rBank.add(stepSw); shortSw.push(stepSw);
+          });
+          root.add(rBank); root.add(ghostG);
+
+          // DC Injection Brake Rectifier Bridge + Kdc Contactor Front Center (x = +0.10, z = +1.05)
+          const dcUnit = new T.Group(); dcUnit.position.set(0.05, -0.52, 1.05);
+          dcUnit.add(kit.part(mkChamferBlock(T, 1.05, 0.72, 0.55, 0.03), kit.M.dark, { edges: 22 }));
+          const dcLed = kit.part(new T.BoxGeometry(0.28, 0.14, 0.08), kit.toon(0xf43f5e), { edges: 35 });
+          dcLed.position.set(0, 0.18, 0.28); dcUnit.add(dcLed);
+          root.add(dcUnit);
+
+          // Rotor Current Feed Harness (Slip Rings K/L/M -> Resistor Bank R1/R2/R3)
+          const sRot = kit.stream([[-0.75, 0.45, 0], [0.25, 0.65, 0], [1.25, 0.65, 0], [1.85, 0.25, 0]], 0xf59e0b, { count: 18, size: 0.18, parent: streamG });
+          root.add(streamG);
+
+          return {
+            root,
+            pose(theta, dTheta) {
+              const spin = (theta * Math.PI) / 180;
+              rotShaft.rotation.x = (S.stateMode === 'DC_BRAKE' || S.rpm < 20) ? 0 : spin * 2.2;
+              gridCoils.forEach((gc, idx) => { gc.visible = true; shortSw[idx].position.y = idx < S.rotorStep ? -0.42 : -0.62; });
+              sRot.advance(dTheta / 120);
+            },
+            callouts: [
+              { n: 1, name: '3 Brass Slip Rings (K, L, M)', desc: 'Concentric rotor collector rings with spring-loaded carbon brushes.', at: v => wMot.localToWorld(v.set(0.98, 0.58, 0)) },
+              { n: 2, name: 'Wound-Rotor Copper Windings', desc: 'Star-connected 3-phase rotor phase coils rotating inside stator.', at: v => woundCore.localToWorld(v.set(0, 0.55, 0)) },
+              { n: 3, name: '3-Step Cast-Iron Resistor Bank', desc: 'Grid resistance banks R1..R3 shorted cleanly by secondary contactors.', at: v => rBank.localToWorld(v.set(0, 0.65, 0)) },
+              { n: 4, name: 'Dynamic DC Injection Brake Unit', desc: 'Applies 24-48V DC stator brake field on demand down to 0 RPM.', at: v => dcUnit.localToWorld(v.set(0, 0.28, 0.25)) }
+            ],
+            clickables: [
+              { obj: rBank, label: 'Advance Rotor Step (0-3)', onClick() { S.rotorStep = (S.rotorStep + 1) % 4; S.stateMode = 'ROTOR_STEP'; updateUI(); } },
+              { obj: dcUnit, label: 'Toggle DC Injection Brake', onClick() { if (S.stateMode === 'DC_BRAKE') { S.stateMode = 'ROTOR_STEP'; S.rpm = 1450; } else { triggerDynamicBrake(); S.rpm = 0; } updateUI(); } }
+            ],
+            setGhost(show) { ghostG.visible = show; },
+            setStreams(show) { streamG.visible = show; }
+          };
+        }
+      };
+    }
+
+    function mountCadView(id) {
+      S.cad.view = id;
+      document.querySelectorAll('[data-cad]').forEach(b => b.classList.toggle('active', b.dataset.cad === id));
+      if (!S.cad.viewer) return;
+      const spec = id === 'autotransformer-motor' ? buildAutoTransformer3dSpec() : id === 'slipring-braking' ? buildSlipRing3dSpec() : buildStarDelta3dSpec();
+      S.cad.viewer.mountMechanism(spec);
+    }
+
+    function init3DViewer() {
+      if (S.cad.viewer || !window.InkworksV2) return;
+      S.cad.viewer = InkworksV2.createViewer($('cem-3d-stage'), {
+        defaultTheme: 'dark',
+        height: 440,
+        syncSource: () => ({ playing: S.cad.playing, angleDeg: S.cad.angle, speedScale: 1, simState: S }),
+        onAngleChange: deg => { S.cad.angle = deg; },
+        onPlayChange: p => { S.cad.playing = p; }
+      });
+      mountCadView(S.cad.view);
+    }
+
+    /* ── Canvas Navigation ── */
+    function initCanvasInteraction() {
+      const cv = $('cem-canvas');
+      function canvasPos(ev) {
+        const r = cv.getBoundingClientRect();
+        return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: r.width, h: r.height };
+      }
+      function toWorld(px, py, w, h) {
+        return { wx: (px - (w / 2 + S.cam.x)) / S.cam.z + w / 2, wy: (py - (h / 2 + S.cam.y)) / S.cam.z + h / 2 };
+      }
+      cv.addEventListener('pointerdown', ev => {
+        if (ev.button !== 0 && ev.button !== 1) return;
+        const p = canvasPos(ev);
+        S.cam.drag = true; S.cam.lx = p.x; S.cam.ly = p.y; S.cam.downX = p.x; S.cam.downY = p.y; S.cam.moved = false;
+        cv.setPointerCapture(ev.pointerId); cv.classList.add('dragging');
+      });
+      cv.addEventListener('pointermove', ev => {
+        const p = canvasPos(ev);
+        if (S.cam.drag) {
+          const dx = p.x - S.cam.lx, dy = p.y - S.cam.ly;
+          S.cam.lx = p.x; S.cam.ly = p.y;
+          if (Math.hypot(p.x - S.cam.downX, p.y - S.cam.downY) > 5) S.cam.moved = true;
+          S.cam.x += dx; S.cam.y += dy;
+          drawMainCanvas(); return;
+        }
+        const { wx, wy } = toWorld(p.x, p.y, p.w, p.h);
+        const over = S.hitBoxes.some(h => wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h);
+        cv.classList.toggle('pointer', over);
+      });
+      cv.addEventListener('pointerup', ev => {
+        if (!S.cam.drag) return;
+        S.cam.drag = false; cv.classList.remove('dragging');
+        if (!S.cam.moved && ev.button === 0) {
+          const p = canvasPos(ev);
+          const { wx, wy } = toWorld(p.x, p.y, p.w, p.h);
+          const hit = S.hitBoxes.find(h => wx >= h.x && wx <= h.x + h.w && wy >= h.y && wy <= h.y + h.h);
+          if (hit) {
+            if (hit.id === 'k1Toggle') { S.stateMode = S.stateMode === 'STOPPED' ? 'DELTA' : 'STOPPED'; playClack(S.stateMode !== 'STOPPED'); updateUI(); }
+            else if (hit.id === 'forceStar') { S.stateMode = 'STAR'; S.tRun = 2.0; playClack(true); updateUI(); }
+            else if (hit.id === 'forceDelta') { S.stateMode = 'DELTA'; S.tRun = Math.max(S.tSet + 0.5, 6.5); playClack(true); updateUI(); }
+            else if (hit.id === 'cycleTap') { const a = [50, 65, 80, 100]; S.tapPct = a[(a.indexOf(S.tapPct) + 1) % a.length]; S.stateMode = S.tapPct >= 100 ? 'DOL' : 'AUTO_TAP'; renderTrayAndPresets(); updateUI(); }
+            else if (hit.id === 'stepRotor') { S.rotorStep = (S.rotorStep + 1) % 4; S.stateMode = 'ROTOR_STEP'; renderTrayAndPresets(); updateUI(); }
+            else if (hit.id === 'toggleDC') { if (S.stateMode === 'DC_BRAKE') triggerStartSequence(); else triggerDynamicBrake(); }
+          }
+        }
+      });
+      cv.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const p = canvasPos(ev);
+        const f = ev.deltaY < 0 ? 1.12 : 0.89;
+        const nz = clamp(S.cam.z * f, 0.4, 3.0);
+        const s = nz / S.cam.z;
+        S.cam.x = (p.x - p.w / 2) - s * (p.x - p.w / 2 - S.cam.x);
+        S.cam.y = (p.y - p.h / 2) - s * (p.y - p.h / 2 - S.cam.y);
+        S.cam.z = nz;
+        $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`;
+        drawMainCanvas();
+      }, { passive: false });
+      $('cam-in').onclick = () => { S.cam.z = clamp(S.cam.z * 1.15, 0.4, 3.0); $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`; drawMainCanvas(); };
+      $('cam-out').onclick = () => { S.cam.z = clamp(S.cam.z * 0.87, 0.4, 3.0); $('cam-zoom-lbl').textContent = `${Math.round(S.cam.z * 100)}%`; drawMainCanvas(); };
+      $('cam-1to1').onclick = () => { S.cam.x = 0; S.cam.y = 0; S.cam.z = 1.0; $('cam-zoom-lbl').textContent = '100%'; drawMainCanvas(); };
+      $('cam-fit').onclick = () => { S.cam.x = 0; S.cam.y = 0; S.cam.z = 0.94; $('cam-zoom-lbl').textContent = '94%'; drawMainCanvas(); };
+      $('cam-grid').onclick = () => { S.cam.grid = !S.cam.grid; $('cam-grid').classList.toggle('active', S.cam.grid); drawMainCanvas(); };
+      $('btn-fullscreen').onclick = toggleFullscreen;
+
+      window.addEventListener('keydown', ev => {
+        if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+        if (ev.key === 'f' || ev.key === 'F') toggleFullscreen();
+        else if (ev.key === 'Escape' && $('canvas-card').classList.contains('is-fullscreen')) toggleFullscreen();
+        else if (ev.key === '0') $('cam-1to1').click();
+        else if (ev.key === 'g' || ev.key === 'G') $('cam-grid').click();
+      });
+    }
+
+    function toggleFullscreen() {
+      const fs = !$('canvas-card').classList.contains('is-fullscreen');
+      $('canvas-card').classList.toggle('is-fullscreen', fs);
+      document.body.classList.toggle('is-canvas-fullscreen', fs);
+      $('btn-fullscreen').textContent = fs ? 'Exit Fullscreen' : 'Fullscreen';
+      resizeCanvases();
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [['cem-canvas', '.canvas-stage'], ['plot-canvas', '.plot-card']].forEach(([cid]) => {
+        const cv = $(cid);
+        if (!cv) return;
+        const r = cv.parentElement.getBoundingClientRect();
+        const cw = Math.max(200, Math.floor(cid === 'cem-canvas' ? r.width : r.width - 18));
+        const ch = Math.max(180, Math.floor(cid === 'cem-canvas' ? r.height : 220));
+        cv.width = cw * dpr; cv.height = ch * dpr;
+      });
+      drawMainCanvas();
+      drawPlotCanvas();
+    }
+
+    let qIdx = 0, qScore = 0;
+    function renderQuiz() {
+      const item = QUIZ[qIdx];
+      $('q-num').textContent = `Question ${qIdx + 1} / ${QUIZ.length}`;
+      $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+      $('q-prompt').textContent = item.q;
+      $('q-exp').classList.remove('show'); $('q-exp').textContent = '';
+      $('btn-q-next').disabled = true;
+      $('btn-q-next').textContent = qIdx === QUIZ.length - 1 ? 'Finish & Certify' : 'Next Question ->';
+      $('q-opts').innerHTML = item.opts.map((o, i) => `<button class="q-opt" data-qi="${i}" type="button">${String.fromCharCode(65 + i)}. ${o}</button>`).join('');
+      $('q-opts').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+        const pick = Number(b.dataset.qi);
+        $('q-opts').querySelectorAll('.q-opt').forEach(x => { x.disabled = true; if (Number(x.dataset.qi) === item.ans) x.classList.add('correct'); });
+        if (pick === item.ans) { qScore++; playChime(); } else { b.classList.add('wrong'); playTone(160, 0.08, 'sawtooth'); }
+        $('q-score-lbl').textContent = `Score: ${qScore} / ${QUIZ.length}`;
+        $('q-exp').textContent = `${pick === item.ans ? 'Correct' : 'Incorrect'}: ${item.exp}`;
+        $('q-exp').classList.add('show');
+        $('btn-q-next').disabled = false;
+      });
+    }
+
+    function setMode(m) {
+      S.mode = m;
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      $('panel-sim').classList.toggle('hidden', m !== 'simulate');
+      $('panel-3d').classList.toggle('hidden', m !== '3d');
+      $('panel-theory').classList.toggle('hidden', m !== 'theory');
+      $('panel-quiz').classList.toggle('hidden', m !== 'quiz');
+      if (m === '3d') {
+        init3DViewer();
+        mountCadView(S.cad.view);
+        setTimeout(() => { if (S.cad.viewer) S.cad.viewer.resize(); }, 60);
+      } else if (m === 'theory' && window.renderMathInElement) {
+        renderMathInElement($('panel-theory'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+        $('panel-theory').querySelectorAll('[data-tex]').forEach(el => katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false }));
+      } else if (m === 'simulate') {
+        resizeCanvases();
+      }
+    }
+
+    function downloadBlob(name, txt, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type: mime }));
+      a.download = name; a.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+      document.querySelectorAll('[data-pillar]').forEach(b => b.onclick = () => setPillar(b.dataset.pillar));
+      document.querySelectorAll('[data-cad]').forEach(b => b.onclick = () => mountCadView(b.dataset.cad));
+      document.querySelectorAll('[data-plot]').forEach(b => b.onclick = () => setPlotType(b.dataset.plot));
+      document.querySelectorAll('[data-rtab]').forEach(b => b.onclick = () => {
+        document.querySelectorAll('[data-rtab]').forEach(x => x.classList.toggle('active', x === b));
+        ['plots', 'params', 'katex'].forEach(t => $('rtab-' + t).classList.toggle('hidden', t !== b.dataset.rtab));
+        if (b.dataset.rtab === 'plots') drawPlotCanvas();
+      });
+
+      $('btn-start-motor').onclick = () => triggerStartSequence();
+      $('btn-dc-brake').onclick = () => triggerDynamicBrake();
+      $('btn-sfx').onclick = () => { S.sfx = !S.sfx; $('btn-sfx').classList.toggle('ok', S.sfx); $('btn-sfx').classList.toggle('active', S.sfx); $('sfx-lbl').textContent = S.sfx ? 'Sound FX: ON' : 'Sound FX: OFF'; };
+      $('btn-hum').onclick = () => { S.hum = !S.hum; $('btn-hum').classList.toggle('ok', S.hum); $('btn-hum').classList.toggle('active', S.hum); $('hum-lbl').textContent = S.hum ? 'Motor Hum: ON' : 'Motor Hum: OFF'; updateHumAudio(); };
+      $('btn-reset-all').onclick = () => { S.kw = 22.0; S.tSet = 6.0; S.tapPct = 65; S.rotorStep = 3; S.tRun = 8.5; S.rpm = 1450; S.stateMode = 'DELTA'; S.passedLabs.clear(); S.activeLabIdx = 0; setPillar('star_delta'); addLog('Reset 22.0 kW / 415V Star-Delta Baseline (79.09 A Star / 1450 RPM Delta).', 'ok'); };
+      $('btn-clear-log').onclick = () => { S.logs = []; $('console-log').innerHTML = ''; };
+
+      $('btn-lab-load').onclick = () => { LABS[S.activeLabIdx].load(); playTone(540, 0.04); };
+      $('btn-lab-fix').onclick = () => { LABS[S.activeLabIdx].fix(); playChime(); };
+      $('btn-lab-verify').onclick = () => { updateUI(); addLog(`Signed ${LABS[S.activeLabIdx].title}`, 'ok'); playChime(); };
+      $('btn-lab-prev').onclick = () => { S.activeLabIdx = (S.activeLabIdx + LABS.length - 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-lab-next').onclick = () => { S.activeLabIdx = (S.activeLabIdx + 1) % LABS.length; LABS[S.activeLabIdx].load(); };
+      $('btn-cad-sync').onclick = () => { mountCadView(S.cad.view); playTone(620, 0.05); };
+
+      $('btn-log-point').onclick = () => { const m = solveMachine(); addLog(`Logged ${S.kw.toFixed(1)} kW (${S.stateMode}): I_start=${m.startLineA.toFixed(2)} A, RPM=${Math.round(S.rpm)}`, 'ok'); playTone(640, 0.04); };
+      $('btn-exp-csv').onclick = () => { const m = solveMachine(); downloadBlob('cem_starter_spec.csv', `Param,Value,Unit\nPower,${S.kw},kW\nIfl,${m.ifl.toFixed(2)},A\nIdol,${m.idol.toFixed(2)},A\nIstar,${m.istar.toFixed(2)},A\nTap,${S.tapPct},%\nStep,${S.rotorStep},step\nSpeed,${Math.round(S.rpm)},RPM`, 'text/csv'); };
+      $('btn-exp-md').onclick = () => { const m = solveMachine(); downloadBlob('cem_starter_report.md', `# Control of Electrical Machines Audit\n- Rating: ${S.kw} kW / 415V (I_fl=${m.ifl.toFixed(2)} A)\n- DOL Inrush: ${m.idol.toFixed(2)} A | Star: ${m.istar.toFixed(2)} A\n- State: ${S.stateMode} (${Math.round(S.rpm)} RPM)`, 'text/markdown'); };
+
+      $('btn-q-restart').onclick = () => { qIdx = 0; qScore = 0; $('btn-q-next').disabled = true; renderQuiz(); };
+      $('btn-q-next').onclick = () => {
+        if (qIdx < QUIZ.length - 1) { qIdx++; renderQuiz(); }
+        else { $('q-prompt').textContent = `Certification Complete — Final Score: ${qScore} / ${QUIZ.length} (${Math.round((qScore / QUIZ.length) * 100)}%)`; $('q-opts').innerHTML = `<div class="status-banner"><span>EE/S6/CEM Machine Starters &amp; Braking Certified</span><span>PASS</span></div>`; $('btn-q-next').disabled = true; playChime(); }
+      };
+
+      window.addEventListener('resize', () => { resizeCanvases(); if (S.cad.viewer) S.cad.viewer.resize(); });
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => requestAnimationFrame(() => resizeCanvases())).observe($('canvas-card'));
+
+      initCanvasInteraction();
+      if (window.renderMathInElement) {
+        renderMathInElement(document.querySelector('.hero'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+      }
+      setPillar('star_delta');
+      renderQuiz();
+      resizeCanvases();
+      addLog('Initialized 22.0 kW / 415V Motor Control Lab (I_fl=39.54 A, DOL=237.26 A, Star=79.09 A).', 'ok');
+      updateUI();
+
+      // Continuous Rotor & Contactor Timing Animation Loop
+      let lastT = performance.now();
+      function loop(now) {
+        const dt = clamp((now - lastT) / 1000, 0.004, 0.05);
+        lastT = now;
+        if (S.stateMode === 'DC_BRAKE' || S.stateMode === 'STOPPED') {
+          const decel = S.stateMode === 'DC_BRAKE' ? (S.dcVolts * 22) : 140;
+          S.rpm = Math.max(0, S.rpm - decel * dt);
+        } else {
+          S.tRun += dt;
+          const prevMode = S.stateMode;
+          if (S.pillar === 'star_delta' && S.tRun >= S.tSet) S.stateMode = 'DELTA';
+          if (prevMode === 'STAR' && S.stateMode === 'DELTA') { playClack(true); addLog(`Timer T1 (${S.tSet.toFixed(1)}s) expired -> K2 open, K3 Delta latched!`, 'ok'); }
+          const tgtRpm = S.pillar === 'star_delta' && S.stateMode === 'STAR' ? 1200 : S.pillar === 'slip_brake' ? clamp(850 + S.rotorStep * 200, 850, 1450) : 1450;
+          S.rpm += (tgtRpm - S.rpm) * Math.min(1, dt * 1.4);
+        }
+        S.shaftAngle = (S.shaftAngle + (S.rpm / 60) * dt * 0.45) % (Math.PI * 2);
+        updateHumAudio();
+        if (S.mode === 'simulate') {
+          drawMainCanvas();
+          drawPlotCanvas();
+          if (Math.floor(S.tRun * 6) !== Math.floor((S.tRun - dt) * 6)) updateUI();
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
     });
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  animate();
-}
-
-drawStarter();
-</script>
+  })();
+  </script>
 </body>
 </html>
