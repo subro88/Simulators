@@ -87,6 +87,8 @@
       '.iv2-title{font-size:1rem;font-weight:700;color:var(--iv2-ink);margin:0}',
       '.iv2-cap{font:.73rem var(--iv2-mono);color:var(--iv2-muted)}',
       '.iv2-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
+      '.iv2-range-wrap{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;border:1px solid var(--iv2-border);background:var(--iv2-surface2);font:600 .68rem var(--iv2-mono);color:var(--iv2-ink)}',
+      '.iv2-range{width:64px;accent-color:var(--iv2-accent);cursor:pointer;margin:0}',
       '.iv2-btn{font:600 .72rem var(--iv2-mono);padding:5px 9px;border-radius:6px;border:1px solid var(--iv2-border);background:var(--iv2-surface2);color:var(--iv2-ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s}',
       '.iv2-btn:hover{border-color:var(--iv2-accent)}',
       '.iv2-btn.on{background:var(--iv2-accent);color:#001c24;border-color:var(--iv2-accent);font-weight:700}',
@@ -292,6 +294,7 @@
     var renderer = new T.WebGLRenderer({ canvas: el.canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
+    renderer.localClippingEnabled = true;
     if ('outputColorSpace' in renderer && T.SRGBColorSpace) {
       renderer.outputColorSpace = T.SRGBColorSpace;
     } else if ('outputEncoding' in renderer && T.sRGBEncoding) {
@@ -336,9 +339,26 @@
         polygonOffsetUnits: 1
       }, extra));
       if (typeof keyOrHex === 'string' && theme.materials[keyOrHex] != null) {
-        registeredToons.push({ mat: mat, token: keyOrHex });
+        mat._iv2Token = keyOrHex;
+        registeredToons.push({ mat: mat, token: keyOrHex, ephemeral: !!extra._ephemeral });
       }
       return mat;
+    }
+
+    function ensureUniqueMat(mesh) {
+      if (!mesh || !mesh.isMesh || !mesh.material) return;
+      var ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      var next = ms.map(function (m) {
+        if (!m || m._iv2Owned) return m;
+        var c = m.clone();
+        c._iv2Owned = true;
+        if (m._iv2Token && theme.materials[m._iv2Token] != null) {
+          c._iv2Token = m._iv2Token;
+          registeredToons.push({ mat: c, token: m._iv2Token, ephemeral: true });
+        }
+        return c;
+      });
+      mesh.material = Array.isArray(mesh.material) ? next : next[0];
     }
 
     var M = {
@@ -359,9 +379,31 @@
       var edges = partOpts.edges === undefined ? 30 : partOpts.edges;
       var outline = partOpts.outline === undefined ? true : partOpts.outline;
       var g = new T.Group();
-      g.add(new T.Mesh(geo, mat));
-      if (edges) g.add(new T.LineSegments(new T.EdgesGeometry(geo, edges), lineMat));
-      if (outline) g.add(new T.Mesh(geo, outlineMat));
+      if (partOpts.shell) g.userData.shell = true;
+      if (partOpts.stage != null) g.userData.stage = partOpts.stage;
+      if (partOpts.explode) g.userData.explode = partOpts.explode;
+      var solidMat = mat;
+      if ((partOpts.ownMat || partOpts.shell) && mat && typeof mat.clone === 'function' && !mat._iv2Owned) {
+        solidMat = mat.clone();
+        solidMat._iv2Owned = true;
+        if (mat._iv2Token && theme.materials[mat._iv2Token] != null) {
+          solidMat._iv2Token = mat._iv2Token;
+          registeredToons.push({ mat: solidMat, token: mat._iv2Token, ephemeral: true });
+        }
+      }
+      var mesh = new T.Mesh(geo, solidMat);
+      g.add(mesh);
+      var edgeSeg = null, outMesh = null;
+      if (edges) {
+        edgeSeg = new T.LineSegments(new T.EdgesGeometry(geo, edges), lineMat);
+        g.add(edgeSeg);
+      }
+      if (outline) {
+        outMesh = new T.Mesh(geo, outlineMat);
+        outMesh._iv2Outline = true;
+        g.add(outMesh);
+      }
+      g.userData._iv2Refs = { mesh: mesh, edges: edgeSeg, outline: outMesh };
       return g;
     }
 
@@ -527,11 +569,298 @@
       return sp;
     }
 
+    function rng(seed) {
+      var s = ((seed == null ? 1 : seed) >>> 0) || 1;
+      return function () {
+        s = (Math.imul ? Math.imul(s, 1664525) : (s * 1664525)) + 1013904223;
+        s = s >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function canvasTex(w, h, draw, texOpts) {
+      texOpts = texOpts || {};
+      var cv = document.createElement('canvas');
+      cv.width = w || 256; cv.height = h || 256;
+      if (typeof draw === 'function') draw(cv.getContext('2d'), cv.width, cv.height);
+      var tex = new T.CanvasTexture(cv);
+      if (texOpts.srgb !== false) {
+        if ('colorSpace' in tex && T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+        else if ('encoding' in tex && T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+      }
+      if (texOpts.repeat) {
+        tex.wrapS = tex.wrapT = T.RepeatWrapping;
+        tex.repeat.set(texOpts.repeat[0], texOpts.repeat[1]);
+      }
+      tex.anisotropy = texOpts.aniso || 4;
+      tex._iv2CanvasTex = true;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function place(x, y, z, angle, sx, sy, sz) {
+      var q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), angle || 0);
+      return new T.Matrix4().compose(
+        new T.Vector3(x || 0, y || 0, z || 0),
+        q,
+        new T.Vector3(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz)
+      );
+    }
+
+    function InstancedKit() {
+      if (!(this instanceof InstancedKit)) return new InstancedKit();
+      this.defs = {};
+      this.order = [];
+    }
+    InstancedKit.prototype.def = function (name, geo, mat, optsIK) {
+      if (!this.defs[name]) {
+        this.defs[name] = { geo: geo, mat: mat, mats: [], cols: [], opts: optsIK || {} };
+        this.order.push(name);
+      }
+      return this;
+    };
+    InstancedKit.prototype.add = function (name, matrix, color) {
+      var p = this.defs[name];
+      if (!p) throw new Error('InkworksV2 InstancedKit: undefined part ' + name);
+      p.mats.push(matrix);
+      if (color) p.cols.push(color);
+      return this;
+    };
+    InstancedKit.prototype.build = function (parent) {
+      var out = {};
+      for (var i = 0; i < this.order.length; i++) {
+        var name = this.order[i], p = this.defs[name];
+        if (!p.mats.length) continue;
+        var m = new T.InstancedMesh(p.geo, p.mat, p.mats.length);
+        for (var j = 0; j < p.mats.length; j++) m.setMatrixAt(j, p.mats[j]);
+        if (p.cols.length === p.mats.length && m.setColorAt) {
+          for (var c = 0; c < p.cols.length; c++) m.setColorAt(c, p.cols[c]);
+        }
+        m.name = name;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        if (typeof m.computeBoundingSphere === 'function') m.computeBoundingSphere();
+        if (parent) parent.add(m);
+        out[name] = m;
+      }
+      return out;
+    };
+
+    function lathe(points, segs) {
+      return new T.LatheGeometry(points.map(function (p) { return new T.Vector2(p[0], p[1]); }), segs || 24);
+    }
+
+    function arc(cx, cz, r, a0, a1, n) {
+      var pts = [], steps = n || 24;
+      for (var i = 0; i <= steps; i++) {
+        var a = a0 + (a1 - a0) * (i / steps);
+        pts.push([cx + Math.sin(a) * r, cz + Math.cos(a) * r]);
+      }
+      return pts;
+    }
+
+    function sweep(profile, path, swOpts) {
+      swOpts = swOpts || {};
+      var closed = !!swOpts.closed, y = swOpts.y || 0, s = swOpts.side == null ? 1 : swOpts.side, uvScale = swOpts.uvScale || 4;
+      var n = path.length;
+      function norm2(x, z) { var l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
+      if (closed && n >= 3) {
+        var area = 0;
+        for (var aIdx = 0; aIdx < n; aIdx++) {
+          var p0 = path[aIdx], p1 = path[(aIdx + 1) % n];
+          area += p0[0] * p1[1] - p1[0] * p0[1];
+        }
+        s = area > 0 ? -1 : 1;
+      }
+      var dirs = [];
+      for (var i = 0; i < n; i++) {
+        var prev = closed ? path[(i - 1 + n) % n] : path[Math.max(i - 1, 0)];
+        var next = closed ? path[(i + 1) % n] : path[Math.min(i + 1, n - 1)];
+        var cur = path[i];
+        var d0 = norm2(cur[0] - prev[0], cur[1] - prev[1]);
+        var d1 = norm2(next[0] - cur[0], next[1] - cur[1]);
+        var va = (i === 0 && !closed) ? d1 : d0;
+        var vb = (i === n - 1 && !closed) ? d0 : d1;
+        var n0 = [-va[1] * s, va[0] * s], n1 = [-vb[1] * s, vb[0] * s];
+        var m = norm2(n0[0] + n1[0], n0[1] + n1[1]);
+        var kMitre = 1 / Math.max(m[0] * n1[0] + m[1] * n1[1], 0.3);
+        dirs.push([m[0] * kMitre, m[1] * kMitre]);
+      }
+      var pos = [], idx = [], rings = closed ? n + 1 : n;
+      for (var k = 0; k < profile.length - 1; k++) {
+        var base = pos.length / 3;
+        for (var r = 0; r < rings; r++) {
+          var pi = r % n, px = path[pi][0], pz = path[pi][1], dx = dirs[pi][0], dz = dirs[pi][1];
+          var prA = profile[k], prB = profile[k + 1];
+          pos.push(px + dx * prA[0], y + prA[1], pz + dz * prA[0]);
+          pos.push(px + dx * prB[0], y + prB[1], pz + dz * prB[0]);
+        }
+        for (var rr = 0; rr < rings - 1; rr++) {
+          var aa = base + rr * 2, bb = aa + 1, cc = aa + 2, dd = aa + 3;
+          if (s > 0) idx.push(aa, cc, bb, bb, cc, dd); else idx.push(aa, bb, cc, bb, dd, cc);
+        }
+      }
+      var g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      var uv = [];
+      for (var u = 0; u < pos.length; u += 3) uv.push((pos[u] + pos[u + 2]) / uvScale, pos[u + 1] / uvScale);
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      return g;
+    }
+
+    function isShellNode(obj) {
+      for (var p = obj; p; p = p.parent) {
+        if (p.userData && p.userData.shell) return true;
+      }
+      return false;
+    }
+
+    function Exploder(rootObj, exOpts) {
+      if (!(this instanceof Exploder)) return new Exploder(rootObj, exOpts);
+      exOpts = exOpts || {};
+      this.root = rootObj;
+      this.parts = exOpts.parts || rootObj.children.slice();
+      rootObj.updateMatrixWorld(true);
+      var allBox = new T.Box3().setFromObject(rootObj);
+      var ctr = exOpts.center ? new T.Vector3(exOpts.center[0], exOpts.center[1], exOpts.center[2]) : allBox.getCenter(new T.Vector3());
+      var size = allBox.getSize(new T.Vector3()).length() || 2;
+      var axis = exOpts.axis ? new T.Vector3(exOpts.axis[0], exOpts.axis[1], exOpts.axis[2]).normalize() : null;
+      var spread = exOpts.spread == null ? 1 : exOpts.spread;
+      var stageSet = {}, tmpBox = new T.Box3(), tmpVec = new T.Vector3();
+      this.items = this.parts.map(function (p) {
+        var home = p.position.clone();
+        var off;
+        if (p.userData && p.userData.explode) {
+          off = new T.Vector3(p.userData.explode[0], p.userData.explode[1], p.userData.explode[2]);
+        } else {
+          var pc = tmpBox.setFromObject(p).getCenter(tmpVec).clone();
+          var d = pc.sub(ctr);
+          if (axis) d.copy(axis).multiplyScalar(d.dot(axis));
+          off = d.lengthSq() < 1e-8 ? new T.Vector3(0, size * 0.22, 0) : d.multiplyScalar(spread * 1.15);
+          if (p.parent) {
+            var pq = p.parent.getWorldQuaternion(new T.Quaternion()).invert();
+            off.applyQuaternion(pq);
+          }
+        }
+        var st = (p.userData && p.userData.stage != null) ? p.userData.stage : 0;
+        stageSet[st] = true;
+        return { p: p, home: home, off: off, stage: st };
+      });
+      this.stages = Object.keys(stageSet).map(Number).sort(function (a, b) { return a - b; });
+      this.t = 0;
+    }
+    Exploder.prototype.set = function (tVal) {
+      this.t = clamp01(tVal);
+      var n = this.stages.length, w = n > 1 ? 2 / (n + 1) : 1;
+      for (var i = 0; i < this.items.length; i++) {
+        var it = this.items[i];
+        var stIdx = this.stages.indexOf(it.stage);
+        var start = n > 1 ? (stIdx * w) * 0.5 : 0;
+        var k = smooth(start, start + w, this.t);
+        it.p.position.copy(it.home).addScaledVector(it.off, k);
+      }
+    };
+
+    function Xray(rootObj) {
+      if (!(this instanceof Xray)) return new Xray(rootObj);
+      var entries = [], outMeshes = [];
+      rootObj.traverse(function (o) {
+        if (o._iv2Outline && isShellNode(o)) { outMeshes.push(o); return; }
+        if (!o.isMesh || !isShellNode(o)) return;
+        ensureUniqueMat(o);
+        var ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(function (m) {
+          if (!entries.some(function (e) { return e.m === m; })) {
+            entries.push({ m: m, opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite });
+          }
+        });
+      });
+      this.entries = entries;
+      this.outMeshes = outMeshes;
+      this.on = false;
+    }
+    Xray.prototype.set = function (on, opacity) {
+      this.on = !!on;
+      var op = opacity == null ? 0.16 : opacity;
+      this.entries.forEach(function (e) {
+        e.m.transparent = on || e.transparent;
+        e.m.opacity = on ? op : e.opacity;
+        e.m.depthWrite = on ? false : e.depthWrite;
+        e.m.needsUpdate = true;
+      });
+      this.outMeshes.forEach(function (om) { om.visible = !on; });
+    };
+
+    function Section(rootObj, secOpts) {
+      if (!(this instanceof Section)) return new Section(rootObj, secOpts);
+      secOpts = secOpts || {};
+      var norm = secOpts.normal || [0, 0, -1];
+      this.plane = new T.Plane(new T.Vector3(norm[0], norm[1], norm[2]).normalize(), 1e6);
+      this.mats = [];
+      this.outMeshes = [];
+      var self = this;
+      rootObj.traverse(function (o) {
+        if (!isShellNode(o)) return;
+        if (o._iv2Outline) { self.outMeshes.push(o); return; }
+        if (o.isMesh) {
+          ensureUniqueMat(o);
+          var ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach(function (m) {
+            m.clippingPlanes = [self.plane];
+            m.clipShadows = true;
+            m.side = T.DoubleSide;
+            m.needsUpdate = true;
+            if (self.mats.indexOf(m) === -1) self.mats.push(m);
+          });
+        } else if (o.isLineSegments && o.material) {
+          var lm = o.material.clone();
+          lm._iv2Owned = true;
+          lm.clippingPlanes = [self.plane];
+          o.material = lm;
+        }
+      });
+      this.on = false;
+    }
+    Section.prototype.set = function (offset) {
+      var active = offset != null && isFinite(offset);
+      this.on = active;
+      this.plane.constant = active ? offset : 1e6;
+      this.outMeshes.forEach(function (om) { om.visible = !active; });
+    };
+
+    function Picker(targetParts, pkOpts) {
+      if (!(this instanceof Picker)) return new Picker(targetParts, pkOpts);
+      pkOpts = pkOpts || {};
+      this.parts = Array.isArray(targetParts) ? targetParts : targetParts.children.slice();
+      this.glow = new T.Color(pkOpts.color || 0x38bdf8);
+      this.hot = null;
+      this.onHover = pkOpts.onHover || null;
+      this.onPick = pkOpts.onPick || null;
+    }
+    Picker.prototype.highlight = function (partObj, on) {
+      if (!partObj) return;
+      var self = this;
+      partObj.traverse(function (o) {
+        if (!o.isMesh || o._iv2Outline || !o.material || !o.material.emissive) return;
+        ensureUniqueMat(o);
+        if (on) {
+          if (!o.userData._iv2Em) o.userData._iv2Em = o.material.emissive.clone();
+          o.material.emissive.copy(self.glow).multiplyScalar(0.28);
+        } else if (o.userData._iv2Em) {
+          o.material.emissive.copy(o.userData._iv2Em);
+        }
+      });
+    };
+
     var kit = {
       THREE: T, scene: scene, camera: camera, renderer: renderer,
       toon: toon, M: M, lineMat: lineMat, ghostLine: ghostLine, ghostFill: ghostFill, outlineMat: outlineMat,
       part: part, ghost: ghost, ghostRings: ghostRings, inkRing: inkRing, markLine: markLine,
       xCyl: xCyl, gearGeometry: gearGeometry, springGeometry: springGeometry, hull: hull,
+      rng: rng, canvasTex: canvasTex, place: place, InstancedKit: InstancedKit, lathe: lathe, arc: arc, sweep: sweep,
+      Exploder: Exploder, Xray: Xray, Section: Section, Picker: Picker,
       stream: stream, flash: flash,
       D2R: D2R, mod: mod, clamp: clamp, clamp01: clamp01, smooth: smooth,
       get HUES() { return theme.hues; }
@@ -608,6 +937,25 @@
       }
       return null;
     }
+    function pickPickerPart(clientX, clientY) {
+      if (!V.model || !V.model.picker || !V.model.picker.parts || !V.model.picker.parts.length) return null;
+      var pk = V.model.picker;
+      var rect = el.canvas.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return null;
+      ndcMouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndcMouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndcMouse, camera);
+      var hits = raycaster.intersectObjects(pk.parts, true);
+      for (var i = 0; i < hits.length; i++) {
+        var o = hits[i].object;
+        if (!o.visible || o._iv2Outline) continue;
+        if (o.material && o.material.opacity != null && o.material.opacity < 0.25) continue;
+        var cur = o;
+        while (cur && pk.parts.indexOf(cur) === -1) cur = cur.parent;
+        if (cur) return cur;
+      }
+      return null;
+    }
     el.canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     el.canvas.addEventListener('pointerdown', function (e) {
       if (e.button === 1) e.preventDefault();
@@ -647,10 +995,17 @@
       }
       if (!ptr.down) {
         var hov = pickClickable(e.clientX, e.clientY);
+        var pPart = pickPickerPart(e.clientX, e.clientY);
+        if (V.model && V.model.picker && pPart !== V.model.picker.hot) {
+          V.model.picker.highlight(V.model.picker.hot, false);
+          V.model.picker.hot = pPart;
+          V.model.picker.highlight(pPart, true);
+          if (typeof V.model.picker.onHover === 'function') V.model.picker.onHover(pPart);
+        }
         ptr.hoverObj = hov;
-        el.canvas.style.cursor = hov ? 'pointer' : 'grab';
+        el.canvas.style.cursor = (hov || pPart) ? 'pointer' : 'grab';
         var hint = root.querySelector('.iv2-hint');
-        if (hint) hint.textContent = (hov && hov.label) ? ('Click: ' + hov.label) : 'Left-drag orbit · Middle/Right/Shift pan · Scroll/Pinch zoom';
+        if (hint) hint.textContent = (hov && hov.label) ? ('Click: ' + hov.label) : (pPart && pPart.name ? ('Part: ' + pPart.name) : 'Left-drag orbit · Middle/Right/Shift pan · Scroll/Pinch zoom');
         return;
       }
       var dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly;
@@ -674,9 +1029,14 @@
         if (picked && typeof picked.onClick === 'function') {
           var ext = opts.syncSource ? opts.syncSource() : null;
           picked.onClick({ simState: ext ? ext.simState : null, viewer: apiPublic });
+        } else {
+          var pkPart = pickPickerPart(e.clientX, e.clientY);
+          if (pkPart && V.model && V.model.picker && typeof V.model.picker.onPick === 'function') {
+            V.model.picker.onPick(pkPart);
+          }
         }
       }
-      el.canvas.style.cursor = ptr.hoverObj ? 'pointer' : 'grab';
+      el.canvas.style.cursor = (ptr.hoverObj || (V.model && V.model.picker && V.model.picker.hot)) ? 'pointer' : 'grab';
     }
     el.canvas.addEventListener('pointerup', function (e) { releasePointer3d(e, false); });
     el.canvas.addEventListener('pointercancel', function (e) { releasePointer3d(e, true); });
@@ -736,6 +1096,7 @@
             if (m !== lineMat && m !== ghostLine && m !== ghostFill && m !== outlineMat && m !== markMat &&
                 Object.keys(M).every(function (k) { return M[k] !== m; }) &&
                 typeof m.dispose === 'function') {
+              if (m.map && m.map._iv2CanvasTex && typeof m.map.dispose === 'function') m.map.dispose();
               m.dispose();
             }
           });
@@ -983,6 +1344,7 @@
     function mountMechanism(spec) {
       V.spec = spec;
       ptr.hoverObj = null;
+      registeredToons = registeredToons.filter(function (entry) { return !entry.ephemeral; });
       el.canvas.style.cursor = 'grab';
       var hintEl = root.querySelector('.iv2-hint');
       if (hintEl) hintEl.textContent = 'Left-drag orbit · Middle/Right/Shift pan · Scroll/Pinch zoom';
@@ -1019,9 +1381,55 @@
         getPhaseInfo: function (phi, s) { return getPhaseInfo(spec, phi, s); }
       };
       V.model = spec.build(kit, api);
-      if (V.model && V.model.root) scene.add(V.model.root);
+      if (V.model && V.model.root) {
+        scene.add(V.model.root);
+        // Auto-wire open-3d-skills Exploder / Xray / Section if mechanism tags shell/stage/explode parts
+        var hasStageOrExplode = false, hasShell = false;
+        V.model.root.traverse(function (o) {
+          if (o.userData) {
+            if (o.userData.stage != null || o.userData.explode) hasStageOrExplode = true;
+            if (o.userData.shell) hasShell = true;
+          }
+        });
+        var specActKeys = (spec.actions || []).map(function (a) { return String(a.key || '').toLowerCase(); });
+        if ((hasStageOrExplode || V.model.exploder) && specActKeys.indexOf('explode') === -1 && el.customTools) {
+          var expl = V.model.exploder || new Exploder(V.model.root, spec.explodeOpts || {});
+          V.model._autoExploder = expl;
+          var exWrap = document.createElement('label');
+          exWrap.className = 'iv2-range-wrap';
+          exWrap.innerHTML = '<span>Explode</span><input class="iv2-range" type="range" min="0" max="100" value="0"><span>0%</span>';
+          var exInput = exWrap.querySelector('input'), exPct = exWrap.querySelectorAll('span')[1];
+          exInput.addEventListener('input', function () {
+            var v = Number(exInput.value) / 100;
+            expl.set(v);
+            exPct.textContent = exInput.value + '%';
+          });
+          el.customTools.appendChild(exWrap);
+        }
+        if ((hasShell || V.model.xray) && specActKeys.indexOf('xray') === -1 && el.customTools) {
+          var xr = V.model.xray || new Xray(V.model.root);
+          var xBtn = document.createElement('button');
+          xBtn.type = 'button'; xBtn.className = 'iv2-btn'; xBtn.textContent = 'X-Ray';
+          xBtn.addEventListener('click', function () {
+            xr.set(!xr.on);
+            xBtn.classList.toggle('on', xr.on);
+          });
+          el.customTools.appendChild(xBtn);
+        }
+        if ((hasShell || V.model.section) && specActKeys.indexOf('section') === -1 && el.customTools) {
+          var sec = V.model.section || new Section(V.model.root, spec.sectionOpts || {});
+          var sBtn = document.createElement('button');
+          sBtn.type = 'button'; sBtn.className = 'iv2-btn'; sBtn.textContent = 'Section Cut';
+          sBtn.addEventListener('click', function () {
+            sec.set(sec.on ? null : (spec.sectionOffset != null ? spec.sectionOffset : 0));
+            sBtn.classList.toggle('on', sec.on);
+          });
+          el.customTools.appendChild(sBtn);
+        }
+      }
       if (V.model && typeof V.model.setGhost === 'function') V.model.setGhost(V.layers.ghost);
       if (V.model && typeof V.model.setStreams === 'function') V.model.setStreams(V.layers.streams);
+      global.__app = { renderer: renderer, scene: scene, camera: camera, viewer: apiPublic };
       buildCalloutUI();
       drawChart();
       resize();
@@ -1233,10 +1641,16 @@
       stepPhase: stepPhase,
       jumpToAngle: jumpToAngle,
       resize: resize,
+      setExplode: function (tVal) {
+        if (V.model && (V.model._autoExploder || V.model.exploder)) {
+          (V.model._autoExploder || V.model.exploder).set(tVal);
+        }
+      },
       destroy: function () {
         V.destroyed = true;
         global.removeEventListener('resize', resize);
         document.removeEventListener('keydown', onEsc);
+        if (global.__app && global.__app.viewer === apiPublic) global.__app = null;
         if (V.model && V.model.root) disposeNode(V.model.root);
         rampTex.dispose(); flashTex.dispose(); dotTex.dispose();
         renderer.dispose();
